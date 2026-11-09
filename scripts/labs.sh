@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Geradores dos laboratórios 01 a 13. Carregado por setup.sh e reset.sh.
+# Geradores dos laboratórios 01 a 15. Carregado por setup.sh e reset.sh.
 # Cada função gerar_NN cria a pasta do desafio já no estado inicial descrito
-# em exercises/NN-nome/README.md.
+# em exercises/NN-nome/README.md. O desafio 07 usa a pasta do 06 e não tem gerador.
 
 # ---------------------------------------------------------------------------
 # Conteúdo das receitas (o "projeto" que os alunos versionam)
@@ -149,11 +149,93 @@ gerar_02() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 3 — Commit cirúrgico
+# Desafio 3 — Branch de funcionalidade
 # ---------------------------------------------------------------------------
 gerar_03() {
   (
     criar_base_receitas "$(lab_dir 03)"
+    cat > README.md <<'EOF'
+# Livro de receitas
+
+- Bolo de cenoura
+- Brigadeiro
+- Pão de queijo
+EOF
+    commit_chef "Adiciona índice de receitas"
+    lab_meta_set base "$(g rev-parse HEAD)"
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 4 — Caminhos que divergem
+# ---------------------------------------------------------------------------
+gerar_04() {
+  (
+    criar_base_receitas "$(lab_dir 04)"
+    g switch -q -c feature/bebidas
+    receita_limonada > bebidas.md
+    commit_chef "Adiciona receita de limonada"
+    cat >> bebidas.md <<'EOF'
+
+# Suco de laranja
+
+Rende: 2 copos
+
+## Ingredientes
+
+- 6 laranjas
+
+## Modo de preparo
+
+1. Esprema as laranjas e sirva gelado.
+EOF
+    commit_chef "Adiciona receita de suco de laranja"
+    g switch -q main
+    printf '\n## Dica\n\nGuarde em pote fechado por até 3 dias.\n' >> brigadeiro.md
+    commit_chef "Adiciona dica de conservação ao brigadeiro"
+    lab_meta_set base "$(g rev-parse HEAD)"
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 5 — Resolva o conflito
+# ---------------------------------------------------------------------------
+gerar_05() {
+  (
+    criar_base_receitas "$(lab_dir 05)"
+    g switch -q -c ajuste-preco
+    sed -i 's/R\$ 40,00/R$ 48,00/' bolo-de-cenoura.md
+    commit_chef "Reajusta preço do bolo por causa do custo das cenouras"
+    lab_meta_set tip_ajuste "$(g rev-parse HEAD)"
+    g switch -q main
+    sed -i 's/R\$ 40,00/R$ 42,00/' bolo-de-cenoura.md
+    commit_chef "Atualiza preço do bolo para a tabela de setembro"
+    lab_meta_set base "$(g rev-parse HEAD)"
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Desafios 6 e 7 — o repositório que o aluno publica no GitHub de verdade
+# ---------------------------------------------------------------------------
+gerar_06() {
+  (
+    criar_base_receitas "$(lab_dir 06)"
+    cat > README.md <<'EOF'
+# Meu livro de receitas
+
+Repositório criado durante o curso de Git.
+EOF
+    commit_chef "Adiciona README"
+    lab_meta_set base "$(g rev-parse HEAD)"
+  )
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 8 — Commit cirúrgico
+# ---------------------------------------------------------------------------
+gerar_08() {
+  (
+    criar_base_receitas "$(lab_dir 08)"
     # Duas mudanças sem relação, ainda não adicionadas:
     # 1) corrige erro de digitação no bolo
     sed -i 's/misture devagar/misture devagar, sem bater/' bolo-de-cenoura.md
@@ -163,11 +245,11 @@ gerar_03() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 4 — Ignorando o que não importa
+# Desafio 9 — Ignorando o que não importa
 # ---------------------------------------------------------------------------
-gerar_04() {
+gerar_09() {
   (
-    criar_base_receitas "$(lab_dir 04)"
+    criar_base_receitas "$(lab_dir 09)"
     # Um .log que foi versionado por engano (missão extra)
     printf 'INFO 2026-08-30 gerando livro antigo...\n' > antigo.log
     commit_chef "Adiciona script de geração do livro em PDF"
@@ -181,11 +263,11 @@ gerar_04() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 5 — Detetive do histórico
+# Desafio 10 — Detetive do histórico
 # ---------------------------------------------------------------------------
-gerar_05() {
+gerar_10() {
   (
-    local dir; dir="$(lab_dir 05)"
+    local dir; dir="$(lab_dir 10)"
     mkdir -p "$dir"; cd "$dir"
     g init -q -b main
     local ANA="Ana Souza" ANA_E="ana@exemplo.com"
@@ -271,11 +353,11 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 6 — Desfazendo antes do commit
+# Desafio 11 — Desfazendo antes do commit
 # ---------------------------------------------------------------------------
-gerar_06() {
+gerar_11() {
   (
-    criar_base_receitas "$(lab_dir 06)"
+    criar_base_receitas "$(lab_dir 11)"
     # Arquivo estragado, ainda não adicionado
     printf 'ops\n\napaguei tudo sem querer\n' > bolo-de-cenoura.md
     # Arquivo adicionado por engano
@@ -285,11 +367,11 @@ gerar_06() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 7 — Desfazendo depois do commit
+# Desafio 12 — Desfazendo depois do commit
 # ---------------------------------------------------------------------------
-gerar_07() {
+gerar_12() {
   (
-    criar_base_receitas "$(lab_dir 07)"
+    criar_base_receitas "$(lab_dir 12)"
     receita_mousse > mousse-de-maracuja.md
     commit_chef "Adiciona receita de mousse"
 
@@ -325,60 +407,11 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 8 — Branch de funcionalidade
+# Desafio 13 — Guardando para depois
 # ---------------------------------------------------------------------------
-gerar_08() {
+gerar_13() {
   (
-    criar_base_receitas "$(lab_dir 08)"
-    cat > README.md <<'EOF'
-# Livro de receitas
-
-- Bolo de cenoura
-- Brigadeiro
-- Pão de queijo
-EOF
-    commit_chef "Adiciona índice de receitas"
-    lab_meta_set base "$(g rev-parse HEAD)"
-  )
-}
-
-# ---------------------------------------------------------------------------
-# Desafio 9 — Caminhos que divergem
-# ---------------------------------------------------------------------------
-gerar_09() {
-  (
-    criar_base_receitas "$(lab_dir 09)"
-    g switch -q -c feature/bebidas
-    receita_limonada > bebidas.md
-    commit_chef "Adiciona receita de limonada"
-    cat >> bebidas.md <<'EOF'
-
-# Suco de laranja
-
-Rende: 2 copos
-
-## Ingredientes
-
-- 6 laranjas
-
-## Modo de preparo
-
-1. Esprema as laranjas e sirva gelado.
-EOF
-    commit_chef "Adiciona receita de suco de laranja"
-    g switch -q main
-    printf '\n## Dica\n\nGuarde em pote fechado por até 3 dias.\n' >> brigadeiro.md
-    commit_chef "Adiciona dica de conservação ao brigadeiro"
-    lab_meta_set base "$(g rev-parse HEAD)"
-  )
-}
-
-# ---------------------------------------------------------------------------
-# Desafio 10 — Guardando para depois
-# ---------------------------------------------------------------------------
-gerar_10() {
-  (
-    local dir; dir="$(lab_dir 10)"
+    local dir; dir="$(lab_dir 13)"
     mkdir -p "$dir"; cd "$dir"
     g init -q -b main
     receita_bolo 8 "40,00" 1800 > bolo-de-cenoura.md   # bug: 1800 graus
@@ -403,24 +436,7 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 11 — Resolva o conflito
-# ---------------------------------------------------------------------------
-gerar_11() {
-  (
-    criar_base_receitas "$(lab_dir 11)"
-    g switch -q -c ajuste-preco
-    sed -i 's/R\$ 40,00/R$ 48,00/' bolo-de-cenoura.md
-    commit_chef "Reajusta preço do bolo por causa do custo das cenouras"
-    lab_meta_set tip_ajuste "$(g rev-parse HEAD)"
-    g switch -q main
-    sed -i 's/R\$ 40,00/R$ 42,00/' bolo-de-cenoura.md
-    commit_chef "Atualiza preço do bolo para a tabela de setembro"
-    lab_meta_set base "$(g rev-parse HEAD)"
-  )
-}
-
-# ---------------------------------------------------------------------------
-# Desafios 12 e 13 — remoto simulado (repositório bare local)
+# Desafios 14 e 15 — remoto simulado (repositório bare local)
 # ---------------------------------------------------------------------------
 
 # criar_remoto NN  — cria o bare e um clone em lab_dir NN, já populado.
@@ -445,7 +461,7 @@ criar_remoto() {
   ( cd "$dir" && lab_meta_set base "$(g rev-parse HEAD)" )
 }
 
-popular_12() {
+popular_14() {
   cat > cardapio.md <<'EOF'
 # Cardápio da semana
 
@@ -461,31 +477,15 @@ EOF
   commit_chef "Cria o cardápio e os avisos"
 }
 
-popular_13() {
+popular_15() {
   receita_bolo > bolo-de-cenoura.md
   receita_brigadeiro > brigadeiro.md
   receita_pao_de_queijo > pao-de-queijo.md
   commit_chef "Cria o livro de receitas"
 }
 
-gerar_12() { criar_remoto 12; }
-gerar_13() { criar_remoto 13; }
-
-# ---------------------------------------------------------------------------
-# Desafios 14 e 15 — o repositório que o aluno publica no GitHub de verdade
-# ---------------------------------------------------------------------------
-gerar_14() {
-  (
-    criar_base_receitas "$(lab_dir 14)"
-    cat > README.md <<'EOF'
-# Meu livro de receitas
-
-Repositório criado durante o curso de Git.
-EOF
-    commit_chef "Adiciona README"
-    lab_meta_set base "$(g rev-parse HEAD)"
-  )
-}
+gerar_14() { criar_remoto 14; }
+gerar_15() { criar_remoto 15; }
 
 # ---------------------------------------------------------------------------
 # gerar_lab NN — gera o desafio NN (apaga o que existir)
@@ -496,6 +496,6 @@ gerar_lab() {
   mkdir -p "$LABS_DIR"
   cd "$LABS_DIR"    # o diretório atual pode ser justamente o que vai ser apagado
   rm -rf "$dir"
-  if (( 10#$nn == 12 || 10#$nn == 13 )); then rm -rf "$(lab_remoto "$nn")"; fi
+  if (( 10#$nn == 14 || 10#$nn == 15 )); then rm -rf "$(lab_remoto "$nn")"; fi
   "gerar_$nn"
 }

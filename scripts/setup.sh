@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepara o ambiente do curso: configura o Git com valores seguros para a aula
-# e gera os laboratórios 01 a 14 em $LABS_DIR (por padrão ~/labs).
+# e gera os laboratórios dos desafios 01 a 15 em $LABS_DIR (por padrão ~/labs).
 #
 # Uso:
 #   setup.sh            # gera só o que ainda não existe (idempotente)
@@ -32,8 +32,9 @@ mkdir -p "$LABS_DIR"
 info "Laboratórios em: $LABS_DIR"
 
 gerados=0; mantidos=0
-for n in $(seq 1 "$ULTIMO_LAB_LOCAL"); do
+for n in $(seq 1 "$ULTIMO_LAB"); do
   nn="$(printf '%02d' "$n")"
+  [[ "$(lab_pasta "$nn")" == "$nn" ]] || continue   # o 07 acontece na pasta do 06
   dir="$(lab_dir "$nn")"
   if [[ -d "$dir" && $FORCE -eq 0 ]]; then
     mantidos=$((mantidos + 1))

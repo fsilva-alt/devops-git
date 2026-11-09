@@ -73,7 +73,7 @@ diff --git a/bolo-de-cenoura.md b/bolo-de-cenoura.md
 : não informa o que mudou e dificulta a consulta ao histórico
 
 `✗ "wip", "teste", "asdf"`
-: não descrevem a mudança; no desafio 5, você verá como isso dificulta a investigação
+: não descrevem a mudança; no desafio 10, você verá como isso dificulta a investigação
 
 :::card Ver o histórico resumido
 ```console
@@ -86,7 +86,7 @@ a91b2c3 Adiciona canela ao bolo de cenoura
 :::
 
 :::note
-**Atalho** — `git commit -am "..."` faz `add` e `commit` de uma vez, mas **só para arquivos que o Git já rastreia**. Arquivo novo continua precisando de `git add`.
+**Atalho:** `git commit -am "..."` faz `add` e `commit` de uma vez, mas **só para arquivos que o Git já rastreia**. Arquivo novo continua precisando de `git add`.
 :::
 
 <p class="eyebrow">Referência</p>

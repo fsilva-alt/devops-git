@@ -61,7 +61,7 @@ Um site para hospedar repositórios Git e conversar sobre código (*pull request
 ::::
 
 :::note
-**Curiosidade** — "git" é gíria britânica para "pessoa desagradável". Linus disse que nomeia projetos em homenagem a si mesmo: primeiro o Linux, depois o Git.
+**Curiosidade:** "git" é gíria britânica para "pessoa desagradável". Linus disse que nomeia projetos em homenagem a si mesmo: primeiro o Linux, depois o Git.
 :::
 
 :::note
@@ -128,11 +128,11 @@ Tarefas, prazos e prioridades são organizados em ferramentas como issues e quad
 : GitLab, Bitbucket, Gitea e Codeberg também hospedam repositórios Git. Os comandos Git continuam os mesmos ao trocar de serviço.
 
 :::note
-**Nesta aula**, os desafios 1 a 13 usam o Git localmente no Codespace. No 14, você publica um repositório no GitHub; no 15, abre um pull request.
+**Nesta aula**, os desafios 1 a 5 usam o Git localmente no Codespace. No 6, você publica um repositório no GitHub; no 7, abre um pull request. Do 8 ao 15, você volta a praticar no Codespace.
 :::
 
 :::note
-**Codespace** — é um VS Code com terminal Linux rodando num servidor do GitHub. Serve para não instalar nada; o Git que você usa lá é o mesmo do seu computador.
+**Codespace** é um VS Code com terminal Linux rodando num servidor do GitHub. Serve para não instalar nada; o Git que você usa lá é o mesmo do seu computador.
 :::
 
 :::card Para ler depois

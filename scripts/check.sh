@@ -16,8 +16,7 @@ n=$((10#$nn))
 if (( n == 0 )); then
   :   # não depende de pasta
 else
-  pasta_nn="$nn"
-  (( n == 15 )) && pasta_nn=14     # o desafio 15 continua na pasta do 14
+  pasta_nn="$(lab_pasta "$nn")"    # o desafio 07 continua na pasta do 06
   dir="$(lab_dir "$pasta_nn")"
   if [[ ! -d "$dir" ]]; then
     erro "A pasta do desafio $pasta_nn não existe ($dir)."

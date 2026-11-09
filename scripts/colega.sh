@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Simula um colega de equipe publicando um commit no remoto dos desafios 12 e 13.
+# Simula um colega de equipe publicando um commit no remoto dos desafios 14 e 15.
 #
 # Uso:
-#   colega.sh 12         # o colega acrescenta um aviso em avisos.md
-#   colega.sh 13         # o colega muda o preço do bolo (a mesma linha que você)
+#   colega.sh 14         # o colega acrescenta um aviso em avisos.md
+#   colega.sh 15         # o colega muda o preço do bolo (a mesma linha que você)
 #   colega.sh            # dentro da pasta do laboratório, detecta o desafio
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -11,8 +11,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 nn="$(resolver_lab "${1:-}")" || exit 2
 n=$((10#$nn))
 
-if (( n != 12 && n != 13 )); then
-  erro "O colega só trabalha nos desafios 12 e 13."
+if (( n != 14 && n != 15 )); then
+  erro "O colega só trabalha nos desafios 14 e 15."
   exit 2
 fi
 
@@ -34,11 +34,11 @@ g clone -q "$bare" "$tmp/clone"
 cd "$tmp/clone"
 
 case "$n" in
-  12)
+  14)
     printf -- '- Desligar o forno ao sair.\n' >> avisos.md
     commit_colega "Adiciona aviso sobre o forno"
     ;;
-  13)
+  15)
     sed -i -E 's/^Preço sugerido: R\$ .*$/Preço sugerido: R$ 55,00/' bolo-de-cenoura.md
     commit_colega "Reajusta preço do bolo para R\$ 55,00"
     ;;

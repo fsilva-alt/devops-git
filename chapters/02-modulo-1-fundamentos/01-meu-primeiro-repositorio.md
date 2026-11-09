@@ -44,19 +44,19 @@ Cada commit registra uma versão do projeto, como uma **foto dos arquivos** naqu
 | `hash` | identificador calculado a partir do conteúdo (SHA-1, 40 caracteres; usamos os 7 primeiros) |
 | `árvore` | a foto: todos os arquivos daquele momento |
 | `pai` | o commit anterior (dois, se for um merge) |
-| `autor · data` | quem e quando — por isso o desafio 0 |
+| `autor · data` | quem e quando (por isso o desafio 0) |
 | `mensagem` | por que essa mudança existe |
 :::
 
 :::note
-**Integridade** — mudar um byte de qualquer coisa muda o hash. Um histórico Git não pode ser alterado sem deixar rastro.
+**Integridade:** mudar um byte de qualquer coisa muda o hash. Um histórico Git não pode ser alterado sem deixar rastro.
 :::
 
 <p class="eyebrow">Conceito · o modelo mental de toda a aula</p>
 
 ## As três áreas
 
-<div class="flow"><div class="node hi"><b>Diretório de trabalho</b><small>os arquivos que você edita</small></div><div class="arr "><span class="a">→</span>git add</div><div class="node hi"><b>Staging area</b><small>o que entra no próximo commit</small></div><div class="arr "><span class="a">→</span>git commit</div><div class="node hi"><b>Repositório</b><small>.git — o histórico</small></div></div>
+<div class="flow"><div class="node hi"><b>Diretório de trabalho</b><small>os arquivos que você edita</small></div><div class="arr "><span class="a">→</span>git add</div><div class="node hi"><b>Staging area</b><small>o que entra no próximo commit</small></div><div class="arr "><span class="a">→</span>git commit</div><div class="node hi"><b>Repositório</b><small>.git · o histórico</small></div></div>
 
 ::::columns
 :::card Diretório de trabalho
@@ -71,7 +71,7 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
 ::::
 
 :::note
-**Ciclo de vida de um arquivo** — untracked → `add` → staged → `commit` → committed → você edita → modified → `add` → staged → …
+**Ciclo de vida de um arquivo:** untracked → `add` → staged → `commit` → committed → você edita → modified → `add` → staged → …
 :::
 
 <p class="eyebrow">Referência</p>

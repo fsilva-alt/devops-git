@@ -56,7 +56,7 @@ fi
 passo "Preparando os laboratórios em $LABS_DIR"
 bash "$CURSO_DIR/scripts/setup.sh"
 
-# --- 3. Autenticação para os repositórios dos desafios 14–16 --------------------
+# --- 3. Autenticação para os repositórios dos desafios 6, 7 e 16 ----------------
 if [ "$CURSO_AUTH_GITHUB" = 1 ]; then
   passo "Preparando o acesso ao GitHub para publicar seus repositórios"
   # O token automático do Codespace pode não ter acesso ao novo repo ou fork.
@@ -109,7 +109,7 @@ printf '\n'
 printf '  Curso (enunciados, docs):  %s\n' "$CURSO_DIR"
 printf '  Laboratórios:              %s  (%s desafios prontos)\n' "$LABS_DIR" "$n_labs"
 if [ "$CURSO_AUTH_GITHUB" = 1 ]; then
-  printf '  GitHub:                    login configurado para os desafios 14–16\n'
+  printf '  GitHub:                    login configurado para os desafios 6, 7 e 16\n'
 else
   printf '  GitHub:                    autenticação pulada (CURSO_AUTH_GITHUB=0)\n'
 fi

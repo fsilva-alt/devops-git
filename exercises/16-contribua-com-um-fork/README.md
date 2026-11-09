@@ -1,6 +1,6 @@
 # Desafio 16 — Contribua com um fork
 
-⏱ 15 minutos · Módulo 7: Fluxo no GitHub
+⏱ 15 minutos · Módulo 10: Remotos
 
 ## Objetivo
 
@@ -18,7 +18,7 @@ No navegador e no terminal do seu Codespace. Você vai criar a pasta `~/labs/16-
 
 Tenha sua conta GitHub aberta no navegador e a identidade Git configurada, como no desafio 0.
 
-O `install.sh` já prepara a autenticação para publicar no fork. Se precisar recuperar o acesso, siga a [autenticação no Codespaces](../14-publique-no-github/README.md#autenticação-no-codespaces). Você pode fazer este desafio sem concluir o 15.
+O `install.sh` já prepara a autenticação para publicar no fork. Se precisar recuperar o acesso, siga a [autenticação no Codespaces](../06-publique-no-github/README.md#autenticação-no-codespaces). Você pode fazer este desafio mesmo sem ter concluído os desafios 6, 7 e 15.
 
 **Está demonstrando com a conta `fsilva-alt`?** Use outra conta para praticar o fork: `fsilva-alt` é dona do projeto original e não pode criar um fork dele na própria conta.
 
@@ -95,7 +95,7 @@ Confira `git remote -v`: o destino do push (`origin`) deve ser **seu fork**. Pod
 git push -u origin minha-pizza
 ```
 
-Depois que o push terminar com sucesso, abra seu fork no navegador, selecione a branch `minha-pizza` e confira o arquivo publicado. Se houver 403, siga a [autenticação do desafio 14](../14-publique-no-github/README.md#autenticação-no-codespaces) e repita `git push -u origin minha-pizza`.
+Depois que o push terminar com sucesso, abra seu fork no navegador, selecione a branch `minha-pizza` e confira o arquivo publicado. Se houver 403, siga a [autenticação do desafio 6](../06-publique-no-github/README.md#autenticação-no-codespaces) e repita `git push -u origin minha-pizza`.
 
 ### 7. Abra o pull request para o projeto original
 
@@ -128,7 +128,7 @@ A conferência deste desafio é **manual**, no terminal e no GitHub:
 
 ## Dicas
 
-- **Erro 403 no push:** confira `git remote -v`. Se `origin` aponta para `fsilva-alt`, confira o valor de `USUARIO` e corrija com `git remote set-url origin "https://github.com/$USUARIO/receitas-de-pizza.git"`. Se já aponta para seu fork, siga a [autenticação no Codespaces](../14-publique-no-github/README.md#autenticação-no-codespaces). Depois repita `git push -u origin minha-pizza`.
+- **Erro 403 no push:** confira `git remote -v`. Se `origin` aponta para `fsilva-alt`, confira o valor de `USUARIO` e corrija com `git remote set-url origin "https://github.com/$USUARIO/receitas-de-pizza.git"`. Se já aponta para seu fork, siga a [autenticação no Codespaces](../06-publique-no-github/README.md#autenticação-no-codespaces). Depois repita `git push -u origin minha-pizza`.
 - **Não aparece diferença no PR:** confira se selecionou `minha-pizza` em **compare** e se fez commit e push nessa branch.
 - **Pedido de ajuste na revisão:** edite o arquivo na mesma branch, faça outro commit e rode `git push`. O PR existente será atualizado automaticamente.
 

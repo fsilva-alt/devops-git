@@ -3,7 +3,7 @@
 # ATENÇÃO: apaga tudo o que você fez naquele desafio.
 #
 # Uso:
-#   reset.sh 07          # recria o desafio 7
+#   reset.sh 12          # recria o desafio 12
 #   reset.sh             # dentro da pasta de um laboratório, detecta o desafio
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -17,11 +17,12 @@ if (( n == 0 )); then
   info "Para refazer, rode de novo os comandos git config --global do enunciado."
   exit 2
 fi
-if (( n == 15 )); then
-  erro "O desafio 15 acontece na pasta do desafio 14. Para recomeçar os dois: reset.sh 14"
+pasta_nn="$(lab_pasta "$nn")"
+if [[ "$pasta_nn" != "$nn" ]]; then
+  erro "O desafio $nn acontece na pasta do desafio $pasta_nn. Para recomeçar os dois: reset.sh $pasta_nn"
   exit 2
 fi
-if (( n == 14 )); then
+if (( n == 6 )); then
   aviso "Isso apaga a pasta local, não o repositório no GitHub. Ao refazer, apague ou reutilize o repositório de lá."
 fi
 

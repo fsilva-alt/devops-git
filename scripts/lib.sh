@@ -17,21 +17,21 @@ LAB_NOMES=(
   "configure-sua-identidade"
   "meu-primeiro-repositorio"
   "registrando-mudancas"
+  "branch-de-funcionalidade"
+  "caminhos-que-divergem"
+  "resolva-o-conflito"
+  "publique-no-github"
+  "seu-primeiro-pull-request"
   "commit-cirurgico"
   "ignorando-o-que-nao-importa"
   "detetive-do-historico"
   "desfazendo-antes-do-commit"
   "desfazendo-depois-do-commit"
-  "branch-de-funcionalidade"
-  "caminhos-que-divergem"
   "guardando-para-depois"
-  "resolva-o-conflito"
   "o-colega-invisivel"
   "conflito-com-o-colega"
-  "publique-no-github"
-  "seu-primeiro-pull-request"
 )
-ULTIMO_LAB_LOCAL=14   # o 15 continua na pasta do 14, já ligada ao GitHub do aluno
+ULTIMO_LAB=15         # último desafio com verificação automática
 
 # Identidades usadas nos históricos gerados.
 CHEF_NOME="Chef do Curso"
@@ -69,6 +69,10 @@ lab_nome()   { printf '%s' "${LAB_NOMES[$((10#$1))]:-}"; }
 lab_dir()    { printf '%s/%s-%s' "$LABS_DIR" "$1" "$(lab_nome "$1")"; }
 lab_remoto() { printf '%s/%s.git' "$REMOTOS_DIR" "$1"; }
 
+# lab_pasta NN -> número da pasta em que o desafio NN acontece. O 07 (pull request)
+# continua na pasta do 06, já ligada ao GitHub do aluno, e não tem laboratório próprio.
+lab_pasta() { if (( 10#$1 == 7 )); then printf '06'; else printf '%s' "$1"; fi; }
+
 # Descobre o desafio a partir do diretório atual (LABS_DIR/NN-nome/...).
 detectar_lab() {
   local rel="${PWD#"$LABS_DIR"/}"
@@ -91,8 +95,8 @@ resolver_lab() {
     }
   fi
   local n=$((10#$nn))
-  if (( n < 0 || n > 15 )); then
-    erro "O desafio $nn não existe. Use um número de 00 a 15."
+  if (( n < 0 || n > ULTIMO_LAB )); then
+    erro "O desafio $nn não existe. Use um número de 00 a $ULTIMO_LAB."
     return 1
   fi
   printf '%s' "$nn"

@@ -17,7 +17,7 @@ O Git lê a mesma configuração em três arquivos diferentes. Do mais abrangent
 | Nível | Arquivo | Vale para | Quando usar |
 |---|---|---|---|
 | `--system` | `/etc/gitconfig` | **Todos os usuários** da máquina | Quase nunca; precisa de `sudo` |
-| `--global` | `~/.gitconfig` | Todos os repositórios **do seu usuário** | O normal — é o que vamos usar |
+| `--global` | `~/.gitconfig` | Todos os repositórios **do seu usuário** | O normal; é o que vamos usar |
 | `--local` | `.git/config` do repositório | **Só aquele repositório** | Quando um projeto precisa de outra identidade (e-mail do trabalho, por exemplo) |
 
 A configuração mais específica tem prioridade: se você definir `user.email` nos três níveis, o commit usará o valor de `--local` naquele repositório.

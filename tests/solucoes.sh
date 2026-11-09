@@ -10,7 +10,7 @@
 # Codespace em branco: a primeira etapa é o próprio install.sh, apontado para uma
 # cópia da árvore de trabalho atual. Também funciona em qualquer máquina com git,
 # desde que HOME seja descartável (o instalador escreve em ~/devops-git, ~/labs,
-# ~/.bashrc e ~/.zshrc). Os desafios 14 e 15 usam um bare local no papel do GitHub.
+# ~/.bashrc e ~/.zshrc). Os desafios 06 e 07 usam um bare local no papel do GitHub.
 
 set -euo pipefail
 
@@ -113,8 +113,11 @@ grep -q 'check.sh 00' <<<"$saida" && conta_ok "install.sh indica o primeiro desa
   || conta_falha "install.sh não indicou o próximo passo"
 [[ -x "$HOME/devops-git/scripts/check.sh" ]] && conta_ok "curso clonado em ~/devops-git" \
   || conta_falha "~/devops-git/scripts/check.sh não existe"
-[[ -d "$HOME/labs/01-meu-primeiro-repositorio" && -d "$HOME/labs/14-publique-no-github" ]] \
+[[ -d "$HOME/labs/01-meu-primeiro-repositorio" && -d "$HOME/labs/06-publique-no-github" \
+   && -d "$HOME/labs/15-conflito-com-o-colega" ]] \
   && conta_ok "laboratórios gerados em ~/labs" || conta_falha "laboratórios não foram gerados em ~/labs"
+[[ ! -e "$HOME/labs/07-seu-primeiro-pull-request" ]] && conta_ok "desafio 07 não tem pasta própria (usa a do 06)" \
+  || conta_falha "setup.sh gerou uma pasta para o desafio 07"
 grep -q 'devops-git/scripts' "$HOME/.bashrc" && conta_ok "PATH adicionado ao ~/.bashrc" \
   || conta_falha "PATH não foi adicionado ao ~/.bashrc"
 grep -q 'devops-git/scripts' "$HOME/.zshrc" && conta_ok "PATH adicionado ao ~/.zshrc" \
@@ -238,49 +241,138 @@ git commit -q -m "Adiciona dica ao brigadeiro"
 aprova 02 certo
 
 # ---------------------------------------------------------------------------
-passo "Desafio 03 — Commit cirúrgico"
-reprova 03 vazio "esperava um para cada arquivo"
+passo "Desafio 03 — Branch de funcionalidade"
+reprova 03 vazio "sobremesas.md não está na main"
 cd "$(lab_dir 03)"
-git commit -q -am "Ajusta receitas"
-reprova 03 "errado (um commit com os dois arquivos)" "toca 2 arquivos"
+printf '# Sobremesas\n\n- Pudim\n' > sobremesas.md
+git add sobremesas.md && git commit -q -m "Cria lista de sobremesas"
+printf -- '- Mousse\n' >> sobremesas.md && git commit -q -am "Adiciona mousse à lista"
+reprova 03 "errado (commits direto na main)" "feature/sobremesas não existe"
 recomeca 03
+git switch -q -c feature/sobremesas
+printf '# Sobremesas\n\n- Pudim\n' > sobremesas.md
+git add sobremesas.md && git commit -q -m "Cria lista de sobremesas"
+printf -- '- Mousse\n' >> sobremesas.md && git commit -q -am "Adiciona mousse à lista"
+reprova 03 "errado (ficou na branch, sem merge)" "deveria terminar na 'main'"
+git switch -q main
+[[ ! -f sobremesas.md ]] || conta_falha "03: o arquivo deveria sumir na main antes do merge"
+reprova 03 "errado (voltou para main, sem merge)" "sobremesas.md não está na main"
+git merge -q feature/sobremesas
+aprova 03 certo
+
+# ---------------------------------------------------------------------------
+passo "Desafio 04 — Caminhos que divergem"
+reprova 04 vazio "Não há merge commit"
+cd "$(lab_dir 04)"
+git merge -q feature/bebidas
+reprova 04 "errado (não apagou a branch)" "ainda existe"
+recomeca 04
+git branch -q -D feature/bebidas
+reprova 04 "errado (apagou a branch sem merge)" "bebidas.md não está na main"
+recomeca 04
+git merge -q feature/bebidas
+git branch -d -q feature/bebidas
+aprova 04 certo
+
+# ---------------------------------------------------------------------------
+passo "Desafio 05 — Resolva o conflito"
+reprova 05 vazio "ainda não foi integrada"
+cd "$(lab_dir 05)"
+git merge -q ajuste-preco 2>/dev/null && conta_falha "05: o merge deveria ter conflitado"
+grep -q '^<<<<<<<' bolo-de-cenoura.md || conta_falha "05: faltam marcadores de conflito"
+reprova 05 "errado (merge pendente)" "ainda não foi concluído"
+git add bolo-de-cenoura.md                     # commitou com os marcadores
+git commit -q --no-edit
+reprova 05 "errado (marcadores no commit)" "marcadores de conflito"
+recomeca 05
+git merge -q ajuste-preco 2>/dev/null || true
+git merge --abort
+[[ -z "$(git status --porcelain)" ]] || conta_falha "05: --abort deveria limpar a árvore"
+reprova 05 "errado (só o --abort)" "ainda não foi integrada"
+git merge -q ajuste-preco 2>/dev/null || true
+git show ajuste-preco:bolo-de-cenoura.md > bolo-de-cenoura.md   # decide ficar com R$ 48,00
+git add bolo-de-cenoura.md
+git commit -q --no-edit
+aprova 05 certo
+
+# ---------------------------------------------------------------------------
+passo "Desafios 06 e 07 — com um bare local no papel do GitHub"
+SIM="$(mktemp -d)"
+git init -q --bare -b main "$SIM/github.git"   # "New repository", vazio
+cd "$(lab_dir 06)"
+
+reprova 06 vazio "aprendizados.md não está commitado"
+printf '# Aprendizados\n\n- staging area\n- commits pequenos\n- branches\n' > aprendizados.md
+git add aprendizados.md && git commit -q -m "Adiciona meus aprendizados do curso"
+reprova 06 "errado (commit, sem remoto)" "não tem um remoto chamado origin"
+git remote add origin "$SIM/github.git"
+reprova 06 "errado (remoto ligado, sem push)" "ainda não tem a branch main"
+git push -q origin main                        # esqueceu o -u
+reprova 06 "errado (push sem -u)" "sem upstream"
+git push -q -u origin main
+aprova 06 certo
+
+reprova 07 vazio "esperava pelo menos 2"
+git switch -q -c mais-um-aprendizado
+echo "- pull requests" >> aprendizados.md
+git commit -q -am "Adiciona um quarto aprendizado"
+git push -q -u origin mais-um-aprendizado 2>/dev/null
+git switch -q main
+reprova 07 "errado (PR ainda não foi feito o merge)" "ainda não foram integradas"
+# "Merge pull request" feito na web: simulado com outro clone
+git clone -q "$SIM/github.git" "$SIM/web"
+git -C "$SIM/web" merge -q --no-ff -m "Merge pull request #1 from aluno/mais-um-aprendizado" origin/mais-um-aprendizado
+git -C "$SIM/web" push -q origin main
+reprova 07 "errado (merge na web, sem pull local)" "está diferente da origin/main"
+git pull -q
+reprova 07 "errado (não apagou a branch local)" "apague-as"
+git branch -d -q mais-um-aprendizado
+aprova 07 certo
+
+# ---------------------------------------------------------------------------
+passo "Desafio 08 — Commit cirúrgico"
+reprova 08 vazio "esperava um para cada arquivo"
+cd "$(lab_dir 08)"
+git commit -q -am "Ajusta receitas"
+reprova 08 "errado (um commit com os dois arquivos)" "toca 2 arquivos"
+recomeca 08
 git add bolo-de-cenoura.md
 git commit -q -m "Corrige instrução de mistura do bolo"
 git add brigadeiro.md
 git commit -q -m "Adiciona pitada de sal ao brigadeiro"
-aprova 03 certo
+aprova 08 certo
 # Missão extra: duas mudanças no mesmo arquivo em commits separados
 # (git add -p é interativo; simulamos o resultado final)
 sed -i 's/^# Pão de queijo$/# Pão de queijo mineiro/' pao-de-queijo.md
 git commit -q -am "Especifica a origem do pão de queijo"
 echo "5. Sirva ainda quente." >> pao-de-queijo.md
 git commit -q -am "Adiciona passo final ao pão de queijo"
-aprova 03 "certo + extra" extra
+aprova 08 "certo + extra" extra
 
 # ---------------------------------------------------------------------------
-passo "Desafio 04 — Ignorando o que não importa"
-reprova 04 vazio ".gitignore ainda não foi commitado"
-cd "$(lab_dir 04)"
+passo "Desafio 09 — Ignorando o que não importa"
+reprova 09 vazio ".gitignore ainda não foi commitado"
+cd "$(lab_dir 09)"
 printf '*.log\nbuild/\n' > .gitignore
 git add .gitignore && git commit -q -m "Ignora logs e build"
-reprova 04 "errado (esqueceu o .env)" "O arquivo .env não está sendo ignorado"
+reprova 09 "errado (esqueceu o .env)" "O arquivo .env não está sendo ignorado"
 printf '*.log\nbuild/\n.env\n' > .gitignore
-reprova 04 "errado (.gitignore alterado sem commit)" "não commitadas"
+reprova 09 "errado (.gitignore alterado sem commit)" "não commitadas"
 git commit -q -am "Ignora também o .env"
 for p in debug.log build/livro.html .env; do git check-ignore -q "$p"; done
-aprova 04 certo
+aprova 09 certo
 git rm -q --cached antigo.log
 git commit -q -m "Para de rastrear antigo.log"
-[[ -f antigo.log ]] || conta_falha "04: rm --cached apagou o arquivo do disco"
-aprova 04 "certo + extra" extra
+[[ -f antigo.log ]] || conta_falha "09: rm --cached apagou o arquivo do disco"
+aprova 09 "certo + extra" extra
 
 # ---------------------------------------------------------------------------
-passo "Desafio 05 — Detetive do histórico"
-reprova 05 vazio "resposta 1 está em branco"
-cd "$(lab_dir 05)"
+passo "Desafio 10 — Detetive do histórico"
+reprova 10 vazio "resposta 1 está em branco"
+cd "$(lab_dir 10)"
 hash_pao="$(git log --format=%h --diff-filter=A -- pao-caseiro.md)"
 [[ "$(git log --format=%an -S'45,00' -- bolo-de-cenoura.md)" == "Carla Mendes" ]] \
-  || conta_falha "05: o histórico gerado não tem Carla mudando o preço"
+  || conta_falha "10: o histórico gerado não tem Carla mudando o preço"
 
 # responder R1 R2 R3  — preenche as três linhas "R:"
 responder() {
@@ -289,221 +381,141 @@ responder() {
     respostas.txt > respostas.tmp && mv respostas.tmp respostas.txt
 }
 responder "Bruno Lima" "$hash_pao" "12"
-reprova 05 "errado (autor errado)" "resposta 1"
+reprova 10 "errado (autor errado)" "resposta 1"
 git checkout -q respostas.txt
 responder "Carla Mendes" "abc1234" "12"
-reprova 05 "errado (hash errado)" "resposta 2"
+reprova 10 "errado (hash errado)" "resposta 2"
 git checkout -q respostas.txt
 responder "Carla Mendes" "$hash_pao" "8"
-reprova 05 "errado (porções erradas)" "resposta 3"
+reprova 10 "errado (porções erradas)" "resposta 3"
 git checkout -q respostas.txt
 responder "Carla Mendes" "$hash_pao" ""
-reprova 05 "errado (uma resposta em branco)" "resposta 3 está em branco"
+reprova 10 "errado (uma resposta em branco)" "resposta 3 está em branco"
 git checkout -q respostas.txt
 responder "carla" "${hash_pao:0:7}" "12 porções"
-aprova 05 "certo (variações aceitas)"
+aprova 10 "certo (variações aceitas)"
 git checkout -q respostas.txt
 responder "Carla Mendes" "$hash_pao" "12"
-aprova 05 certo
+aprova 10 certo
 
 # ---------------------------------------------------------------------------
-passo "Desafio 06 — Desfazendo antes do commit"
-reprova 06 vazio "git restore bolo-de-cenoura.md"
-cd "$(lab_dir 06)"
+passo "Desafio 11 — Desfazendo antes do commit"
+reprova 11 vazio "git restore bolo-de-cenoura.md"
+cd "$(lab_dir 11)"
 git restore bolo-de-cenoura.md
-reprova 06 "errado (staging ainda com o arquivo)" "staging area"
+reprova 11 "errado (staging ainda com o arquivo)" "staging area"
 git commit -q -m "Adiciona notas"
-reprova 06 "errado (commitou o arquivo errado)" "sem commit nenhum"
-recomeca 06
+reprova 11 "errado (commitou o arquivo errado)" "sem commit nenhum"
+recomeca 11
 git restore bolo-de-cenoura.md
 git restore --staged notas-pessoais.md
-aprova 06 certo
-recomeca 06
-reprova 06 "reset.sh devolve o estado inicial" "git restore bolo-de-cenoura.md"
+aprova 11 certo
+recomeca 11
+reprova 11 "reset.sh devolve o estado inicial" "git restore bolo-de-cenoura.md"
 
 # ---------------------------------------------------------------------------
-passo "Desafio 07 — Desfazendo depois do commit"
-reprova 07 vazio "pudin"
-cd "$(lab_dir 07)"
+passo "Desafio 12 — Desfazendo depois do commit"
+reprova 12 vazio "pudin"
+cd "$(lab_dir 12)"
 bug="$(git log --format=%H --grep='Ajusta ingredientes do brigadeiro')"
 git revert --no-edit "$bug" >/dev/null
 git commit -q --amend -m "Adiciona receita de pudim"
-reprova 07 "errado (revert antes do amend)" "erro de digitação"
-recomeca 07
+reprova 12 "errado (revert antes do amend)" "erro de digitação"
+recomeca 12
 git commit -q --amend -m "Adiciona receita de pudim"
-reprova 07 "errado (só o amend)" "ainda leva sal"
+reprova 12 "errado (só o amend)" "ainda leva sal"
 git reset -q --hard "$bug~1"
-reprova 07 "errado (reset apagou o commit do bug)" "sumiu do histórico"
-recomeca 07
+reprova 12 "errado (reset apagou o commit do bug)" "sumiu do histórico"
+recomeca 12
 git commit -q --amend -m "Adiciona receita de pudim"
 bug="$(git log --format=%H --grep='Ajusta ingredientes do brigadeiro')"
 git revert --no-edit "$bug" >/dev/null
-aprova 07 certo
+aprova 12 certo
 
 # ---------------------------------------------------------------------------
-passo "Desafio 08 — Branch de funcionalidade"
-reprova 08 vazio "sobremesas.md não está na main"
-cd "$(lab_dir 08)"
-printf '# Sobremesas\n\n- Pudim\n' > sobremesas.md
-git add sobremesas.md && git commit -q -m "Cria lista de sobremesas"
-printf -- '- Mousse\n' >> sobremesas.md && git commit -q -am "Adiciona mousse à lista"
-reprova 08 "errado (commits direto na main)" "feature/sobremesas não existe"
-recomeca 08
-git switch -q -c feature/sobremesas
-printf '# Sobremesas\n\n- Pudim\n' > sobremesas.md
-git add sobremesas.md && git commit -q -m "Cria lista de sobremesas"
-printf -- '- Mousse\n' >> sobremesas.md && git commit -q -am "Adiciona mousse à lista"
-reprova 08 "errado (ficou na branch, sem merge)" "deveria terminar na 'main'"
-git switch -q main
-[[ ! -f sobremesas.md ]] || conta_falha "08: o arquivo deveria sumir na main antes do merge"
-reprova 08 "errado (voltou para main, sem merge)" "sobremesas.md não está na main"
-git merge -q feature/sobremesas
-aprova 08 certo
-
-# ---------------------------------------------------------------------------
-passo "Desafio 09 — Caminhos que divergem"
-reprova 09 vazio "Não há merge commit"
-cd "$(lab_dir 09)"
-git merge -q feature/bebidas
-reprova 09 "errado (não apagou a branch)" "ainda existe"
-recomeca 09
-git branch -q -D feature/bebidas
-reprova 09 "errado (apagou a branch sem merge)" "bebidas.md não está na main"
-recomeca 09
-git merge -q feature/bebidas
-git branch -d -q feature/bebidas
-aprova 09 certo
-
-# ---------------------------------------------------------------------------
-passo "Desafio 10 — Guardando para depois"
-reprova 10 vazio "1800 graus"
-cd "$(lab_dir 10)"
-git switch -q main 2>/dev/null && conta_falha "10: o switch deveria ter sido bloqueado pelo Git"
+passo "Desafio 13 — Guardando para depois"
+reprova 13 vazio "1800 graus"
+cd "$(lab_dir 13)"
+git switch -q main 2>/dev/null && conta_falha "13: o switch deveria ter sido bloqueado pelo Git"
 git stash -q
 git switch -q main
 sed -i 's/1800 graus/180 graus/' bolo-de-cenoura.md
 git commit -q -am "Corrige temperatura do forno"
-reprova 10 "errado (esqueceu o stash na gaveta)" "guardado no stash"
+reprova 13 "errado (esqueceu o stash na gaveta)" "guardado no stash"
 git switch -q feature/sopas
 git stash pop -q
-aprova 10 certo
-recomeca 10
+aprova 13 certo
+recomeca 13
 git commit -q -am "Sopa pela metade"          # commitou em vez de guardar
 git switch -q main
 sed -i 's/1800 graus/180 graus/' bolo-de-cenoura.md
 git commit -q -am "Corrige temperatura do forno"
-reprova 10 "errado (terminou na main)" "deveria terminar na 'feature/sopas'"
+reprova 13 "errado (terminou na main)" "deveria terminar na 'feature/sopas'"
 
 # ---------------------------------------------------------------------------
-passo "Desafio 11 — Resolva o conflito"
-reprova 11 vazio "ainda não foi integrada"
-cd "$(lab_dir 11)"
-git merge -q ajuste-preco 2>/dev/null && conta_falha "11: o merge deveria ter conflitado"
-grep -q '^<<<<<<<' bolo-de-cenoura.md || conta_falha "11: faltam marcadores de conflito"
-reprova 11 "errado (merge pendente)" "ainda não foi concluído"
-git add bolo-de-cenoura.md                     # commitou com os marcadores
-git commit -q --no-edit
-reprova 11 "errado (marcadores no commit)" "marcadores de conflito"
-recomeca 11
-git merge -q ajuste-preco 2>/dev/null || true
-git merge --abort
-[[ -z "$(git status --porcelain)" ]] || conta_falha "11: --abort deveria limpar a árvore"
-reprova 11 "errado (só o --abort)" "ainda não foi integrada"
-git merge -q ajuste-preco 2>/dev/null || true
-git show ajuste-preco:bolo-de-cenoura.md > bolo-de-cenoura.md   # decide ficar com R$ 48,00
-git add bolo-de-cenoura.md
-git commit -q --no-edit
-aprova 11 certo
-
-# ---------------------------------------------------------------------------
-passo "Desafio 12 — O colega invisível"
-reprova 12 vazio "colega.sh 12"
-cd "$(lab_dir 12)"
+passo "Desafio 14 — O colega invisível"
+reprova 14 vazio "colega.sh 14"
+cd "$(lab_dir 14)"
 echo "- Quinta: mousse de maracujá" >> cardapio.md
 git commit -q -am "Adiciona a quinta ao cardápio"
-reprova 12 "errado (commit local, sem colega nem push)" "colega.sh 12"
-colega.sh 12 >/dev/null
-colega.sh 12 | grep -q 'já publicou' && conta_ok "12 colega.sh é idempotente" \
-  || conta_falha "12 colega.sh publicou duas vezes"
-git push -q 2>/dev/null && conta_falha "12: o push deveria ter sido rejeitado"
-reprova 12 "errado (push rejeitado, sem pull)" "1 à frente e 1 atrás"
+reprova 14 "errado (commit local, sem colega nem push)" "colega.sh 14"
+colega.sh 14 >/dev/null
+colega.sh 14 | grep -q 'já publicou' && conta_ok "14 colega.sh é idempotente" \
+  || conta_falha "14 colega.sh publicou duas vezes"
+git push -q 2>/dev/null && conta_falha "14: o push deveria ter sido rejeitado"
+reprova 14 "errado (push rejeitado, sem pull)" "1 à frente e 1 atrás"
 git pull -q                                    # pull.rebase=false vindo do setup.sh
-reprova 12 "errado (pull sem push)" "à frente"
+reprova 14 "errado (pull sem push)" "à frente"
 git push -q
-aprova 12 certo
+aprova 14 certo
 
 # ---------------------------------------------------------------------------
-passo "Desafio 13 — Conflito com o colega"
-reprova 13 vazio "colega.sh 13"
-cd "$(lab_dir 13)"
+passo "Desafio 15 — Conflito com o colega"
+reprova 15 vazio "colega.sh 15"
+cd "$(lab_dir 15)"
 sed -i 's/R\$ 40,00/R$ 50,00/' bolo-de-cenoura.md
 git commit -q -am "Atualiza preço do bolo para R\$ 50,00"
-colega.sh 13 >/dev/null
+colega.sh 15 >/dev/null
 git fetch -q
-[[ "$(git log --oneline main..origin/main | wc -l)" == "1" ]] || conta_falha "13: main..origin/main deveria ter 1 commit"
-git pull -q 2>/dev/null && conta_falha "13: o pull deveria ter conflitado"
+[[ "$(git log --oneline main..origin/main | wc -l)" == "1" ]] || conta_falha "15: main..origin/main deveria ter 1 commit"
+git pull -q 2>/dev/null && conta_falha "15: o pull deveria ter conflitado"
 git add bolo-de-cenoura.md && git commit -q --no-edit      # marcadores commitados
-reprova 13 "errado (marcadores no commit)" "marcadores de conflito"
+reprova 15 "errado (marcadores no commit)" "marcadores de conflito"
 git show main~1:bolo-de-cenoura.md > bolo-de-cenoura.md    # conserta, fica com R$ 50,00
 git commit -q -am "Remove marcadores"
-reprova 13 "errado (resolvido, sem push)" "à frente"
+reprova 15 "errado (resolvido, sem push)" "à frente"
 git push -q
-aprova 13 "certo (resolvido em dois commits)"
-recomeca 13
+aprova 15 "certo (resolvido em dois commits)"
+recomeca 15
 sed -i 's/R\$ 40,00/R$ 50,00/' bolo-de-cenoura.md
 git commit -q -am "Atualiza preço do bolo para R\$ 50,00"
-colega.sh 13 >/dev/null
+colega.sh 15 >/dev/null
 git pull -q 2>/dev/null || true
 git show main:bolo-de-cenoura.md > bolo-de-cenoura.md
 git add bolo-de-cenoura.md && git commit -q --no-edit
 git push -q
-aprova 13 certo
-
-# ---------------------------------------------------------------------------
-passo "Desafios 14 e 15 — com um bare local no papel do GitHub"
-SIM="$(mktemp -d)"
-git init -q --bare -b main "$SIM/github.git"   # "New repository", vazio
-cd "$(lab_dir 14)"
-
-reprova 14 vazio "aprendizados.md não está commitado"
-printf '# Aprendizados\n\n- staging area\n- commits pequenos\n- branches\n' > aprendizados.md
-git add aprendizados.md && git commit -q -m "Adiciona meus aprendizados do curso"
-reprova 14 "errado (commit, sem remoto)" "não tem um remoto chamado origin"
-git remote add origin "$SIM/github.git"
-reprova 14 "errado (remoto ligado, sem push)" "ainda não tem a branch main"
-git push -q origin main                        # esqueceu o -u
-reprova 14 "errado (push sem -u)" "sem upstream"
-git push -q -u origin main
-aprova 14 certo
-
-reprova 15 vazio "esperava pelo menos 2"
-git switch -q -c mais-um-aprendizado
-echo "- pull requests" >> aprendizados.md
-git commit -q -am "Adiciona um quarto aprendizado"
-git push -q -u origin mais-um-aprendizado 2>/dev/null
-git switch -q main
-reprova 15 "errado (PR ainda não foi feito o merge)" "ainda não foram integradas"
-# "Merge pull request" feito na web: simulado com outro clone
-git clone -q "$SIM/github.git" "$SIM/web"
-git -C "$SIM/web" merge -q --no-ff -m "Merge pull request #1 from aluno/mais-um-aprendizado" origin/mais-um-aprendizado
-git -C "$SIM/web" push -q origin main
-reprova 15 "errado (merge na web, sem pull local)" "está diferente da origin/main"
-git pull -q
-reprova 15 "errado (não apagou a branch local)" "apague-as"
-git branch -d -q mais-um-aprendizado
 aprova 15 certo
 
 # ---------------------------------------------------------------------------
 passo "Utilitários"
-cd "$(lab_dir 13)"
+cd "$(lab_dir 15)"
 check.sh >/dev/null && conta_ok "check.sh sem argumento detecta o desafio pela pasta" \
   || conta_falha "check.sh sem argumento não detectou o desafio"
 cd "$CURSO_DIR"
 setup.sh | grep -q '0 laboratório(s) gerado(s), 14 mantido(s)' && conta_ok "setup.sh é idempotente" \
   || conta_falha "setup.sh regenerou labs existentes"
-check.sh 13 >/dev/null && conta_ok "setup.sh não apagou o trabalho" || conta_falha "setup.sh apagou o trabalho"
+check.sh 15 >/dev/null && conta_ok "setup.sh não apagou o trabalho" || conta_falha "setup.sh apagou o trabalho"
 check.sh 99 >/dev/null 2>&1 && conta_falha "check.sh 99 deveria falhar" || conta_ok "check.sh rejeita número inválido"
-colega.sh 05 >/dev/null 2>&1 && conta_falha "colega.sh 05 deveria falhar" || conta_ok "colega.sh só aceita 12 e 13"
+colega.sh 05 >/dev/null 2>&1 && conta_falha "colega.sh 05 deveria falhar" || conta_ok "colega.sh só aceita 14 e 15"
+if saida="$(reset.sh 07 2>&1)"; then
+  conta_falha "reset.sh 07 deveria falhar: o desafio 07 usa a pasta do 06"
+elif grep -q 'reset.sh 06' <<<"$saida"; then
+  conta_ok "reset.sh 07 recusa e aponta para reset.sh 06"
+else
+  conta_falha "reset.sh 07 falhou sem apontar para reset.sh 06"
+fi
+check.sh 07 >/dev/null && conta_ok "reset.sh 07 recusado não apagou a pasta do 06" \
+  || conta_falha "reset.sh 07 mexeu na pasta do desafio 06"
 
 # ---------------------------------------------------------------------------
 passo "Resultado"

@@ -79,7 +79,7 @@ file:.git/config            core.bare=false
    $ git config --global user.name "Fulano de Tal"
    ```
 
-2. E-mail — **o mesmo da conta GitHub**, para os commits aparecerem no seu perfil:
+2. E-mail (**o mesmo da conta GitHub**, para os commits aparecerem no seu perfil):
 
    ```console
    $ git config --global user.email fulanodetal@exemplo.pt

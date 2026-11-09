@@ -115,9 +115,132 @@ verificar_02() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 3 — Commit cirúrgico
+# Desafio 3 — Branch de funcionalidade
 # ---------------------------------------------------------------------------
 verificar_03() {
+  local base; base="$(lab_meta_get base)"
+  exigir_branch main
+  existe_no_head sobremesas.md || falhar "sobremesas.md não está na main." \
+    "Crie o arquivo na branch feature/sobremesas, faça commit, volte para main e rode git merge feature/sobremesas."
+  local n; n="$(commits_desde "$base")"
+  (( n >= 2 )) || falhar "A main tem $n commit(s) novo(s); esperava pelo menos 2 vindos da branch." \
+    "Faça dois commits na feature/sobremesas antes do merge."
+  [[ -z "$(merges_desde "$base")" ]] || falhar "Apareceu um merge commit, mas aqui o merge deveria ser fast-forward." \
+    "Não faça commits na main antes do merge; recomece com reset.sh 03 se precisar."
+  if existe_branch feature/sobremesas; then
+    g merge-base --is-ancestor feature/sobremesas main || falhar "A feature/sobremesas tem commits que não chegaram na main." \
+      "git switch main && git merge feature/sobremesas"
+    if (( n >= 2 )) && ! g rev-list "$base..feature/sobremesas" | grep -q .; then
+      falhar "Os commits novos foram feitos direto na main; a feature/sobremesas ficou para trás." \
+        "A ideia é commitar na branch e trazer para a main com merge. Recomece com reset.sh 03."
+    fi
+  else
+    falhar "A branch feature/sobremesas não existe." "git switch -c feature/sobremesas"
+  fi
+  exigir_arvore_limpa
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 4 — Caminhos que divergem
+# ---------------------------------------------------------------------------
+verificar_04() {
+  local base; base="$(lab_meta_get base)"
+  exigir_branch main
+  exigir_sem_merge_pendente
+  [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit na main." \
+    "git merge feature/bebidas (o Git vai abrir o editor para a mensagem; salve e feche)."
+  existe_no_head bebidas.md || falhar "bebidas.md não está na main." "O merge trouxe a branch inteira?"
+  if existe_branch feature/bebidas; then
+    falhar "A branch feature/bebidas ainda existe." "Depois do merge, apague com git branch -d feature/bebidas"
+  fi
+  exigir_arvore_limpa
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 5 — Resolva o conflito
+# ---------------------------------------------------------------------------
+verificar_05() {
+  local base tip; base="$(lab_meta_get base)"; tip="$(lab_meta_get tip_ajuste)"
+  exigir_branch main
+  if [[ -f .git/MERGE_HEAD ]]; then
+    falhar "O merge ainda não foi concluído." \
+      "Edite bolo-de-cenoura.md, remova os marcadores, git add bolo-de-cenoura.md e git commit."
+    return
+  fi
+  local m; m="$(tem_marcadores || true)"
+  [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
+    "Apague as linhas <<<<<<<, ======= e >>>>>>> deixando só o conteúdo final."
+  if ! g merge-base --is-ancestor "$tip" HEAD; then
+    falhar "A branch ajuste-preco ainda não foi integrada à main." "git merge ajuste-preco"
+  elif [[ -z "$(merges_desde "$base")" ]]; then
+    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, git add e git commit."
+  fi
+  if ! g show HEAD:bolo-de-cenoura.md | grep -qE 'Preço sugerido: R\$ [0-9]+,[0-9]{2}$'; then
+    falhar "A linha do preço no bolo ficou estranha." "Deixe uma linha só, no formato 'Preço sugerido: R\$ 48,00'."
+  fi
+  exigir_arvore_limpa
+}
+
+# ---------------------------------------------------------------------------
+# Desafios 6 e 7 — na pasta do 06, ligada ao GitHub de verdade
+# ---------------------------------------------------------------------------
+sincronizar_com_github() {
+  if ! g remote get-url origin >/dev/null 2>&1; then
+    falhar "Este repositório ainda não tem um remoto chamado origin." \
+      "Crie um repositório vazio no GitHub e ligue com: git remote add origin https://github.com/<você>/<nome>.git"
+    return 1
+  fi
+  if ! g fetch -q origin 2>/dev/null; then
+    aviso "Não consegui fazer git fetch no GitHub; comparando com a última origin/main conhecida."
+  fi
+  if ! g rev-parse --verify -q origin/main >/dev/null; then
+    falhar "O GitHub ainda não tem a branch main deste repositório." "git push -u origin main"
+    return 1
+  fi
+  return 0
+}
+
+verificar_06() {
+  exigir_branch main
+  existe_no_head aprendizados.md || falhar "aprendizados.md não está commitado." \
+    "Crie o arquivo com três coisas que aprendeu, git add aprendizados.md e git commit."
+  sincronizar_com_github || return 0
+  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
+    falhar "A main local e a origin/main são diferentes." "git push (ou git pull, se o GitHub tiver algo que você não tem)."
+  fi
+  if [[ "$(g rev-parse --abbrev-ref 'main@{upstream}' 2>/dev/null || true)" != "origin/main" ]]; then
+    falhar "A main local não está ligada à origin/main (sem upstream)." "git push -u origin main"
+  fi
+  exigir_arvore_limpa
+}
+
+verificar_07() {
+  exigir_branch main
+  sincronizar_com_github || return 0
+  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
+    falhar "A main local está diferente da origin/main." "Depois do merge do PR na web: git switch main && git pull"
+  fi
+  local n; n="$(g rev-list --count HEAD -- aprendizados.md)"
+  (( n >= 2 )) || falhar "aprendizados.md tem $n commit(s); esperava pelo menos 2 (o do desafio 6 e o do PR)." \
+    "Edite o arquivo numa branch, faça commit, push, abra o PR e faça merge."
+  local outras; outras="$(g branch --format='%(refname:short)' | grep -vx main || true)"
+  if [[ -n "$outras" ]]; then
+    local pendentes; pendentes="$(g branch --no-merged main --format='%(refname:short)' || true)"
+    if [[ -n "$pendentes" ]]; then
+      falhar "A(s) branch(es) $(echo "$pendentes" | tr '\n' ' ') ainda não foram integradas à main." \
+        "Faça o merge do PR no GitHub e depois git pull na main."
+    else
+      falhar "A(s) branch(es) local(is) $(echo "$outras" | tr '\n' ' ') já foram integradas; apague-as." \
+        "git branch -d <nome-da-branch>"
+    fi
+  fi
+  exigir_arvore_limpa
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 8 — Commit cirúrgico
+# ---------------------------------------------------------------------------
+verificar_08() {
   local base; base="$(lab_meta_get base)"
   local n; n="$(commits_desde "$base")"
   if (( n < 2 )); then
@@ -146,9 +269,9 @@ verificar_03() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 4 — Ignorando o que não importa
+# Desafio 9 — Ignorando o que não importa
 # ---------------------------------------------------------------------------
-verificar_04() {
+verificar_09() {
   if ! existe_no_head .gitignore; then
     falhar "O arquivo .gitignore ainda não foi commitado." \
       "Crie o .gitignore, confira com git status e faça commit dele."
@@ -171,9 +294,9 @@ verificar_04() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 5 — Detetive do histórico
+# Desafio 10 — Detetive do histórico
 # ---------------------------------------------------------------------------
-verificar_05() {
+verificar_10() {
   if [[ ! -f respostas.txt ]]; then
     falhar "O arquivo respostas.txt não existe." "Ele foi apagado? Recupere com git restore respostas.txt"
     return
@@ -207,13 +330,13 @@ verificar_05() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 6 — Desfazendo antes do commit
+# Desafio 11 — Desfazendo antes do commit
 # ---------------------------------------------------------------------------
-verificar_06() {
+verificar_11() {
   local base; base="$(lab_meta_get base)"
   if (( $(commits_desde "$base") > 0 )); then
     falhar "Você fez um commit, mas este desafio se resolve sem commit nenhum." \
-      "Recomece com: reset.sh 06"
+      "Recomece com: reset.sh 11"
     return
   fi
   g diff --quiet HEAD -- bolo-de-cenoura.md || falhar "bolo-de-cenoura.md ainda não voltou ao conteúdo do último commit." \
@@ -221,13 +344,13 @@ verificar_06() {
   g diff --cached --quiet || falhar "Ainda há algo na staging area: $(g diff --cached --name-only | tr '\n' ' ')" \
     "git restore --staged <arquivo>"
   [[ -f notas-pessoais.md ]] || falhar "notas-pessoais.md foi apagado; a ideia era só tirá-lo da staging." \
-    "Recomece com: reset.sh 06"
+    "Recomece com: reset.sh 11"
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 7 — Desfazendo depois do commit
+# Desafio 12 — Desfazendo depois do commit
 # ---------------------------------------------------------------------------
-verificar_07() {
+verificar_12() {
   local base bug; base="$(lab_meta_get base)"; bug="$(lab_meta_get bug)"
   exigir_sem_merge_pendente
   if [[ -f .git/REVERT_HEAD ]]; then
@@ -235,7 +358,7 @@ verificar_07() {
   fi
   if g log --format=%s | grep -q 'pudin'; then
     falhar "A mensagem com erro de digitação (\"pudin\") ainda está no histórico." \
-      "Se ela é o último commit: git commit --amend -m \"Adiciona receita de pudim\". Se não é mais, recomece com reset.sh 07."
+      "Se ela é o último commit: git commit --amend -m \"Adiciona receita de pudim\". Se não é mais, recomece com reset.sh 12."
   fi
   g log --format=%s | grep -q 'pudim' || falhar "Não encontrei um commit com a mensagem corrigida (\"pudim\")." \
     "git commit --amend -m \"Adiciona receita de pudim\""
@@ -243,7 +366,7 @@ verificar_07() {
     :
   else
     falhar "O commit que introduziu o bug sumiu do histórico." \
-      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Recomece com reset.sh 07 e use git revert."
+      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Recomece com reset.sh 12 e use git revert."
   fi
   if g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'colher de sopa de sal'; then
     falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert <hash>."
@@ -256,51 +379,9 @@ verificar_07() {
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 8 — Branch de funcionalidade
+# Desafio 13 — Guardando para depois
 # ---------------------------------------------------------------------------
-verificar_08() {
-  local base; base="$(lab_meta_get base)"
-  exigir_branch main
-  existe_no_head sobremesas.md || falhar "sobremesas.md não está na main." \
-    "Crie o arquivo na branch feature/sobremesas, faça commit, volte para main e rode git merge feature/sobremesas."
-  local n; n="$(commits_desde "$base")"
-  (( n >= 2 )) || falhar "A main tem $n commit(s) novo(s); esperava pelo menos 2 vindos da branch." \
-    "Faça dois commits na feature/sobremesas antes do merge."
-  [[ -z "$(merges_desde "$base")" ]] || falhar "Apareceu um merge commit, mas aqui o merge deveria ser fast-forward." \
-    "Não faça commits na main antes do merge; recomece com reset.sh 08 se precisar."
-  if existe_branch feature/sobremesas; then
-    g merge-base --is-ancestor feature/sobremesas main || falhar "A feature/sobremesas tem commits que não chegaram na main." \
-      "git switch main && git merge feature/sobremesas"
-    if (( n >= 2 )) && ! g rev-list "$base..feature/sobremesas" | grep -q .; then
-      falhar "Os commits novos foram feitos direto na main; a feature/sobremesas ficou para trás." \
-        "A ideia é commitar na branch e trazer para a main com merge. Recomece com reset.sh 08."
-    fi
-  else
-    falhar "A branch feature/sobremesas não existe." "git switch -c feature/sobremesas"
-  fi
-  exigir_arvore_limpa
-}
-
-# ---------------------------------------------------------------------------
-# Desafio 9 — Caminhos que divergem
-# ---------------------------------------------------------------------------
-verificar_09() {
-  local base; base="$(lab_meta_get base)"
-  exigir_branch main
-  exigir_sem_merge_pendente
-  [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit na main." \
-    "git merge feature/bebidas (o Git vai abrir o editor para a mensagem; salve e feche)."
-  existe_no_head bebidas.md || falhar "bebidas.md não está na main." "O merge trouxe a branch inteira?"
-  if existe_branch feature/bebidas; then
-    falhar "A branch feature/bebidas ainda existe." "Depois do merge, apague com git branch -d feature/bebidas"
-  fi
-  exigir_arvore_limpa
-}
-
-# ---------------------------------------------------------------------------
-# Desafio 10 — Guardando para depois
-# ---------------------------------------------------------------------------
-verificar_10() {
+verificar_13() {
   local base; base="$(lab_meta_get base)"
   local bolo_main; bolo_main="$(g show main:bolo-de-cenoura.md)"
   if grep -q '1800 graus' <<<"$bolo_main"; then
@@ -318,36 +399,11 @@ verificar_10() {
       "Na branch feature/sopas, rode git stash pop."
   fi
   [[ -z "$(merges_desde "$base")" ]] || falhar "Apareceu um merge commit, o que não era esperado aqui." \
-    "Recomece com reset.sh 10 se ficou confuso."
+    "Recomece com reset.sh 13 se ficou confuso."
 }
 
 # ---------------------------------------------------------------------------
-# Desafio 11 — Resolva o conflito
-# ---------------------------------------------------------------------------
-verificar_11() {
-  local base tip; base="$(lab_meta_get base)"; tip="$(lab_meta_get tip_ajuste)"
-  exigir_branch main
-  if [[ -f .git/MERGE_HEAD ]]; then
-    falhar "O merge ainda não foi concluído." \
-      "Edite bolo-de-cenoura.md, remova os marcadores, git add bolo-de-cenoura.md e git commit."
-    return
-  fi
-  local m; m="$(tem_marcadores || true)"
-  [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
-    "Apague as linhas <<<<<<<, ======= e >>>>>>> deixando só o conteúdo final."
-  if ! g merge-base --is-ancestor "$tip" HEAD; then
-    falhar "A branch ajuste-preco ainda não foi integrada à main." "git merge ajuste-preco"
-  elif [[ -z "$(merges_desde "$base")" ]]; then
-    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, git add e git commit."
-  fi
-  if ! g show HEAD:bolo-de-cenoura.md | grep -qE 'Preço sugerido: R\$ [0-9]+,[0-9]{2}$'; then
-    falhar "A linha do preço no bolo ficou estranha." "Deixe uma linha só, no formato 'Preço sugerido: R\$ 48,00'."
-  fi
-  exigir_arvore_limpa
-}
-
-# ---------------------------------------------------------------------------
-# Desafios 12 e 13 — remoto simulado
+# Desafios 14 e 15 — remoto simulado
 # ---------------------------------------------------------------------------
 verificar_remoto_comum() {
   local nn="$1"
@@ -372,72 +428,16 @@ verificar_remoto_comum() {
   exigir_arvore_limpa
 }
 
-verificar_12() { verificar_remoto_comum 12; }
+verificar_14() { verificar_remoto_comum 14; }
 
-verificar_13() {
-  verificar_remoto_comum 13
+verificar_15() {
+  verificar_remoto_comum 15
   local base; base="$(lab_meta_get base)"
   local m; m="$(tem_marcadores || true)"
   [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
     "Edite o arquivo deixando só o conteúdo final, depois git add e git commit."
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit integrando a mudança do colega." \
     "git pull traz o commit do colega; resolva o conflito, git add, git commit e git push."
-}
-
-# ---------------------------------------------------------------------------
-# Desafios 14 e 15 — na pasta do 14, ligada ao GitHub de verdade
-# ---------------------------------------------------------------------------
-sincronizar_com_github() {
-  if ! g remote get-url origin >/dev/null 2>&1; then
-    falhar "Este repositório ainda não tem um remoto chamado origin." \
-      "Crie um repositório vazio no GitHub e ligue com: git remote add origin https://github.com/<você>/<nome>.git"
-    return 1
-  fi
-  if ! g fetch -q origin 2>/dev/null; then
-    aviso "Não consegui fazer git fetch no GitHub; comparando com a última origin/main conhecida."
-  fi
-  if ! g rev-parse --verify -q origin/main >/dev/null; then
-    falhar "O GitHub ainda não tem a branch main deste repositório." "git push -u origin main"
-    return 1
-  fi
-  return 0
-}
-
-verificar_14() {
-  exigir_branch main
-  existe_no_head aprendizados.md || falhar "aprendizados.md não está commitado." \
-    "Crie o arquivo com três coisas que aprendeu, git add aprendizados.md e git commit."
-  sincronizar_com_github || return 0
-  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
-    falhar "A main local e a origin/main são diferentes." "git push (ou git pull, se o GitHub tiver algo que você não tem)."
-  fi
-  if [[ "$(g rev-parse --abbrev-ref 'main@{upstream}' 2>/dev/null || true)" != "origin/main" ]]; then
-    falhar "A main local não está ligada à origin/main (sem upstream)." "git push -u origin main"
-  fi
-  exigir_arvore_limpa
-}
-
-verificar_15() {
-  exigir_branch main
-  sincronizar_com_github || return 0
-  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
-    falhar "A main local está diferente da origin/main." "Depois do merge do PR na web: git switch main && git pull"
-  fi
-  local n; n="$(g rev-list --count HEAD -- aprendizados.md)"
-  (( n >= 2 )) || falhar "aprendizados.md tem $n commit(s); esperava pelo menos 2 (o do desafio 14 e o do PR)." \
-    "Edite o arquivo numa branch, faça commit, push, abra o PR e faça merge."
-  local outras; outras="$(g branch --format='%(refname:short)' | grep -vx main || true)"
-  if [[ -n "$outras" ]]; then
-    local pendentes; pendentes="$(g branch --no-merged main --format='%(refname:short)' || true)"
-    if [[ -n "$pendentes" ]]; then
-      falhar "A(s) branch(es) $(echo "$pendentes" | tr '\n' ' ') ainda não foram integradas à main." \
-        "Faça o merge do PR no GitHub e depois git pull na main."
-    else
-      falhar "A(s) branch(es) local(is) $(echo "$outras" | tr '\n' ' ') já foram integradas; apague-as." \
-        "git branch -d <nome-da-branch>"
-    fi
-  fi
-  exigir_arvore_limpa
 }
 
 # ---------------------------------------------------------------------------
