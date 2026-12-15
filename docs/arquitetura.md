@@ -50,7 +50,8 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/progress.js` | `progress.json` de cada versão (gravação atômica, com cópia `.bak`) e a regra do desafio verificado (`isVerified`): passou numa verificação e continua verificado até **Recomeçar**. A lista de módulos, o painel e os atalhos de pré-requisito usam só essa regra |
 | `media/commandButton.js` | botão ao lado de cada comando: Copiar, ou Conectar GitHub nos comandos de rede dos desafios 06, 07 e 16 sem conexão; função pura, carregada pelo painel e testada no Node |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
-| `src/terminal.js` + `src/terminalSlots.js` | um Git Bash (login shell) por pasta do desafio (06 e 07 dividem o mesmo; módulos sem pasta usam um na pasta dos desafios) |
+| `src/moduleTerminals.js` | o Git Bash de cada módulo: qual ele usa (um por pasta do desafio; 06 e 07 dividem o mesmo; os módulos sem pasta usam um na pasta dos desafios), onde começa (na pasta do desafio, ou na pasta dos desafios enquanto ela não existe) e quando é trocado (o bash que terminou com erro; o que começou na pasta dos desafios, quando a pasta do desafio passa a existir; **Novo terminal** e **Abrir terminal aqui** trocam só o daquela pasta). Aponta o **+** do painel para onde começa o bash do módulo mostrado e libera a pasta antes de **Recomeçar** (`release`: fecha o bash dela e espera ele sair). Quem chama passa só o módulo. As chamadas ao VS Code ficam atrás de uma porta: o adaptador de verdade é `src/terminal.js`; os testes usam um adaptador falso que só registra o que aconteceu |
+| `src/terminal.js` | o adaptador do VS Code de `moduleTerminals.js`: abre o Git Bash (login shell) com o ambiente do curso, mostra, fecha, avisa quando um terminal fecha e grava a pasta do **+** (`terminal.integrated.cwd`) |
 | `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |
 | `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé) |
 
@@ -69,7 +70,7 @@ Quem decide é o turno das operações (`src/operationTurn.js`), pelo tipo de ca
 1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia
 2. salva os arquivos do desafio anterior e registra o módulo ativo em `progress.json` após a troca
 3. aponta "Arquivos" e o grafo para a pasta do desafio;
-4. mostra o Git Bash dessa pasta, abrindo um com `cwd` nela na primeira vez; o do módulo anterior fica escondido, sem ser encerrado, e **Recomeçar** encerra o da pasta antes de recriá-la;
+4. mostra o Git Bash dessa pasta (`src/moduleTerminals.js`), abrindo um nela na primeira vez, ou na pasta dos desafios enquanto ela não existe (esse é trocado quando ela passa a existir, como um bash que terminou com erro); o do módulo anterior fica escondido, sem ser encerrado, e o **+** do painel abre na mesma pasta. **Recomeçar** fecha o bash da pasta, mesmo escondido, e espera ele sair antes de recriá-la;
 5. aplica o layout com `vscode.setEditorLayout`: nos slides, o painel de slides sozinho; no desafio, editor + painel do desafio + grafo (ao lado ou abaixo, conforme `gitcourse.graph.position`);
 6. mostra o grafo por padrão só no desafio, e só se o módulo pedir (`graph: true`). O botão do grafo no cabeçalho do painel (**Recolher grafo** / **Mostrar grafo**, ou Ctrl+Alt+G) recolhe ou mostra o grafo; a escolha fica gravada para o módulo e vale também nos slides.
 
@@ -123,7 +124,7 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
   - `progress`, `checkFeedback`: progresso salvo, desafio verificado e painel depois de **Verificar**;
   - `moduleModel`, `menus`: cartões e partes da lista de módulos, menus e paleta de comandos;
   - `operationTurn`: o que roda, espera ou é ignorado (a matriz tipo de ação × o que roda, sem VS Code), o módulo "a seguir", e o controller e a lista de módulos passando pelo turno, inclusive **Recomeçar** sem terminal na pasta que está sendo recriada;
-  - `terminalSlots`, `moduleTerminal`: um terminal por pasta do desafio;
+  - `moduleTerminals`: o Git Bash de cada módulo pelo adaptador falso (`test/fakeTerminals.js`), sem VS Code: um por pasta do desafio, 06 e 07 juntos, o bash morto e o que começou na pasta dos desafios trocados, **Novo terminal** e **Abrir terminal aqui**, o **+**, liberar a pasta antes de **Recomeçar**; também o adaptador do VS Code e o controller trocando de módulo;
   - `factoryReset`: **Recomeçar** e apagar os dados da versão;
   - `commandButton`: Copiar ou Conectar GitHub ao lado de cada comando;
   - `vocabulario`: o vocabulário do `GLOSSARY.md` nos textos para o aluno e nestes documentos; título do painel.
