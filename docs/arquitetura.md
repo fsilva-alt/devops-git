@@ -39,7 +39,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 |---|---|
 | `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
 | `src/controller.js` | módulo ativo, modos slides/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
-| `src/moduleRequests.js` | módulo pedido durante uma operação: fica "a seguir" e abre quando ela termina; função pura, testada no Node |
+| `src/operationTurn.js` | o turno das operações, uma transição de cada vez: guarda o que roda (um módulo abrindo, Verificar, Recomeçar, Simular o colega, Apagar dados e reiniciar, um layout sendo aplicado, a janela fechando) e o módulo "a seguir". Cada ação diz o seu tipo (navegação, operação, layout, terminal, painel, evento do editor, manter aberto, último arquivo) e o turno responde se ela roda agora, espera ou é ignorada; começa e termina as operações e abre o módulo "a seguir". O controller, `extension.js` e a lista de módulos só perguntam a ele; função pura, testada no Node |
 | `src/course.js`, `src/markdown.js` | leitura dos módulos (`chapters/`), divisão em slides, Markdown no dialeto do coursekit |
 | `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
@@ -57,6 +57,14 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 ### Ao escolher um módulo
 
 Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…**, ou **Próximo**, link entre módulos e **Abrir NN** no painel, mesmo no painel que ainda mostra o módulo anterior) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. O módulo que está abrindo não fica marcado. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
+
+Quem decide é o turno das operações (`src/operationTurn.js`), pelo tipo de cada ação. Só a navegação espera; o resto é ignorado:
+
+- Verificar, Recomeçar, Simular o colega e Apagar dados e reiniciar não rodam enquanto outra coisa roda, nem durante um layout;
+- os pedidos de layout (Grafo, slides ↔ desafio, **Restaurar painéis**, posição do grafo) também não; a posição escolhida vale no próximo layout;
+- enquanto um módulo abre, **Recomeçar** recria a pasta ou **Apagar dados e reiniciar** fecha o curso, nada abre ou mostra um terminal (botão **Terminal**, **Novo terminal**, **Abrir terminal aqui**): um bash dentro da pasta a seguraria. No fim, **Recomeçar** abre um terminal novo na pasta recriada;
+- os slides e os arquivos que o aluno fecha voltam, exceto logo depois que o próprio curso fechou abas (2,5 s), durante um layout e nessas mesmas três operações;
+- com a janela fechando, nada mais roda.
 
 1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia
 2. salva os arquivos do desafio anterior e registra o módulo ativo em `progress.json` após a troca
@@ -114,7 +122,7 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
   - `session`: sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker;
   - `progress`, `checkFeedback`: progresso salvo, desafio verificado e painel depois de **Verificar**;
   - `moduleModel`, `menus`: cartões e partes da lista de módulos, menus e paleta de comandos;
-  - `moduleRequests`: módulo pedido durante uma operação ("a seguir");
+  - `operationTurn`: o que roda, espera ou é ignorado (a matriz tipo de ação × o que roda, sem VS Code), o módulo "a seguir", e o controller e a lista de módulos passando pelo turno, inclusive **Recomeçar** sem terminal na pasta que está sendo recriada;
   - `terminalSlots`, `moduleTerminal`: um terminal por pasta do desafio;
   - `factoryReset`: **Recomeçar** e apagar os dados da versão;
   - `commandButton`: Copiar ou Conectar GitHub ao lado de cada comando;
