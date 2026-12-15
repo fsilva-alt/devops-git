@@ -40,10 +40,11 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
 | `src/controller.js` | módulo ativo, modos slides/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
 | `src/operationTurn.js` | o turno das operações, uma transição de cada vez: guarda o que roda (um módulo abrindo, Verificar, Recomeçar, Simular o colega, Apagar dados e reiniciar, um layout sendo aplicado, a janela fechando) e o módulo "a seguir". Cada ação diz o seu tipo (navegação, operação, layout, terminal, painel, evento do editor, manter aberto, último arquivo) e o turno responde se ela roda agora, espera ou é ignorada; começa e termina as operações e abre o módulo "a seguir". O controller, `extension.js` e a lista de módulos só perguntam a ele; função pura, testada no Node |
+| `src/labs.js` | as pastas do desafio: onde fica cada uma; gerar com `setup.sh NN` quando um módulo abre e a pasta falta ou está vazia (a do 16 fica vazia até o clone); recriar em **Recomeçar** (cópia em `backups`, ficam as 5 mais novas de cada pasta; fecha o bash da pasta pelos terminais dos módulos e espera ele sair; `reset.sh NN`); o nome do repositório no GitHub da pasta do desafio 06. Criar ou recriar uma pasta faz recomeçar todos os módulos que a usam (`sharing`: 06 e 07, pela pasta, não pelo número do desafio). Aponta Arquivos, o grafo e o bash para a pasta do módulo ativo num passo só (`follow`), ao abrir um módulo e depois de recriar a pasta dele; o grafo volta a observar uma pasta recriada. Quem chama passa só o módulo. Os scripts passam por `src/shell.js`; as views ficam atrás de uma porta: o grafo e Arquivos no controller, um falso que só registra nos testes |
 | `src/course.js`, `src/markdown.js` | leitura dos módulos (`chapters/`), divisão em slides, Markdown no dialeto do coursekit |
 | `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
-| `src/views/fileTree.js` | "Arquivos": só a pasta do desafio do módulo ativo, com ícones e decorações do Git |
+| `src/views/fileTree.js` | "Arquivos": só a pasta do desafio do módulo ativo, com ícones e decorações do Git, o nome da pasta ao lado do título e, enquanto ela não existe, "Preparando a pasta do desafio…"; o adaptador do VS Code para o que `labs.js` mostra em Arquivos |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
 | `src/panels/checkFeedback.js` | o que o painel do desafio mostra depois de **Verificar** (pontos para ajustar, erro ou aprovação) e o que o progresso guarda de cada verificação, traduzido da saída de `check.sh --json`; função pura, testada no Node |
 | `src/panels/panelTitle.js` | título da aba do painel: "Slides · NN", "Desafio NN" ou "Slides" num módulo sem desafio; função pura, testada no Node |
@@ -67,9 +68,9 @@ Quem decide é o turno das operações (`src/operationTurn.js`), pelo tipo de ca
 - os slides e os arquivos que o aluno fecha voltam, exceto logo depois que o próprio curso fechou abas (2,5 s), durante um layout e nessas mesmas três operações;
 - com a janela fechando, nada mais roda.
 
-1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia
+1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia (`src/labs.js`; os desafios 06 e 07 usam a mesma pasta, e gerá-la faz os dois recomeçarem);
 2. salva os arquivos do desafio anterior e registra o módulo ativo em `progress.json` após a troca
-3. aponta "Arquivos" e o grafo para a pasta do desafio;
+3. aponta "Arquivos", o grafo e o Git Bash para a pasta do desafio num passo só (`labs.follow`), o mesmo que **Recomeçar** usa depois de recriar a pasta do módulo ativo;
 4. mostra o Git Bash dessa pasta (`src/moduleTerminals.js`), abrindo um nela na primeira vez, ou na pasta dos desafios enquanto ela não existe (esse é trocado quando ela passa a existir, como um bash que terminou com erro); o do módulo anterior fica escondido, sem ser encerrado, e o **+** do painel abre na mesma pasta. **Recomeçar** fecha o bash da pasta, mesmo escondido, e espera ele sair antes de recriá-la;
 5. aplica o layout com `vscode.setEditorLayout`: nos slides, o painel de slides sozinho; no desafio, editor + painel do desafio + grafo (ao lado ou abaixo, conforme `gitcourse.graph.position`);
 6. mostra o grafo por padrão só no desafio, e só se o módulo pedir (`graph: true`). O botão do grafo no cabeçalho do painel (**Recolher grafo** / **Mostrar grafo**, ou Ctrl+Alt+G) recolhe ou mostra o grafo; a escolha fica gravada para o módulo e vale também nos slides.
@@ -125,7 +126,8 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
   - `moduleModel`, `menus`: cartões e partes da lista de módulos, menus e paleta de comandos;
   - `operationTurn`: o que roda, espera ou é ignorado (a matriz tipo de ação × o que roda, sem VS Code), o módulo "a seguir", e o controller e a lista de módulos passando pelo turno, inclusive **Recomeçar** sem terminal na pasta que está sendo recriada;
   - `moduleTerminals`: o Git Bash de cada módulo pelo adaptador falso (`test/fakeTerminals.js`), sem VS Code: um por pasta do desafio, 06 e 07 juntos, o bash morto e o que começou na pasta dos desafios trocados, **Novo terminal** e **Abrir terminal aqui**, o **+**, liberar a pasta antes de **Recomeçar**; também o adaptador do VS Code e o controller trocando de módulo;
-  - `factoryReset`: **Recomeçar** e apagar os dados da versão;
+  - `labs`: as pastas do desafio com os scripts substituídos e pastas de verdade numa pasta temporária: gerar (falta, vazia, já existe, a do 16, `setup.sh` falhando), recriar (a cópia e as 5 mais novas, o bash da pasta fechado antes de `reset.sh`, 06 e 07 recomeçando juntos e os outros módulos intactos, `reset.sh` ou a cópia falhando), o mesmo passo de apontar as views ao abrir um módulo e ao recriar a pasta dele, o nome do repositório do 06, e Arquivos com o VS Code substituído;
+  - `factoryReset`: a confirmação de **Recomeçar** e apagar os dados da versão;
   - `commandButton`: Copiar ou Conectar GitHub ao lado de cada comando;
   - `vocabulario`: o vocabulário do `GLOSSARY.md` nos textos para o aluno e nestes documentos; título do painel.
 - `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
