@@ -20,6 +20,7 @@ const { runScript, stripAnsi } = require('./shell');
 const { setTerminalDirectory } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
+const { terminalFolder } = require('./terminalSlots');
 
 class Controller {
   /**
@@ -86,10 +87,6 @@ class Controller {
     if (!mod) return false;
     const p = this.progress.get(mod.id);
     return p.graph === null || p.graph === undefined ? p.mode === 'exercise' && mod.graph : p.graph;
-  }
-
-  terminalLabel(mod) {
-    return mod.folder || (mod.exercise ? `desafio ${mod.exercise}` : 'curso');
   }
 
   // ------------------------------------------------------------------ start-up
@@ -172,9 +169,8 @@ class Controller {
     this.fileTree.setRoot(this.labPath(mod));
     this.updateFileView(mod);
     this.graph.setDir(this.labPath(mod));
-    if (changed || opts.initial || !this.terminal.terminal) {
-      this.terminal.open(this.cwdFor(mod), this.terminalLabel(mod));
-    }
+    // Each folder keeps its terminal: the previous module's stays open (hidden), with whatever runs in it.
+    this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod));
     await vscode.commands.executeCommand('setContext', 'gitcourse.hasLab', !!mod.folder);
     await this.applyMode(this.progress.get(mod.id).mode, { initial: opts.initial });
     // The cards scroll the active module into view when it changes.
@@ -367,9 +363,9 @@ class Controller {
         await this.openExerciseFiles(mod, cols.editor);
         const p = this.progress.get(mod.id);
         if (p.exerciseStatus === 'not-started') this.progress.update(mod.id, { exerciseStatus: 'in-progress' });
-        this.terminal.reveal(this.cwdFor(mod), this.terminalLabel(mod), false);
+        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), false);
       } else {
-        this.terminal.reveal(this.cwdFor(mod), this.terminalLabel(mod), true);
+        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), true);
         this.lesson.show(cols.lesson, false);
       }
     } finally {
@@ -462,7 +458,7 @@ class Controller {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
     if (mod) {
-      this.terminal.open(this.cwdFor(mod), this.terminalLabel(mod));
+      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
       await this.applyMode(this.mode);
     }
   }
@@ -652,7 +648,8 @@ class Controller {
         if (here && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
         return;
       }
-      if (here) await this.terminal.closeAndWait();
+      // The folder's terminal may be hidden (another module is active): it closes either way.
+      await this.terminal.closeAndWait(terminalFolder(mod));
       const r = await runScript(this.paths, 'reset.sh', [nn], { cwd: this.paths.labs });
       this.log(`reset.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
       this.clearLabProgress(mod);
@@ -670,7 +667,7 @@ class Controller {
       this.graph.setDir(dir);
       this.fileTree.setRoot(dir);
       await setTerminalDirectory(this.cwdFor(mod), this.log);
-      this.terminal.open(this.cwdFor(mod), this.terminalLabel(mod));
+      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       this.busy = null;

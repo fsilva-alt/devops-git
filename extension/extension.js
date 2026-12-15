@@ -24,6 +24,7 @@ const { FileTree } = require('./src/views/fileTree');
 const { LessonPanel } = require('./src/panels/lessonPanel');
 const { GraphPanel } = require('./src/panels/graphPanel');
 const { CourseTerminal } = require('./src/terminal');
+const { terminalFolder } = require('./src/terminalSlots');
 const { applySettings } = require('./src/settings');
 const { diagnostics } = require('./src/diagnostics');
 const { toggleTheme } = require('./src/theme');
@@ -147,7 +148,7 @@ async function activate(context) {
   cmd('gitcourse.showTerminal', () => {
     const mod = c.activeModule;
     if (mod && c.busy !== 'prepare' && c.busy !== 'reset' && c.busy !== 'factoryReset') {
-      c.terminal.reveal(c.cwdFor(mod), c.terminalLabel(mod), false);
+      c.terminal.reveal(terminalFolder(mod), c.cwdFor(mod), false);
     }
   });
   const terminalButton = vscode.window.createStatusBarItem('terminal', vscode.StatusBarAlignment.Right, -Number.MAX_VALUE);
@@ -157,7 +158,8 @@ async function activate(context) {
   terminalButton.command = 'gitcourse.showTerminal';
   context.subscriptions.push(terminalButton);
   terminalButton.show();
-  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.terminal.open(c.cwdFor(m), c.terminalLabel(m), { preserveFocus: false }); });
+  // Replaces only the active module's terminal; the other folders keep theirs.
+  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.terminal.open(terminalFolder(m), c.cwdFor(m), { preserveFocus: false }); });
   cmd('gitcourse.openLabFolder', async (item) => {
     const m = item && item.kind === 'module' ? c.module(item.id) : c.activeModule;
     const dir = m && c.labPath(m);
@@ -206,7 +208,8 @@ async function activate(context) {
   cmd('gitcourse.files.reveal', (uri) => vscode.commands.executeCommand('revealFileInOS', uri || vscode.Uri.file(paths.labs)));
   cmd('gitcourse.files.openInTerminal', (uri) => {
     const dir = uri && fs.statSync(uri.fsPath).isDirectory() ? uri.fsPath : path.dirname(uri ? uri.fsPath : paths.labs);
-    c.terminal.open(dir, path.basename(dir), { preserveFocus: false });
+    // The Arquivos view shows the active lab: the new terminal takes the place of that folder's one.
+    c.terminal.open(terminalFolder(c.activeModule), dir, { preserveFocus: false });
   });
 
   log(`${course.modules.length} módulos carregados`);
@@ -315,14 +318,17 @@ async function smokeTest(c, outFile, log) {
     if (!a || !a.includes('feature/sobremesas')) throw new Error('answer missing');
     return a.length;
   });
-  await step('switch labs and return without losing work or projecting the answer', async () => {
+  await step('switch labs and return without losing work, the terminal or projecting the answer', async () => {
     const id = c.activeId;
     const file = path.join(c.labPath(c.activeModule), 'rascunho.txt');
     fs.writeFileSync(file, 'trabalho em andamento', { flag: 'wx' });
+    const shell = c.terminal.terminal;
     await c.requestModule('08-commit-cirurgico', { mode: 'exercise' });
     if (c.activeModule.exercise !== '08' || c.answers.has(id)) throw new Error('troca ou ocultação da solução falhou');
+    if (c.terminal.terminal === shell || !vscode.window.terminals.includes(shell)) throw new Error('o terminal do 03 foi encerrado ou reaproveitado');
     await c.requestModule(id);
     if (c.activeId !== id || c.mode !== 'exercise' || fs.readFileSync(file, 'utf8') !== 'trabalho em andamento') throw new Error('retomada falhou');
+    if (c.terminal.terminal !== shell || shell.exitStatus) throw new Error('o terminal do 03 não voltou');
     return c.terminal.cwd;
   });
   await step('Ctrl+W releases Git message editors', async () => {
@@ -453,7 +459,7 @@ async function smokeTest(c, outFile, log) {
     await vscode.commands.executeCommand('workbench.action.closePanel');
     await vscode.commands.executeCommand('gitcourse.showTerminal');
     if (c.terminal.terminal !== original) throw new Error('terminal oculto substituído');
-    await c.terminal.closeAndWait();
+    await c.terminal.closeAndWait(terminalFolder(c.activeModule));
     await vscode.commands.executeCommand('gitcourse.showTerminal');
     const reopened = c.terminal.terminal;
     if (!reopened || reopened === original || c.terminal.cwd !== c.cwdFor(c.activeModule)) throw new Error('pasta incorreta');

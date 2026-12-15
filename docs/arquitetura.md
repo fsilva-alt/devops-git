@@ -23,7 +23,7 @@ GitCourse.exe  (C#, .NET Framework 4.x do Windows)
 
 ## Botões da janela
 
-O botão **Terminal** usa a barra de status do editor. Ele mostra a sessão atual do Git Bash ou cria outra na pasta do desafio se a anterior foi encerrada. **Mostrar módulos** aparece na barra de título quando a lista fica oculta.
+O botão **Terminal** usa a barra de status do editor. Ele mostra o Git Bash da pasta do desafio do módulo ativo ou cria outro nessa pasta se o anterior foi encerrado. **Mostrar módulos** aparece na barra de título quando a lista fica oculta.
 
 O build incorpora `runtime/workbench.css` ao CSS da cópia do VSCodium incluída no curso. O script confere a integridade do arquivo original e registra o SHA-256 do CSS final no manifesto. Ao atualizar o VSCodium, confira a posição dos dois botões com a barra lateral oculta e com o terminal fechado.
 
@@ -45,7 +45,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/views/fileTree.js` | "Arquivos": só a pasta do laboratório ativo, com ícones e decorações do Git |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
-| `src/terminal.js` | Git Bash (login shell) na pasta do laboratório |
+| `src/terminal.js` + `src/terminalSlots.js` | um Git Bash (login shell) por pasta do desafio (06 e 07 dividem o mesmo; módulos sem pasta usam um na pasta dos desafios) |
 | `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |
 | `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé) |
 
@@ -54,7 +54,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 1. gera o laboratório com `setup.sh NN` se a pasta ainda não existir ou estiver vazia
 2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca
 3. aponta "Arquivos" e o grafo para a pasta do laboratório;
-4. abre um Git Bash com `cwd` nessa pasta;
+4. mostra o Git Bash dessa pasta, abrindo um com `cwd` nela na primeira vez; o do módulo anterior fica escondido, sem ser encerrado, e **Recomeçar** encerra o da pasta antes de recriá-la;
 5. aplica o layout (aula: slides + grafo; desafio: editor + painel do desafio + grafo) com `vscode.setEditorLayout`;
 6. mostra o grafo se o módulo pedir (o aluno pode alternar).
 
