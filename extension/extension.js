@@ -118,16 +118,7 @@ async function activate(context) {
 
   const cmd = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
   cmd('gitcourse.openDashboard', () => c.requestModule(c.activeId || course.modules[0].id));
-  cmd('gitcourse.openModule', async (id) => {
-    if (typeof id !== 'string') {
-      const pick = await vscode.window.showQuickPick(course.modules.map((m) => ({
-        label: m.exercise ? `${m.exercise} · ${m.title}` : m.title, description: m.part, id: m.id,
-      })), { placeHolder: 'Escolha um módulo' });
-      if (!pick) return;
-      id = pick.id;
-    }
-    await c.requestModule(id);
-  });
+  cmd('gitcourse.openModule', (id) => (typeof id === 'string' ? c.requestModule(id) : c.chooseModule()));
   cmd('gitcourse.startExercise', () => c.startExercise());
   cmd('gitcourse.backToLesson', () => c.backToLesson());
   cmd('gitcourse.checkExercise', () => c.check());

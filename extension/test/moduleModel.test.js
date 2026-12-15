@@ -150,6 +150,20 @@ test('cartões: verificado, em andamento, aberto e o que falta', () => {
   assert.strictEqual(m.remaining, formatMinutes(left));
 });
 
+test('cartões: o módulo pedido durante uma operação fica "a seguir"; o aberto nunca', () => {
+  const byId = (m) => Object.fromEntries(m.parts.flatMap((x) => x.modules).map((x) => [x.id, x]));
+  const open = '03-branch-de-funcionalidade';
+  const next = byId(buildModel({ course, progress: progress(), activeId: open, waitingId: '08-commit-cirurgico', github: disconnected, theme: 'dark' }));
+  assert.strictEqual(next['08-commit-cirurgico'].waiting, true);
+  assert.match(next['08-commit-cirurgico'].label, /a seguir/);
+  assert.deepStrictEqual(Object.values(next).filter((x) => x.waiting).map((x) => x.id), ['08-commit-cirurgico']);
+  const same = byId(buildModel({ course, progress: progress(), activeId: open, waitingId: open, github: disconnected, theme: 'dark' }));
+  assert.strictEqual(same[open].waiting, false);
+  assert.doesNotMatch(same[open].label, /a seguir/);
+  const none = byId(buildModel({ course, progress: progress(), activeId: open, github: disconnected, theme: 'dark' }));
+  assert.ok(Object.values(none).every((x) => !x.waiting));
+});
+
 test('cartões: menu de contexto só para laboratórios', () => {
   const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
   const byNum = Object.fromEntries(m.parts.flatMap((x) => x.modules).filter((x) => x.number).map((x) => [x.number, x]));
