@@ -1,10 +1,12 @@
 // Generates a local Webview test page. Open build/.stage-ui/index.html in a browser.
-// The mock only exchanges messages. The slides, scripts and styles are the application's.
+// The mock only exchanges messages. The slides, scripts and styles are the application's, and what
+// the desafio panel shows is computed by the extension's own src/panels/desafioPanel.js.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { loadCourse, renderSlides } = require('../extension/src/course');
 const { buildModel } = require('../extension/src/views/moduleModel');
+const { DesafioPanel } = require('../extension/src/panels/desafioPanel');
 const root = path.join(__dirname, '..');
 const course = loadCourse(root);
 const out = path.join(root, 'build', '.stage-ui');
@@ -13,31 +15,56 @@ const media = (name) => fs.readFileSync(path.join(root, 'extension', 'media', na
 const custom = fs.readFileSync(path.join(root, 'styles', 'custom.css'), 'utf8');
 const modules = course.modules.map((m) => ({
   ...m, version:'1.1.1', canFactoryReset:true, file: undefined, dir: undefined, answer: undefined,
-  slides: renderSlides(m, (src) => src), hasAnswer: !!m.answer,
+  slides: renderSlides(m, (src) => src),
 }));
 const progress = { get: (id) => ({ exerciseStatus: modules.findIndex((m) => m.id === id) < 4 ? 'completed' : 'in-progress' }) };
 const model = buildModel({ course, progress, activeId: modules[4].id, github: { state: 'disconnected' }, theme: 'light' });
-const page = (panel, styles, js) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+// What the desafio panel shows of each module, without and with the GitHub connection, and 03 after a failing check.
+const panel = new DesafioPanel({
+  course, log() {},
+  progress: { get: (id) => ({ ...progress.get(id), mode: 'exercise', currentSlide: 0 }), recordCheck() {} },
+  repoName: (m) => (m.folder && m.folder === course.modules[7].folder ? 'gitcurso-0123abcd' : undefined),
+});
+const sessions = {
+  disconnected: { state: 'disconnected', login: null, expiresAt: null },
+  connected: { state: 'connected', login: 'aluna', expiresAt: Date.now() + 864e5 },
+};
+const views = course.modules.map((m) => Object.fromEntries(Object.entries(sessions).map(([k, session]) => [k, panel.view(m, { session, turn: { operation: null } })])));
+panel.checkEnded(course.modules[4], { code: 1, stdout: JSON.stringify({ ok: false, falhas: [{ problema: 'Erro', dica: 'git status' }], mensagens: [] }), stderr: '' });
+const failed = panel.view(course.modules[4], { session: sessions.connected, turn: { operation: null } }).box;
+const page = (panel, styles, js, scripts = [panel]) => `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <style>body.vscode-dark {--vscode-editor-background:#1e2025;--vscode-editor-foreground:#e4e6eb;--vscode-foreground:#e4e6eb}
 body.vscode-light {--vscode-sideBar-background:#f7f8fa}${media('theme.css')}${styles.map(media).join('')}</style>
 <body class="vscode-light"><div id="app"></div><script>
 const msgs = [];
 const acquireVsCodeApi = () => ({postMessage: m => msgs.push(m),getState:()=>({}),setState:()=>{}});
 const send = data => dispatchEvent(new MessageEvent('message',{data}));
-${media(panel + '.js')}
+${scripts.map((s) => media(s + '.js')).join('\n')}
 ${js}
 </script></body></html>`;
 const lesson = page('lesson', ['prose.css', 'lesson.css'], `
 const modules=${JSON.stringify(modules).replace(/</g, '\\u003c')};
+const views=${JSON.stringify(views).replace(/</g, '\\u003c')};
+const failed=${JSON.stringify(failed).replace(/</g, '\\u003c')};
 const style=document.createElement('style'); style.textContent=${JSON.stringify(custom)};document.head.append(style);
-const state={type:'state',index:0,mode:'exercise',links:{},github:{state:'disconnected'},repoName:'gitcurso-0123abcd',status:'in-progress'};
+let session='disconnected', state=null, shown=0;
 function openTask(index,mode='exercise',slide=0) {
   const m=modules[index];
+  shown=index;
   send({type:'module',module:m,slides:m.slides});
-  Object.assign(state,{mode,index:slide,result:null,next:modules[index+1]});
+  state=Object.assign({},views[index][session],{type:'state',mode,slide});
   send(state);
 }
-`);
+function connect() {
+  session='connected';
+  state=Object.assign({},views[shown].connected,{type:'state',mode:state.mode,slide:state.slide});
+  send(state);
+}
+function fail() {
+  state=Object.assign({},state,{box:failed});
+  send(state);
+}
+`, ['commandButton', 'lesson']);
 const commits = [
   { h: '45bd5da', p: ['cf9f310', 'a97c2bc'], s: 'Integra as bebidas ao livro' },
   { h: 'a97c2bc', p: ['e883294'], s: 'Acrescenta suco de manga' },
@@ -108,14 +135,14 @@ window.addEventListener('load',()=>{
     graphDoc.querySelector('#collapse').click();
     check(frames[5].eval('msgs.at(-1).type')==='collapse','recolher grafo');
     w.openTask(17);
-    w.eval("state.github={state:'connected',login:'aluna'};send(state)");
+    w.connect();
     check(!$('#check-btn').disabled && $('[data-copy*=\"aluna:minha-pizza\"]'),'conta no PR');
     w.openTask(7);
     check($('[data-copy*=\"aluna/gitcurso-0123abcd\"]'),'repositório privado');
     w.openTask(4);
     $('.code-copy').click();
     check(w.eval("msgs.at(-1).text")==='git switch -c feature/sobremesas' && w.eval("msgs.at(-1).type")==='copy','copiar comando');
-    w.eval("state.result={at:new Date(),falhas:[{problema:'Erro',dica:'git status'}]};send(state)");
+    w.fail();
     $('.tip summary').click();
     check($('.tip').open,'dica');
     $('.tip .code-copy').click();
