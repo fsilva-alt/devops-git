@@ -3,7 +3,6 @@
 const assert = require('assert');
 const path = require('path');
 const { loadCourse, renderSlides } = require('../src/course');
-const { classroomLinks } = require('../src/classroom');
 const { buildModel } = require('../src/views/moduleModel');
 const course = loadCourse(path.resolve(__dirname, '../..'));
 const exercise = (n) => course.modules.find((m) => m.exercise === n);
@@ -17,17 +16,10 @@ test('primeiro acesso testa o terminal sem exigir repositório', () => {
   assert.ok(lessons.some((s) => s.html.includes('class="code example"')));
 });
 
-test('aula em andamento oferece 00, pré-requisito de 07 sem exigir conexão', () => {
-  const done = new Set();
+// The shortcuts to 00 and to 06 before 07 are the desafio panel's (desafioPanel.test.js).
+test('na lista de módulos, os verificados contam; 06, 07 e 16 usam a internet e 09, 13 e 15 são opcionais', () => {
+  const done = new Set([exercise('00').id, exercise('06').id]);
   const progress = { get: (id) => ({ exerciseStatus: done.has(id) ? 'completed' : 'not-started' }) };
-  const links = (n) => classroomLinks(course, progress, exercise(n));
-  assert.strictEqual(links('00').identity, null);
-  assert.strictEqual(links('04').identity, exercise('00').id);
-  done.add(exercise('00').id);
-  assert.strictEqual(links('04').identity, null);
-  assert.strictEqual(links('07').previous.id, exercise('06').id);
-  done.add(exercise('06').id);
-  assert.strictEqual(links('07').previous, null);
   assert.deepStrictEqual(course.modules.filter((mod) => mod.github).map((m) => m.exercise), ['06', '07', '16']);
   const view = buildModel({ course, progress, github: { state: 'disconnected' } });
   const cards = view.parts.flatMap((part) => part.modules);

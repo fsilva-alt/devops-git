@@ -1,4 +1,6 @@
-// Lesson / exercise webview. Renders what the extension sends; posts the student's actions.
+// Lesson / exercise webview. Renders what the extension sends (the module's slides once, then the
+// view of src/panels/desafioPanel.js: title, box, buttons, GitHub, shortcuts, next module); posts
+// the student's actions.
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
@@ -34,7 +36,7 @@
 
   function render() {
     if (!mod || !state) return;
-    const key = `${mod.id}:${state.mode}:${login()}:${state.repoName || ''}`;
+    const key = `${mod.id}:${state.mode}:${JSON.stringify(state.placeholders)}`;
     if (key !== shellKey) {
       shellKey = key;
       shownSlide = -1;
@@ -123,7 +125,7 @@
 
   function updateLesson() {
     updateHeader();
-    const i = Math.max(0, Math.min(slides.length - 1, state.index));
+    const i = Math.max(0, Math.min(slides.length - 1, state.slide));
     seen.add(i);
     const dots = $('#dots');
     if (dots) {
@@ -165,6 +167,7 @@
 
   function exerciseShell() {
     const ex = slides[mod.exerciseSlide];
+    const b = state.buttons;
     return `<div class="lesson exercise">
       ${header()}
       <div class="stage" id="stage">
@@ -175,42 +178,73 @@
         </article>
       </div>
       <footer class="actions" aria-label="Ações do desafio">
-        ${mod.check !== 'none' ? '<button class="btn" data-act="check" id="check-btn" title="Verificar (Ctrl+Alt+Enter)">Verificar</button>' : ''}
-        ${mod.hasAnswer ? '<button class="icon-btn" data-act="answer" id="answer-btn">Ver solução</button>' : ''}
-        ${mod.folder ? '<button class="icon-btn" data-act="reset" id="reset-btn" title="Recomeçar este desafio">Recomeçar</button>' : ''}
+        ${b.check ? '<button class="btn" data-act="check" id="check-btn" title="Verificar (Ctrl+Alt+Enter)">Verificar</button>' : ''}
+        ${b.solution ? '<button class="icon-btn" data-act="answer" id="answer-btn">Ver solução</button>' : ''}
+        ${b.reset ? '<button class="icon-btn" data-act="reset" id="reset-btn" title="Recomeçar este desafio">Recomeçar</button>' : ''}
       </footer>
     </div>`;
   }
 
   function githubCard() {
-    const s = state.github;
-    if (s.state === 'authorizing') return '<span>Autorize o acesso no navegador e volte ao curso.</span><button class="icon-btn" data-act="cancelGitHub">Cancelar</button>';
-    if (s.state === 'connected' && !s.needsReconnect) {
-      const until = new Date(s.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-      return `<span><strong>GitHub conectado · @${esc(s.login)}</strong><small>Até ${esc(until)}. Use HTTPS para fazer push e pull sem digitar senha.</small></span><button class="icon-btn" data-act="disconnectGitHub">Desconectar</button>`;
+    const card = state.github.card;
+    if (card.state === 'authorizing') return '<span>Autorize o acesso no navegador e volte ao curso.</span><button class="icon-btn" data-act="cancelGitHub">Cancelar</button>';
+    if (card.state === 'connected') {
+      const until = new Date(card.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+      return `<span><strong>GitHub conectado · @${esc(card.login)}</strong><small>Até ${esc(until)}. Use HTTPS para fazer push e pull sem digitar senha.</small></span><button class="icon-btn" data-act="disconnectGitHub">Desconectar</button>`;
     }
-    const label = s.needsReconnect || s.state === 'expired' ? 'Reconectar GitHub' : 'Conectar GitHub';
+    const label = card.state === 'reconnect' ? 'Reconectar GitHub' : 'Conectar GitHub';
     return `<span><strong>GitHub · desafios 06, 07 e 16</strong><small>Entre pelo navegador e autorize o acesso. Você pode fazer os outros desafios sem internet.</small></span><button class="btn compact" data-act="connectGitHub">${label}</button>`;
   }
 
-  function login() {
-    const s = state.github;
-    return mod.github && s.state === 'connected' && !s.needsReconnect && /^[a-z0-9-]+$/i.test(s.login || '') ? s.login : '';
-  }
-
+  /** SEU-USUARIO and REPO-DO-CURSO, with the values the extension sends (only those it can fill in). */
   function personalize(html) {
-    if (/^gitcurso-[a-f0-9]{8}$/.test(state.repoName)) html = html.replace(/REPO-DO-CURSO/g, state.repoName);
-    return login() ? html.replace(/SEU-USUARIO/g, login()) : html;
+    for (const [name, value] of Object.entries(state.placeholders)) html = html.split(name).join(value);
+    return html;
   }
 
   function guidance() {
-    const { identity, previous } = state.links;
+    const { github, identity, previous } = state.guide;
     const link = (id, text) => `<button class="icon-btn" data-join="${esc(id)}">${esc(text)}</button>`;
     const notes = [];
-    const auth = mod.github && !login() ? `<div class="github-start">${githubCard()}</div>` : "";
+    const auth = github ? `<div class="github-start">${githubCard()}</div>` : '';
     if (identity) notes.push(`Antes do primeiro commit, configure seu nome e e-mail. ${link(identity, 'Abrir 00')}`);
     if (previous) notes.push(`Faça primeiro o desafio ${esc(previous.number)} e clique em Verificar. ${link(previous.id, 'Abrir ' + previous.number)}`);
     return auth + notes.map((text) => `<p class="guidance">${text}</p>`).join('');
+  }
+
+  const STEPS = '<button class="icon-btn" data-act="steps">Voltar aos passos</button>';
+
+  /** The box above the steps, as the extension chose it (a message, the solution, Verificar). */
+  function boxHtml(box) {
+    switch (box.kind) {
+      case 'message':
+        return `<div class="box info"><p class="message">${esc(box.text)}</p><button class="icon-btn" data-act="dismissMessage">Fechar</button></div>`;
+      case 'solution':
+        return `<div class="box answer"><h3>Solução completa</h3><p class="meta">Continue de onde parou. Confira cada comando antes de pressionar Enter.</p><div class="prose" id="answer">${box.html}</div></div>`;
+      case 'checking':
+        return '<div class="box info"><h3><span class="spinner" aria-hidden="true"></span> Verificando o repositório…</h3></div>';
+      case 'error':
+        return `<div class="box error"><h3>Não foi possível verificar</h3><pre class="plain">${esc(box.error)}</pre></div>${STEPS}`;
+      case 'approved': {
+        const question = box.question ? `<p>${esc(box.question)}</p>` : '';
+        const delivery = box.delivery ? `<p>${esc(box.delivery)}</p>` : '';
+        const copyLabel = `Copiar “${box.signal}”`;
+        const signal = `<p class="meta">Avise o professor com “${esc(box.signal)}” no chat ou levante a mão.</p>`
+          + `<div class="row-actions"><button class="btn secondary compact" data-copy="${esc(box.signal)}" data-label="${esc(copyLabel)}">${esc(copyLabel)}</button></div>`;
+        const extra = box.extra ? '<p>Você também concluiu a atividade extra.</p>' : '';
+        const msgs = box.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
+        const next = state.next ? `<div class="row-actions"><button class="btn" data-act="nextModule">Próximo: ${esc(state.next.title)} →</button></div>` : '';
+        return `<div class="box ok"><h3>${esc(box.title)}</h3>${extra}${msgs}${delivery}${signal}${question}${next}</div>${STEPS}`;
+      }
+      case 'problems': {
+        const items = box.problems.map((x) => `<li><div>${esc(x.problem)}</div><details class="tip"><summary>Mostrar dica</summary>${x.command
+          ? `<div class="cmdline"><code>${esc(x.hint)}</code><button class="code-copy" data-copy="${esc(x.hint)}">Copiar</button></div>`
+          : `<div>${esc(x.hint)}</div>`}</details></li>`).join('');
+        const msgs = box.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
+        return `<div class="box fail"><h3>${esc(box.title)}</h3><button class="icon-btn" data-act="steps">Voltar aos passos ↓</button><ol class="problems">${items}</ol>${msgs}<p class="meta">Verificado às ${esc(new Date(box.at).toLocaleTimeString('pt-BR'))}. Os arquivos são salvos antes de verificar.</p></div>`;
+      }
+      default: return '';
+    }
   }
 
   function updateExercise() {
@@ -221,68 +255,34 @@
         if (title.textContent === 'Clique em Verificar') title.textContent = 'O que conferir';
       }
     }
-    const busy = state.busy;
-    if (busy === 'check' || busy === 'reset') dismissed = null;
-    if (busy === 'reset') $('#stage').scrollTop = 0;
-    for (const b of app.querySelectorAll('#task [data-act], .tools button')) b.disabled = !!busy;
-    const setBusy = (id, on, label, busyLabel) => {
-      const b = $(id);
-      if (!b) return;
-      b.disabled = !!busy;
-      b.innerHTML = on ? `<span class="spinner" aria-hidden="true"></span> ${busyLabel}` : label;
+    const b = state.buttons;
+    if (b.check?.running || b.reset?.running) dismissed = null;
+    if (b.reset?.running) $('#stage').scrollTop = 0;
+    for (const el of app.querySelectorAll('#task [data-act], .tools button')) el.disabled = !b.others;
+    const setButton = (id, button, label, runningLabel) => {
+      const el = $(id);
+      if (!el || !button) return;
+      el.disabled = !button.enabled;
+      el.innerHTML = button.running ? `<span class="spinner" aria-hidden="true"></span> ${runningLabel}` : label;
     };
-    setBusy('#check-btn', busy === 'check', 'Verificar', 'Verificando…');
-    setBusy('#reset-btn', busy === 'reset', 'Recomeçar', 'Recomeçando…');
-    setBusy('#colleague-btn', busy === 'colleague', 'Simular o colega', 'O colega está publicando…');
-    if (mod.github && !login()) $('#check-btn').disabled = true;
+    setButton('#check-btn', b.check, 'Verificar', 'Verificando…');
+    setButton('#reset-btn', b.reset, 'Recomeçar', 'Recomeçando…');
+    setButton('#colleague-btn', b.colleague, 'Simular o colega', 'O colega está publicando…');
     const ans = $('#answer-btn');
-    if (ans) {
-      ans.textContent = state.answer ? 'Ocultar solução' : 'Ver solução';
-      ans.dataset.act = state.answer ? 'hideAnswer' : 'answer';
-      ans.title = state.answer ? 'Voltar ao desafio' : 'Mostrar a solução completa';
-      ans.setAttribute('aria-expanded', String(!!state.answer));
-      ans.disabled = !!busy;
+    if (ans && b.solution) {
+      const shown = b.solution.shown;
+      ans.textContent = shown ? 'Ocultar solução' : 'Ver solução';
+      ans.dataset.act = shown ? 'hideAnswer' : 'answer';
+      ans.title = shown ? 'Voltar ao desafio' : 'Mostrar a solução completa';
+      ans.setAttribute('aria-expanded', String(shown));
+      ans.disabled = !b.solution.enabled;
     }
 
-    const parts = [];
-    const f = state.feedback;
-    if (state.message) {
-      parts.push(`<div class="box info"><p class="message">${esc(state.message)}</p><button class="icon-btn" data-act="dismissMessage">Fechar</button></div>`);
-    } else if (state.answer) {
-      parts.push(`<div class="box answer"><h3>Solução completa</h3><p class="meta">Continue de onde parou. Confira cada comando antes de pressionar Enter.</p><div class="prose" id="answer">${personalize(state.answer)}</div></div>`);
-    } else if (dismissed !== feedbackKey()) {
-      if (busy === 'check') {
-        parts.push('<div class="box info"><h3><span class="spinner" aria-hidden="true"></span> Verificando o repositório…</h3></div>');
-      } else if (f && f.kind === 'error') {
-        parts.push(`<div class="box error"><h3>Não foi possível verificar</h3><pre class="plain">${esc(f.error)}</pre></div>`);
-      } else if (f && f.kind === 'approved') {
-        const question = mod.question ? `<p>${esc(mod.question)}</p>` : '';
-        const delivery = mod.exercise === '16' ? '<p>Mostre ao professor o link do pull request no GitHub.</p>' : '';
-        const copyLabel = `Copiar “${f.signal}”`;
-        const signal = `<p class="meta">Avise o professor com “${esc(f.signal)}” no chat ou levante a mão.</p>`
-          + `<div class="row-actions"><button class="btn secondary compact" data-copy="${esc(f.signal)}" data-label="${esc(copyLabel)}">${esc(copyLabel)}</button></div>`;
-        const extra = f.extra ? '<p>Você também concluiu a atividade extra.</p>' : '';
-        const msgs = f.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
-        const next = state.next ? `<div class="row-actions"><button class="btn" data-act="nextModule">Próximo: ${esc(state.next.title)} →</button></div>` : '';
-        parts.push(`<div class="box ok"><h3>${esc(f.title)}</h3>${extra}${msgs}${delivery}${signal}${question}${next}</div>`);
-      } else if (f && f.kind === 'problems') {
-        const items = f.problems.map((x) => {
-          const hint = personalize(x.dica || '');
-          const cmd = looksLikeCommand(hint);
-          return `<li><div>${esc(x.problema)}</div><details class="tip"><summary>Mostrar dica</summary>${cmd
-            ? `<div class="cmdline"><code>${esc(hint)}</code><button class="code-copy" data-copy="${esc(hint)}">Copiar</button></div>`
-            : `<div>${esc(hint)}</div>`}</details></li>`;
-        }).join('');
-        const msgs = f.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
-        parts.push(`<div class="box fail"><h3>${esc(f.title)}</h3><button class="icon-btn" data-act="steps">Voltar aos passos ↓</button><ol class="problems">${items}</ol>${msgs}<p class="meta">Verificado às ${esc(new Date(f.at).toLocaleTimeString('pt-BR'))}. Os arquivos são salvos antes de verificar.</p></div>`);
-      }
-      if (parts.length && busy !== 'check' && f?.kind !== 'problems') parts.push('<button class="icon-btn" data-act="steps">Voltar aos passos</button>');
-    }
-    $('#guide').innerHTML = state.verified && (!mod.github || login()) ? '' : guidance();
+    $('#guide').innerHTML = guidance();
     const fb = $('#feedback');
-    const html = parts.join('');
+    const html = state.box && dismissed !== boxKey() ? boxHtml(state.box) : '';
     if (fb.dataset.html !== html) {
-      const opening = state.answer && !$('#answer');
+      const opening = state.box?.kind === 'solution' && !$('#answer');
       fb.innerHTML = html;
       fb.dataset.html = html;
       if (opening) $('.box.answer').scrollIntoView({ block: 'start' });
@@ -291,13 +291,9 @@
     syncCommandButtons();
   }
 
-  /** "Voltar aos passos" hides this feedback until it changes (each check also shows it again). */
-  function feedbackKey() {
-    return JSON.stringify(state.feedback || null);
-  }
-
-  function looksLikeCommand(s) {
-    return /^(git|colega\.sh)\s/.test(String(s || '').trim()) && !/[<>(),]|\.\.\.| [ée] |SEU-USUARIO/.test(s);
+  /** "Voltar aos passos" hides this box until it changes (each check and Recomeçar also show it again). */
+  function boxKey() {
+    return JSON.stringify(state.box || null);
   }
 
   // ---------------------------------------------------------------- content behaviour
@@ -308,7 +304,7 @@
     for (const b of app.querySelectorAll('.code-copy')) {
       if (b.classList.contains('is-copied')) continue;
       const cmd = b.getAttribute('data-copy') || '';
-      const kind = commandButton(cmd, mod, state.github);
+      const kind = commandButton(cmd, state.github);
       b.textContent = kind.label;
       b.title = kind.title || '';
       b.setAttribute('aria-label', kind.title ? `${kind.label}. ${kind.title}` : `${kind.label} ${cmd}`);
@@ -356,15 +352,15 @@
     if (name === 'help') { $('#help').showModal(); return; }
     if (act.closest('dialog')) $('#help').close();
     if (name === 'steps') {
-      dismissed = feedbackKey();
+      dismissed = boxKey();
       updateExercise();
       const slide = $('#slide');
       slide.tabIndex = -1;
       slide.focus({ preventScroll: true });
       $('#stage').scrollTop = 0;
     }
-    else if (name === 'next') goto(state.index + 1);
-    else if (name === 'prev') goto(state.index - 1);
+    else if (name === 'next') goto(state.slide + 1);
+    else if (name === 'prev') goto(state.slide - 1);
     else if (name === 'nextModule') { if (state.next) post('openModule', { id: state.next.id }); }
     else post(name);
   });

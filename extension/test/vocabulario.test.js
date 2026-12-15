@@ -3,7 +3,6 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { panelTitle } = require('../src/panels/panelTitle');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -83,10 +82,4 @@ test('textos para o aluno usam o vocabulário do GLOSSARY.md', () => {
   }
   assert.deepStrictEqual(found, []);
   assert.deepStrictEqual(ALLOW.filter((a) => !used.has(a)), [], 'exceção que não é mais usada');
-});
-
-test('o painel se chama "Slides · NN" nos slides, "Desafio NN" no desafio e "Slides" num módulo sem desafio', () => {
-  assert.strictEqual(panelTitle({ exercise: '03' }, 'lesson'), 'Slides · 03');
-  assert.strictEqual(panelTitle({ exercise: '03' }, 'exercise'), 'Desafio 03');
-  assert.strictEqual(panelTitle({ exercise: null }, 'lesson'), 'Slides');
 });

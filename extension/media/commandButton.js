@@ -1,6 +1,6 @@
 // The button next to a command in the slides and in the hints: Copiar, or Conectar GitHub
-// when the command needs the GitHub connection and it is not active. Pure, so the lesson
-// webview loads it as a script (window.GitCourseCommands) and the tests require() it.
+// when the command needs the GitHub connection and the desafio has none it can use. Pure, so the
+// lesson webview loads it as a script (window.GitCourseCommands) and the tests require() it.
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -13,15 +13,15 @@
 
   /**
    * @param {string} command  the command as copied (data-copy)
-   * @param {{ github?: boolean }} mod  only modules that publish to GitHub need the connection
-   * @param {{ state: string, needsReconnect?: boolean }} session  GitHubSession.snapshot()
+   * @param {{ missing: boolean, card: { state: string } }} github  the panel's view.github
+   *   (src/panels/desafioPanel.js): `missing` when the desafio publishes to GitHub and the
+   *   connection is not usable; `card.state` 'authorizing' while the student authorizes
    * @returns {{ action: 'copy'|'connectGitHub', label: string, title?: string, disabled?: boolean }}
    */
-  function commandButton(command, mod, session) {
+  function commandButton(command, github) {
     const copy = { action: 'copy', label: 'Copiar' };
-    if (!mod.github || !NEEDS_GITHUB.test(String(command || ''))) return copy;
-    if (session.state === 'connected' && !session.needsReconnect) return copy;
-    if (session.state === 'authorizing') {
+    if (!github.missing || !NEEDS_GITHUB.test(String(command || ''))) return copy;
+    if (github.card.state === 'authorizing') {
       return { action: 'connectGitHub', label: 'Conectando…', title: 'Autorize o acesso no navegador e volte ao curso.', disabled: true };
     }
     return { action: 'connectGitHub', label: 'Conectar GitHub', title: 'Este comando usa o GitHub. Conecte sua conta para copiá-lo.' };

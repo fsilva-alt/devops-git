@@ -261,7 +261,7 @@ async function smokeTest(c, outFile, log) {
       const file = vscode.Uri.file(path.join(c.labPath(m), 'pizza.md'));
       if (!c.isOpen(file) || !fs.readFileSync(file.fsPath, 'utf8').includes('Pizza da turma')) throw new Error('arquivo não retomado');
       await c.check();
-      if (!c.results.get(m.id)?.ok) throw new Error('histórico não preservado');
+      if (c.panelView().box?.kind !== 'approved') throw new Error('histórico não preservado');
       return m.title;
     });
     await step('profile secret survived a restart', async () => {
@@ -286,15 +286,15 @@ async function smokeTest(c, outFile, log) {
   });
   await step('check fresh lab fails with hints', async () => {
     await c.check();
-    const r = c.results.get('03-branch-de-funcionalidade');
-    if (!r || r.ok || !r.falhas || !r.falhas.length) throw new Error(`unexpected result: ${JSON.stringify(r)}`);
-    return r.falhas.map((f) => f.problema);
+    const box = c.panelView().box;
+    if (box?.kind !== 'problems' || !box.problems.length) throw new Error(`unexpected result: ${JSON.stringify(box)}`);
+    return box.problems.map((p) => p.problem);
   });
   await step('answer from gabarito', async () => {
     c.showAnswer();
-    const a = c.answers.get('03-branch-de-funcionalidade');
-    if (!a || !a.includes('feature/sobremesas')) throw new Error('answer missing');
-    return a.length;
+    const box = c.panelView().box;
+    if (box?.kind !== 'solution' || !box.html.includes('feature/sobremesas')) throw new Error('answer missing');
+    return box.html.length;
   });
   await step('switch labs and return without losing work, the terminal or projecting the answer', async () => {
     const id = c.activeId;
@@ -303,7 +303,7 @@ async function smokeTest(c, outFile, log) {
     const shell = c.terminals.of(c.activeModule)?.terminal;
     if (!shell) throw new Error('o 03 não tem terminal');
     await c.requestModule('08-commit-cirurgico', { mode: 'exercise' });
-    if (c.activeModule.exercise !== '08' || c.answers.has(id)) throw new Error('troca ou ocultação da solução falhou');
+    if (c.activeModule.exercise !== '08' || c.panelView(c.module(id)).box?.kind === 'solution') throw new Error('troca ou ocultação da solução falhou');
     if (c.terminals.of(c.activeModule)?.terminal === shell || !vscode.window.terminals.includes(shell)) throw new Error('o terminal do 03 foi encerrado ou reaproveitado');
     await c.requestModule(id);
     if (c.activeId !== id || c.mode !== 'exercise' || fs.readFileSync(file, 'utf8') !== 'trabalho em andamento') throw new Error('retomada falhou');
@@ -482,7 +482,8 @@ async function smokeTest(c, outFile, log) {
       await run('add', '.');
       await run('-c', 'user.name=Turma', '-c', 'user.email=turma@curso.test', 'commit', '-m', 'Pizza da turma');
       await c.check();
-      if (!c.results.get(mod.id)?.ok) throw new Error(JSON.stringify(c.results.get(mod.id)));
+      const box = c.panelView().box;
+      if (box?.kind !== 'approved') throw new Error(JSON.stringify(box));
       await c.context.secrets.store('gitcourse.test.persistence', 'teste-local');
       if (!c.resetRequest) throw new Error('o pacote não oferece restauração');
       return c.progress.get(mod.id).lastFile;

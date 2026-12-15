@@ -220,7 +220,6 @@ async function withController(fn) {
     vscode,
     './settings': { applySettings: async () => {} },
     './shell': {
-      stripAnsi: (s) => s,
       runScript: (_, script, args, opts = {}) => {
         const run = { script, args, cwd: opts.cwd, ...gate() };
         scripts.push(run);
@@ -287,7 +286,7 @@ test('um cartão ou "Escolher módulo…" durante a verificação fica a seguir 
   await checking;
   // The check ran in 03's folder and counts for 03; then only the last module asked for opened.
   assert.deepStrictEqual([scripts[0].args, scripts[0].cwd], [['--json', '03'], path.join(c.paths.labs, '03-lab')]);
-  assert.strictEqual(c.results.get('03').ok, true);
+  assert.strictEqual(c.panelView(c.module('03')).box.kind, 'approved');
   assert.deepStrictEqual(opened(), ['03-lab', '06-lab']);
   assert.deepStrictEqual(list(), { active: ['06'], waiting: [] });
 }));

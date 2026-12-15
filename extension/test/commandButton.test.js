@@ -3,6 +3,10 @@ const assert = require('assert');
 const path = require('path');
 const { loadCourse, renderSlides } = require('../src/course');
 const { commandButton } = require('../media/commandButton');
+const { githubFor } = require('../src/panels/desafioPanel');
+
+/** The button next to a command, as the panel has it: whether GitHub is usable for the desafio is decided once (desafioPanel.js). */
+const button = (command, mod, session) => commandButton(command, githubFor(mod, session));
 
 const desafio06 = { exercise: '06', github: true };
 const disconnected = { state: 'disconnected', login: null, expiresAt: null, needsReconnect: false };
@@ -13,7 +17,7 @@ const authorizing = { state: 'authorizing', login: null, expiresAt: null, needsR
 const ALL_STATES = { disconnected, connected, expired, rejected, authorizing };
 
 test('sem conexão, um comando de rede do desafio mostra Conectar GitHub, que inicia a conexão', () => {
-  const b = commandButton('git push -u origin main', desafio06, disconnected);
+  const b = button('git push -u origin main', desafio06, disconnected);
   assert.strictEqual(b.label, 'Conectar GitHub');
   assert.strictEqual(b.action, 'connectGitHub', 'a mesma mensagem do cartão do GitHub no desafio');
   assert.strictEqual(b.title, 'Este comando usa o GitHub. Conecte sua conta para copiá-lo.', 'explica por que não há Copiar');
@@ -23,7 +27,7 @@ test('comandos que não usam a rede continuam com Copiar em qualquer estado da c
   const local = ['git status', 'git remote -v', 'git commit -m "Primeira versão"', 'git log --oneline --graph --all', 'git switch -c mais-um-aprendizado'];
   for (const [name, session] of Object.entries(ALL_STATES)) {
     for (const cmd of local) {
-      const b = commandButton(cmd, desafio06, session);
+      const b = button(cmd, desafio06, session);
       assert.deepStrictEqual([b.action, b.label], ['copy', 'Copiar'], `${cmd} (${name})`);
     }
   }
@@ -31,14 +35,14 @@ test('comandos que não usam a rede continuam com Copiar em qualquer estado da c
 
 test('com a conexão ativa, os comandos de rede têm Copiar', () => {
   for (const cmd of ['git push -u origin main', 'git pull', 'gh pr create --base main --head mais-um-aprendizado']) {
-    const b = commandButton(cmd, desafio06, connected);
+    const b = button(cmd, desafio06, connected);
     assert.deepStrictEqual([b.action, b.label], ['copy', 'Copiar'], cmd);
   }
 });
 
 test('com a conexão expirada ou recusada pelo GitHub, os comandos de rede voltam a Conectar GitHub', () => {
   for (const [name, session] of Object.entries({ expired, rejected })) {
-    const b = commandButton('git push -u origin main', desafio06, session);
+    const b = button('git push -u origin main', desafio06, session);
     assert.deepStrictEqual([b.action, b.label], ['connectGitHub', 'Conectar GitHub'], name);
   }
 });
@@ -46,19 +50,19 @@ test('com a conexão expirada ou recusada pelo GitHub, os comandos de rede volta
 test('fora dos desafios que publicam no GitHub, os comandos de rede têm Copiar mesmo sem conexão', () => {
   const desafio13 = { exercise: '13', github: false };
   for (const cmd of ['git push origin main', 'git fetch origin', 'git clone ../servidor.git copia']) {
-    const b = commandButton(cmd, desafio13, disconnected);
+    const b = button(cmd, desafio13, disconnected);
     assert.deepStrictEqual([b.action, b.label], ['copy', 'Copiar'], cmd);
   }
 });
 
 test('enquanto o aluno autoriza no navegador, o botão mostra Conectando… e não reage', () => {
-  const b = commandButton('git push -u origin main', desafio06, authorizing);
+  const b = button('git push -u origin main', desafio06, authorizing);
   assert.deepStrictEqual([b.action, b.label, b.disabled], ['connectGitHub', 'Conectando…', true]);
 });
 
 test('um comando de rede tem sempre um botão, em qualquer estado da conexão', () => {
   for (const [name, session] of Object.entries(ALL_STATES)) {
-    const b = commandButton('git push -u origin main', desafio06, session);
+    const b = button('git push -u origin main', desafio06, session);
     assert.ok(b && b.label, name);
   }
 });
@@ -92,9 +96,9 @@ test('nos slides dos desafios 06, 07 e 16, sem conexão, só os comandos de rede
   for (const mod of github) {
     const commands = renderSlides(mod, (src) => src)
       .flatMap((s) => [...s.html.matchAll(/class="code-copy" data-copy="([^"]*)"/g)].map((m) => unescape(m[1])));
-    const offline = commands.filter((cmd) => commandButton(cmd, mod, disconnected).action === 'connectGitHub');
+    const offline = commands.filter((cmd) => button(cmd, mod, disconnected).action === 'connectGitHub');
     assert.deepStrictEqual(offline, connect[mod.exercise], `desafio ${mod.exercise}`);
     assert.ok(commands.length > offline.length, `desafio ${mod.exercise}: os comandos locais continuam com Copiar`);
-    for (const cmd of commands) assert.strictEqual(commandButton(cmd, mod, connected).action, 'copy', `${cmd} (conectado)`);
+    for (const cmd of commands) assert.strictEqual(button(cmd, mod, connected).action, 'copy', `${cmd} (conectado)`);
   }
 });

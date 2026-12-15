@@ -2,8 +2,9 @@
 'use strict';
 /**
  * The lesson webview: slides in lesson mode; the exercise (instructions, Verificar,
- * Ver solução, Recomeçar) in exercise mode. All state lives in the controller; the
- * webview renders what it receives and posts the student's actions back.
+ * Ver solução, Recomeçar) in exercise mode. What it shows is decided by desafioPanel.js
+ * (through the controller); the webview renders what it receives and posts the student's
+ * actions back.
  */
 
 const vscode = require('vscode');
@@ -73,7 +74,7 @@ class LessonPanel {
       this.panel.webview.postMessage(moduleMessage);
       this.moduleSent = moduleMessage.key;
     }
-    this.panel.title = stateMessage.panelTitle;
+    this.panel.title = stateMessage.title;
     this.panel.webview.postMessage(stateMessage);
   }
 

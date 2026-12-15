@@ -16,16 +16,12 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const { renderSlides } = require('./course');
-const markdown = require('./markdown');
-const { runScript, stripAnsi } = require('./shell');
+const { runScript } = require('./shell');
 const { applySettings } = require('./settings');
 const { applyLayout } = require('./layout');
-const { classroomLinks } = require('./classroom');
 const { OperationTurn } = require('./operationTurn');
 const { Labs } = require('./labs');
-const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
-const { panelTitle } = require('./panels/panelTitle');
-const { isVerified } = require('./progress');
+const { DesafioPanel, githubFor } = require('./panels/desafioPanel');
 
 /** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
 const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
@@ -58,9 +54,16 @@ class Controller {
     });
     const request = process.env.GITCOURSE_RESET_REQUEST || '';
     this.resetRequest = /^\.reset-[a-f0-9]{32}$/.test(request) ? path.join(this.paths.home, request) : null;
-    this.results = new Map();
-    this.answers = new Map();
-    this.messages = new Map();
+    /**
+     * What the slides and desafio panel shows of each módulo, and what it keeps of this session
+     * (the last Verificar, the solution, a message) (panels/desafioPanel.js).
+     */
+    this.desafio = new DesafioPanel({
+      course: this.course,
+      progress: this.progress,
+      repoName: (mod) => this.labs.repoName(mod),
+      log: (m) => this.log(m),
+    });
     this.graphExpanded = false;
     this.keepOpenShown = false;
     // set by extension.js
@@ -87,12 +90,7 @@ class Controller {
         graph: (dir, opts) => this.graph.setDir(dir, opts),
       },
       invalidated: (ids) => {
-        // What the desafio panel showed of these módulos goes.
-        for (const id of ids) {
-          this.results.delete(id);
-          this.answers.delete(id);
-          this.messages.delete(id);
-        }
+        this.desafio.restarted(ids);
         this.moduleCards.refresh();
       },
     });
@@ -209,7 +207,7 @@ class Controller {
     }
     if (changed && prev) {
       if (!await this.closeFileTabs()) return;
-      this.answers.delete(prev.id);
+      this.desafio.hideSolution(prev);
     }
     const p = this.progress.get(mod.id);
     this.activeId = mod.id;
@@ -447,7 +445,7 @@ class Controller {
 
   async backToLesson() {
     if (this.turn.decide('layout') !== 'run') return;
-    if (this.activeId) this.answers.delete(this.activeId);
+    if (this.activeModule) this.desafio.hideSolution(this.activeModule);
     await this.applyMode('lesson');
   }
 
@@ -510,43 +508,26 @@ class Controller {
     this.pushLesson();
   }
 
-  nextModule(mod = this.activeModule) {
-    if (!mod) return null;
-    return this.course.modules[mod.order + 1] || null;
-  }
-
   // ------------------------------------------------------------------ exercise actions
 
   async check() {
     const mod = this.activeModule;
     if (!mod || mod.check === 'none' || this.turn.decide('operation') !== 'run') return;
-    const auth = this.session.snapshot();
-    if (mod.github && (auth.state !== 'connected' || auth.needsReconnect)) {
+    // The same decision that disables Verificar in the panel (also for Ctrl+Alt+Enter).
+    const github = githubFor(mod, this.session.snapshot());
+    if (github.missing) {
       vscode.window.showWarningMessage('Conecte o GitHub para verificar este desafio.', 'Conectar GitHub').then((x) => { if (x) this.connectGitHub(); });
       return;
     }
-    this.messages.delete(mod.id);
-    this.answers.delete(mod.id);
+    this.desafio.checkStarted(mod);
     const op = this.turn.begin('check');
     if (!op) return;
     try {
       if (!await this.saveWork()) return;
       const r = await runScript(this.paths, 'check.sh', ['--json', mod.exercise], {
-        cwd: this.terminals.dirFor(mod), extraEnv: { ...this.brokerEnv(), GITCOURSE_GITHUB_LOGIN: mod.github ? auth.login : '' }, timeoutMs: 90000,
+        cwd: this.terminals.dirFor(mod), extraEnv: { ...this.brokerEnv(), GITCOURSE_GITHUB_LOGIN: github.login }, timeoutMs: 90000,
       });
-      const line = r.stdout.trim().split('\n').reverse().find((l) => l.startsWith('{'));
-      let result;
-      try {
-        result = JSON.parse(line || '');
-      } catch {
-        result = { ok: false, falhas: [], mensagens: [], error: stripAnsi(r.stderr || r.stdout || r.error || `check.sh terminou com código ${r.code}`).trim() };
-      }
-      if (r.timedOut) result = { ok: false, falhas: [], mensagens: [], error: 'A verificação demorou demais. Tente de novo.' };
-      result.at = new Date().toISOString();
-      result.stderr = stripAnsi(r.stderr || '').trim().slice(0, 4000);
-      this.results.set(mod.id, result);
-      this.progress.recordCheck(mod.id, checkRecord(result));
-      this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
+      this.desafio.checkEnded(mod, r);
     } finally {
       this.graph.refreshSoon(50);
       await op.end();
@@ -557,15 +538,14 @@ class Controller {
   showAnswer() {
     const mod = this.activeModule;
     if (!mod || !mod.answer) return;
-    this.messages.delete(mod.id);
-    this.answers.set(mod.id, markdown.render(mod.answer, { ids: new Set() }));
+    this.desafio.showSolution(mod);
     this.pushLesson();
   }
 
   hideAnswer() {
     const mod = this.activeModule;
     if (!mod) return;
-    this.answers.delete(mod.id);
+    this.desafio.hideSolution(mod);
     this.pushLesson();
   }
 
@@ -632,7 +612,7 @@ class Controller {
       // The copy, the folder's bash (even hidden), reset.sh, the módulos that start over and, for
       // the active módulo's folder, the views on the new folder (labs.js).
       const r = await this.labs.recreate(mod);
-      if (r.message) this.messages.set(mod.id, r.message);
+      if (r.message) this.desafio.say(mod, r.message);
       if (r.active && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       await op.end();
@@ -645,10 +625,7 @@ class Controller {
     const op = this.turn.begin('colleague');
     if (!op) return;
     try {
-      const r = await runScript(this.paths, 'colega.sh', [mod.exercise], { cwd: this.terminals.dirFor(mod) });
-      const text = stripAnsi(`${r.stdout}\n${r.stderr}`).trim();
-      this.messages.set(mod.id, text || (r.code === 0 ? 'O colega publicou.' : 'O colega não conseguiu publicar.'));
-      this.log(`colega.sh ${mod.exercise}: exit ${r.code}\n${text}`);
+      this.desafio.colleagueEnded(mod, await runScript(this.paths, 'colega.sh', [mod.exercise], { cwd: this.terminals.dirFor(mod) }));
     } finally {
       this.graph.refreshSoon(50);
       await op.end();
@@ -706,10 +683,10 @@ class Controller {
 
   // ------------------------------------------------------------------ webview bridge
 
+  /** The slides (once per module), then what the panel shows now (panels/desafioPanel.js). */
   pushLesson() {
     const mod = this.activeModule;
     if (!mod || !this.lesson || !this.lesson.visible) return;
-    const p = this.progress.get(mod.id);
     let moduleMsg = null;
     if (this.lesson.moduleSent !== mod.id) {
       const slides = renderSlides(mod, (src, base) => this.lesson.assetUri(path.resolve(base, src)));
@@ -718,34 +695,23 @@ class Controller {
         key: mod.id,
         module: {
           id: mod.id, title: mod.title, part: mod.part, exercise: mod.exercise, lead: mod.lead, duration: mod.duration,
-          requiresInternet: mod.requiresInternet, github: mod.github, colleague: mod.colleague, check: mod.check,
-          folder: mod.folder, exerciseSlide: mod.exerciseSlide, hasAnswer: !!mod.answer,
-          optional: mod.optional, question: mod.question,
+          requiresInternet: mod.requiresInternet, colleague: mod.colleague, folder: mod.folder,
+          exerciseSlide: mod.exerciseSlide, optional: mod.optional,
           version: this.paths.version, canFactoryReset: !!this.resetRequest,
         },
         slides,
       };
     }
-    const next = this.nextModule(mod);
-    const state = {
-      repoName: this.labs.repoName(mod),
-      type: 'state',
-      panelTitle: panelTitle(mod, p.mode),
-      index: Math.min(p.currentSlide, mod.slides.length - 1),
-      mode: p.mode,
-      verified: isVerified(p),
-      feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
-      answer: this.answers.get(mod.id) || null,
-      message: this.messages.get(mod.id) || null,
-      busy: this.turn.snapshot().operation,
-      github: this.session.snapshot(),
-      links: classroomLinks(this.course, this.progress, mod),
-      graphVisible: this.graphVisible(mod),
-      labPath: this.labPath(mod),
-      labExists: this.labExists(mod),
-      next: next ? { id: next.id, title: next.exercise ? `${next.exercise} · ${next.title}` : next.title } : null,
-    };
-    this.lesson.update(moduleMsg, state);
+    this.lesson.update(moduleMsg, { type: 'state', ...this.panelView(mod) });
+  }
+
+  /**
+   * What the slides and desafio panel shows of a module now: the session, what runs and the graph
+   * go in; everything else is decided by the panel.
+   * @returns {import('./panels/desafioPanel').View}
+   */
+  panelView(mod = this.activeModule) {
+    return this.desafio.view(mod, { session: this.session.snapshot(), turn: this.turn.snapshot(), graphVisible: this.graphVisible(mod) });
   }
 
   async onLessonMessage(msg) {
@@ -781,7 +747,7 @@ class Controller {
       case 'cancelGitHub': return this.session.cancel();
       case 'disconnectGitHub': return this.disconnectGitHub();
       case 'toggleGraph': return this.toggleGraph();
-      case 'dismissMessage': if (mod) this.messages.delete(mod.id); return this.pushLesson();
+      case 'dismissMessage': if (mod) this.desafio.dismiss(mod); return this.pushLesson();
       case 'copy':
         await vscode.env.clipboard.writeText(String(msg.text || ''));
         return undefined;

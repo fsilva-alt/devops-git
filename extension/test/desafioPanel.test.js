@@ -331,3 +331,139 @@ test('Simular o colega: o painel diz o que o colega.sh disse, sem cores, ou só 
     'check 14: 2 falha(s)', 'check 14: 0 falha(s) (A verificação demorou demais. Tente de novo.)',
   ]);
 }));
+
+// ------------------------------------------------------------------ the controller and the panel
+
+const { requireWithStubs } = require('./stubs');
+const { ModuleTerminals } = require('../src/moduleTerminals');
+const { fakeTerminals } = require('./fakeTerminals');
+
+/**
+ * The controller with VS Code stubbed and the real panel, labs and terminals (with the fake
+ * adapter): 03 (with a solution), and 06 and 07 sharing a pasta do desafio and publishing to
+ * GitHub. The slides panel is visible: `shown()` is the last state it was sent. Each script
+ * answers with the next run queued for it in `runs`.
+ */
+async function withController(fn) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-panel-c-'));
+  const slides = [{ source: '# Slide', title: 'Slide' }, { source: '## O desafio', title: 'O desafio', isExercise: true }];
+  const modules = [{ id: 'intro' }, ...['03', '06', '07'].map((n) => ({
+    id: n, exercise: n, folder: n === '03' ? '03-lab' : '06-lab', github: n !== '03', check: 'auto', question: 'Por quê?',
+    answer: n === '03' ? '```bash\ngit switch -c feature/sobremesas\n```' : null,
+  }))].map((m, order) => ({ order, part: 'Parte', title: `Módulo ${m.id}`, slides, exerciseSlide: 1, open: [], dir: home, file: path.join(home, `${m.id}.md`), check: 'none', ...m }));
+  const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups'), version: 'test' };
+  const progress = new Progress(path.join(home, 'state.json'), 'test');
+  const runs = { 'check.sh': [], 'reset.sh': [] };
+  const ran = [];
+  const warnings = [];
+  const vscode = {
+    ViewColumn: { One: 1, Two: 2, Three: 3 },
+    window: {
+      // Recomeçar is confirmed; any other warning is closed.
+      showWarningMessage: async (message, ...rest) => { warnings.push(message); return rest.includes('Recomeçar') ? 'Recomeçar' : undefined; },
+      showInformationMessage: async () => undefined,
+      showErrorMessage: async () => undefined,
+      withProgress: (_, task) => task({ report() {} }, { onCancellationRequested() {} }),
+    },
+    ProgressLocation: { Notification: 15 },
+    workspace: { getConfiguration: () => ({ get: () => undefined }) },
+    commands: { executeCommand: async () => undefined },
+  };
+  const [{ Controller }] = requireWithStubs({
+    vscode,
+    './settings': { applySettings: async () => {} },
+    './shell': {
+      runScript: async (_, script, args, opts = {}) => {
+        ran.push({ script, args, env: opts.extraEnv });
+        return (runs[script] || []).shift() || { code: 0, stdout: '', stderr: '', timedOut: false };
+      },
+    },
+  }, ['../src/controller'], ['../src/labs', '../src/layout']);
+  for (const folder of ['03-lab', '06-lab']) {
+    fs.mkdirSync(path.join(paths.labs, folder), { recursive: true });
+    fs.writeFileSync(path.join(paths.labs, folder, 'README.md'), 'lab');
+  }
+  const c = new Controller({ paths, course: { modules }, progress, log() {} });
+  c.terminals = new ModuleTerminals(paths.labs, fakeTerminals().io, { settleMs: 0 });
+  let session = disconnected;
+  c.session = /** @type {any} */ ({ snapshot: () => session });
+  const states = [];
+  c.lesson = /** @type {any} */ ({
+    visible: true, moduleSent: null, show() {}, assetUri: (f) => f,
+    update(moduleMessage, state) { if (moduleMessage) this.moduleSent = moduleMessage.key; states.push(state); },
+  });
+  c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
+  c.fileTree = /** @type {any} */ ({ show() {} });
+  c.moduleCards = /** @type {any} */ ({ refresh() {} });
+  c.saveWork = async () => true;
+  c.closeFileTabs = async () => true;
+  try {
+    await fn({
+      c, runs, ran, warnings, states,
+      shown: () => states[states.length - 1],
+      connect: (/** @type {any} */ s) => { session = s; c.onSessionChange(); },
+    });
+  } finally {
+    progress.save();
+    fs.rmSync(home, { recursive: true });
+  }
+}
+
+const checkRun = (json) => ({ code: json.ok ? 0 : 1, stdout: `${JSON.stringify(json)}\n`, stderr: '', timedOut: false });
+
+test('pelo controller: o painel mostra Verificar rodando e o resultado, a solução, o aviso de Recomeçar, que limpa o resto, e a aprovação depois', () => withController(async ({ c, runs, states, shown }) => {
+  await c.requestModule('03', { mode: 'exercise' });
+  assert.deepStrictEqual([shown().title, shown().box], ['Desafio 03', null]);
+
+  runs['check.sh'].push(checkRun(twoProblems));
+  const before = states.length;
+  await c.check();
+  assert.ok(states.slice(before).some((s) => s.box && s.box.kind === 'checking' && s.buttons.check.running && !s.buttons.reset.enabled), 'Verificando…');
+  assert.deepStrictEqual([shown().box.kind, shown().box.title, shown().buttons.check.enabled], ['problems', '2 pontos para ajustar', true]);
+
+  await c.onLessonMessage({ type: 'answer', moduleId: '03' });
+  assert.deepStrictEqual([shown().box.kind, shown().buttons.solution.shown], ['solution', true]);
+  assert.match(shown().box.html, /feature\/sobremesas/);
+
+  await c.onLessonMessage({ type: 'reset', moduleId: '03' });
+  assert.strictEqual(shown().box.kind, 'message');
+  assert.match(shown().box.text, /^Pasta do desafio recriada\. Cópia do anterior: /);
+  await c.onLessonMessage({ type: 'dismissMessage', moduleId: '03' });
+  assert.strictEqual(shown().box, null, 'a verificação e a solução da pasta anterior somem');
+
+  runs['check.sh'].push(checkRun(passed));
+  await c.check();
+  assert.strictEqual(shown().box.title, '✓ Desafio 03 verificado');
+  assert.strictEqual(shown().verified, true);
+}));
+
+test('pelo controller: a solução fecha ao voltar aos slides e ao trocar de módulo', () => withController(async ({ c, shown }) => {
+  await c.requestModule('03', { mode: 'exercise' });
+  c.showAnswer();
+  assert.strictEqual(shown().box.kind, 'solution');
+  await c.backToLesson();
+  await c.startExercise();
+  assert.strictEqual(shown().box, null);
+  c.showAnswer();
+  await c.requestModule('06');
+  await c.requestModule('03');
+  assert.strictEqual(shown().box, null);
+}));
+
+test('pelo controller: Verificar no 06 sem o GitHub avisa e não roda o check.sh; conectado, o check.sh recebe o login e os slides, a conta e o repositório', () => withController(async ({ c, runs, ran, warnings, shown, connect }) => {
+  await c.requestModule('06', { mode: 'exercise' });
+  assert.deepStrictEqual([shown().buttons.check.enabled, shown().guide.github], [false, true]);
+  await c.check();
+  assert.deepStrictEqual(warnings, ['Conecte o GitHub para verificar este desafio.']);
+  assert.ok(!ran.some((r) => r.script === 'check.sh'));
+
+  connect({ state: 'connected', login: 'ana-dev', expiresAt: Date.now() + 3600e3, needsReconnect: false });
+  assert.deepStrictEqual([shown().buttons.check.enabled, shown().guide.github], [true, false]);
+  assert.strictEqual(shown().placeholders['SEU-USUARIO'], 'ana-dev');
+  assert.match(shown().placeholders['REPO-DO-CURSO'], /^gitcurso-[a-f0-9]{8}$/);
+  runs['check.sh'].push(checkRun(passed));
+  await c.check();
+  const check = ran.find((r) => r.script === 'check.sh');
+  assert.deepStrictEqual([check.args, check.env.GITCOURSE_GITHUB_LOGIN], [['--json', '06'], 'ana-dev']);
+  assert.strictEqual(shown().box.title, '✓ Desafio 06 verificado');
+}));
