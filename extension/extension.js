@@ -14,7 +14,7 @@ const path = require('path');
 const { resolvePaths, forward } = require('./src/paths');
 const { courseVariables, pathEntries } = require('./src/env');
 const { loadCourse } = require('./src/course');
-const { Progress } = require('./src/progress');
+const { Progress, isVerified } = require('./src/progress');
 const { browserLogin } = require('./src/auth/browser');
 const { GitHubSession } = require('./src/auth/session');
 const { Broker } = require('./src/auth/broker');
@@ -268,7 +268,7 @@ async function smokeTest(c, outFile, log) {
     await step('resume exercise, last file and completion', async () => {
       const m = c.activeModule;
       if (m.exercise !== '01' || c.mode !== 'exercise' ||
-          c.progress.get(m.id).exerciseStatus !== 'completed') throw new Error('progresso incorreto');
+          !isVerified(c.progress.get(m.id))) throw new Error('progresso incorreto');
       const file = vscode.Uri.file(path.join(c.labPath(m), 'pizza.md'));
       if (!c.isOpen(file) || !fs.readFileSync(file.fsPath, 'utf8').includes('Pizza da turma')) throw new Error('arquivo não retomado');
       await c.check();

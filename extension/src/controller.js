@@ -24,6 +24,7 @@ const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
 const { checkFeedback } = require('./panels/checkFeedback');
 const { panelTitle } = require('./panels/panelTitle');
+const { isVerified } = require('./progress');
 
 /** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
 const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
@@ -832,7 +833,7 @@ class Controller {
       panelTitle: panelTitle(mod, p.mode),
       index: Math.min(p.currentSlide, mod.slides.length - 1),
       mode: p.mode,
-      status: p.exerciseStatus,
+      verified: isVerified(p),
       feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
       answer: this.answers.get(mod.id) || null,
       message: this.messages.get(mod.id) || null,
