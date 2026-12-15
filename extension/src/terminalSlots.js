@@ -47,6 +47,15 @@ class TerminalSlots {
   }
 
   /**
+   * Where the folder's terminal started, or null.
+   * @param {string} folder
+   */
+  cwdOf(folder) {
+    const slot = this.slots.get(folder);
+    return slot ? slot.cwd : null;
+  }
+
+  /**
    * The folder's terminal, created in `cwd` if it has none; it becomes the active one.
    * @param {string} folder @param {string} cwd
    */

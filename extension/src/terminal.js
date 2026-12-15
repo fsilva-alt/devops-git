@@ -28,6 +28,9 @@ class CourseTerminal {
   /** Where the active module's terminal started. */
   get cwd() { return this.slots.active ? this.slots.active.cwd : ''; }
 
+  /** Where a terminal for `cwd` starts: `cwd`, or the pasta dos desafios while `cwd` does not exist. @param {string} cwd */
+  startDir(cwd) { return fs.existsSync(cwd) ? cwd : this.paths.labs; }
+
   /** @param {string} cwd */
   create(cwd) {
     const dir = fs.existsSync(cwd) ? cwd : this.paths.labs;
@@ -48,7 +51,13 @@ class CourseTerminal {
    * @param {string} folder @param {string} cwd
    */
   reveal(folder, cwd, preserveFocus = true) {
-    const t = this.slots.reveal(folder, cwd);
+    const dir = this.startDir(cwd);
+    // Replaced: a bash that exited with an error (it stays on screen without a close event), and one
+    // that started in the pasta dos desafios because the folder did not exist yet, now that it does.
+    const existing = this.slots.get(folder);
+    const fellBack = this.slots.cwdOf(folder) === this.paths.labs && dir !== this.paths.labs;
+    if (existing && (existing.exitStatus !== undefined || fellBack)) this.slots.close(folder);
+    const t = this.slots.reveal(folder, dir);
     t.show(preserveFocus);
     return t;
   }
@@ -58,7 +67,7 @@ class CourseTerminal {
    * @param {string} folder @param {string} cwd
    */
   open(folder, cwd, { preserveFocus = true } = {}) {
-    const t = this.slots.open(folder, cwd);
+    const t = this.slots.open(folder, this.startDir(cwd));
     t.show(preserveFocus);
     return t;
   }

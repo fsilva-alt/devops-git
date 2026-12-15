@@ -547,7 +547,7 @@ class Controller {
 
   async check() {
     const mod = this.activeModule;
-    if (!mod || mod.check === 'none' || this.busy) return;
+    if (!mod || mod.check === 'none' || !this.idle) return;
     const auth = this.session.snapshot();
     if (mod.github && (auth.state !== 'connected' || auth.needsReconnect)) {
       vscode.window.showWarningMessage('Conecte o GitHub para verificar este desafio.', 'Conectar GitHub').then((x) => { if (x) this.connectGitHub(); });
@@ -668,7 +668,7 @@ class Controller {
       { modal: true, detail: `A pasta ${mod.folder} volta ao estado inicial. Uma cópia do que você fez fica guardada em ${this.paths.backups}.${shared}${extra}` },
       'Recomeçar',
     );
-    if (choice !== 'Recomeçar' || this.busy || this.activeId !== previousId) return;
+    if (choice !== 'Recomeçar' || !this.idle || this.activeId !== previousId) return;
     const here = this.activeModule?.folder === mod.folder;
     this.busy = 'reset';
     this.pushLesson();
@@ -731,7 +731,7 @@ class Controller {
 
   async colleague() {
     const mod = this.activeModule;
-    if (!mod || !mod.colleague || this.busy) return;
+    if (!mod || !mod.colleague || !this.idle) return;
     this.busy = 'colleague';
     this.pushLesson();
     try {

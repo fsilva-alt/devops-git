@@ -190,6 +190,7 @@ class GitHubSession {
    * @param {{ showCode: (code: string, uri: string) => void }} ui
    */
   async connect(ui) {
+    if (!this.clientId && !this.browserLogin) throw new Error('A conexão com o GitHub está indisponível.');
     if (this.cancelFlow) throw new Error('cancelled');
     this.state = 'authorizing';
     this.emit();
