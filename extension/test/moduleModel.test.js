@@ -180,7 +180,7 @@ test('cartões: Recomeçar só nos módulos com pasta do desafio', () => {
   assert.strictEqual(byId['antes-de-comecar'].canRestart, false);
   assert.strictEqual(byId['00-configure-sua-identidade'].canRestart, false);
   assert.strictEqual(byId['03-branch-de-funcionalidade'].canRestart, true);
-  // 06 e 07 usam a mesma pasta do desafio: os dois podem recomeçar (e recomeçam juntos).
+  // 06 and 07 share a pasta do desafio: both can be restarted (and they restart together).
   assert.strictEqual(byId['06-primeiro-push'].canRestart, true);
   assert.strictEqual(byId['07-pull-request'].canRestart, true);
 });

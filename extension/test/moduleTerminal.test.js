@@ -36,10 +36,10 @@ test('o terminal que o aluno fecha é recriado, e recomeçar espera o bash daque
     const t03 = term.reveal('03-lab', lab03, false);
     assert.deepStrictEqual([t03.opts.cwd, t03.opts.env.GITCOURSE_BROKER_FILE, t03.shown], [lab03, 'broker', [false]]);
     const t08 = term.reveal('08-lab', path.join(home, '08-lab'));
-    assert.strictEqual(t08.opts.cwd, home); // a pasta ainda não existe: abre na pasta dos desafios
+    assert.strictEqual(t08.opts.cwd, home); // the folder does not exist yet: it opens in the pasta dos desafios
     assert.strictEqual(t03.disposed, false);
 
-    fire(t08); // o aluno fechou o terminal do 08
+    fire(t08); // the student closed 08's terminal
     assert.ok(term.terminal === null, 'o terminal fechado continuou registrado');
     const again = term.reveal('08-lab', home);
     assert.ok(again !== t08 && term.terminal === again, 'o 08 não ganhou um terminal novo');

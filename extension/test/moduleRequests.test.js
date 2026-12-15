@@ -38,7 +38,7 @@ test('pedir de novo o módulo ativo durante a operação cancela o que estava a 
 
 test('enquanto um módulo abre, ele é o ativo: pedi-lo cancela o que estava a seguir, e o anterior pode ficar a seguir', () => {
   const q = new ModuleRequests();
-  q.opening('08'); // saindo do 03: o 03 ainda é o ativo até o 08 abrir
+  q.opening('08'); // leaving 03: 03 is still the active module until 08 opens
   assert.strictEqual(q.waiting, null, 'o módulo que está abrindo não espera por nada: não fica a seguir');
   q.ask('06', {}, busy);
   q.ask('08', {}, busy);

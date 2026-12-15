@@ -40,7 +40,7 @@ test('menu ⋯ da lista de módulos: sem Apagar dados e reiniciar; a paleta cont
 test('paleta: sem próximo e anterior slide (só os botões e os pontos do painel trocam o slide)', () => {
   assert.strictEqual(inPalette('gitcourse.nextSlide'), false);
   assert.strictEqual(inPalette('gitcourse.previousSlide'), false);
-  // "Voltar aos slides" (← Slides) troca de modo, não de slide.
+  // "Voltar aos slides" (← Slides) switches the mode, not the slide.
   assert.ok(manifest.commands.every((x) => !/(próximo|anterior|seguinte).*slide|slide.*(próximo|anterior|seguinte)/i.test(x.title)));
   assert.ok(manifest.keybindings.every((x) => !/slide/i.test(x.command)));
 });

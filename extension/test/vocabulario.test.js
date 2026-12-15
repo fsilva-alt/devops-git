@@ -1,5 +1,5 @@
 'use strict';
-// O aluno encontra uma palavra para cada coisa, a mesma do GLOSSARY.md.
+// One word for each thing, the one GLOSSARY.md uses: in what the student reads and in the developer docs.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +13,7 @@ function walk(dir) {
   });
 }
 
-/** Tudo o que o aluno lê: botões, avisos, diálogos, Ajuda, comandos, slides, solução e os documentos que o curso abre. */
+/** Everything the student reads (buttons, notices, dialogs, Ajuda, commands, slides, the solution and the docs the course opens), plus the developer docs. */
 const STUDENT_FILES = [
   ...walk('extension/media').filter((f) => f.endsWith('.js')),
   ...walk('extension/src').filter((f) => f.endsWith('.js')),
@@ -31,7 +31,7 @@ const STUDENT_FILES = [
   'docs/autenticacao-github.md',
 ];
 
-/** Palavras que o GLOSSARY.md manda evitar, com o termo certo. */
+/** Words GLOSSARY.md says to avoid, with the right term. */
 const AVOID = [
   { re: /\bpr[áa]ticas?\b/giu, use: 'Desafio' },
   { re: /\bexerc[íi]cios?\b/giu, use: 'Desafio / pasta dos desafios' },
@@ -42,7 +42,7 @@ const AVOID = [
   { re: /\bconclu[íi]d[oa]s?\b/giu, use: 'verificado' },
   { re: /\bconclu\w*\s+(?:primeiro\s+)?os?\s+desafios?\b/giu, use: 'verificar o desafio' },
   { re: /\bm[óo]dulo\s+\d/giu, use: 'a parte pelo tema' },
-  // "Aula" é só a sessão ao vivo: nunca o painel nem o conteúdo dos slides.
+  // "Aula" is only the live session: never the panel nor what the slides show.
   { re: /\baulas\b/giu, use: 'Slides / Módulos (a aula ao vivo é uma só)' },
   { re: /\baula\s*·/giu, use: 'Slides · NN' },
   { re: /à aula\b/giu, use: 'aos slides' },
@@ -51,12 +51,12 @@ const AVOID = [
   { re: /(['"`])Aula\1/gu, use: 'Slides' },
 ];
 
-/** Usos legítimos, explicados. `text` é o trecho da linha que contém a palavra. */
+/** Legitimate uses, explained. `text` is the part of the line that holds the word. */
 const ALLOW = [
-  { file: 'README.md', text: 'aula prática de Git' },  // "prática" adjetivo da aula ao vivo, como no GLOSSARY.md
-  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'manter tarefas separadas' },  // tarefas em geral, não o desafio
-  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'Tarefas, prazos e prioridades' },  // idem
-  { file: 'extension/src/auth/browser.js', text: 'A conexão não foi concluída' },  // a conexão com o GitHub, não o desafio
+  { file: 'README.md', text: 'aula prática de Git' },  // "prática" as an adjective of the live class, as in GLOSSARY.md
+  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'manter tarefas separadas' },  // tasks in general, not a desafio
+  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'Tarefas, prazos e prioridades' },  // same
+  { file: 'extension/src/auth/browser.js', text: 'A conexão não foi concluída' },  // the GitHub connection, not a desafio
 ];
 
 const isComment = (file, line) => /\.(js|cs)$/.test(file) && /^\s*(\/\/|\/\*|\*)/.test(line);
@@ -110,7 +110,7 @@ test('o painel se chama "Slides · NN" nos slides, "Desafio NN" no desafio e "Sl
     c.lesson = { visible: true, moduleSent: null, update: (_, state) => { title = state.panelTitle; } };
     const panelTitle = (id, mode) => {
       c.activeId = id;
-      c.lesson.moduleSent = id;  // os slides já foram enviados: só o estado muda
+      c.lesson.moduleSent = id;  // the slides were already sent: only the state changes
       progress.update(id, { mode });
       c.pushLesson();
       return title;
