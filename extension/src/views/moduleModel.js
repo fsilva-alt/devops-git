@@ -45,7 +45,7 @@ function githubModel(s) {
 
 /**
  * @param {{ course: { title: string, modules: any[] }, progress: { get(id: string): any },
- *           activeId: string|null, github: any, theme: 'light'|'dark' }} o
+ *           activeId: string|null, waitingId?: string|null, github: any, theme: 'light'|'dark' }} o
  */
 function buildModel(o) {
   /** @type {Map<string, any>} */
@@ -59,6 +59,8 @@ function buildModel(o) {
     const part = parts.get(m.part);
     const status = statusOf(m, p);
     const active = o.activeId === m.id;
+    // Asked for during an operation: it opens when the operation ends.
+    const waiting = !active && !!o.waitingId && o.waitingId === m.id;
     if (m.exercise) part.total++;
     if (status === 'verified') {
       part.verified++;
@@ -77,11 +79,12 @@ function buildModel(o) {
       status,
       statusText,
       active,
+      waiting,
       // Recomeçar recreates the pasta do desafio, so only cards with one offer it (button and menu).
       canRestart: !!m.folder,
       // context menu: a pasta do desafio can be opened in Explorer
       section: m.folder ? 'module.lab' : 'module',
-      label: [m.exercise ? `Desafio ${m.exercise}: ${m.title}` : m.title, time, m.requiresInternet ? 'usa a internet' : '', m.optional ? 'opcional' : '', statusText, active ? 'aberto' : '']
+      label: [m.exercise ? `Desafio ${m.exercise}: ${m.title}` : m.title, time, m.requiresInternet ? 'usa a internet' : '', m.optional ? 'opcional' : '', statusText, active ? 'aberto' : '', waiting ? 'a seguir' : '']
         .filter(Boolean).join(', '),
     });
   }

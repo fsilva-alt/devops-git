@@ -39,6 +39,9 @@ button:hover { background: var(--surface-2); }
 .card { text-align: left; width: 100%; gap: .65rem; padding: .38rem 2.15rem .38rem .35rem; border: 1px solid transparent; }
 .card:hover { background: var(--surface-3); }
 .card.is-active { background: var(--accent-soft); border-color: var(--accent-line); }
+/* Clicked during an operation: opens when it ends. */
+.card.is-waiting { border-color: var(--accent-line); border-style: dashed; }
+.is-waiting .badge { border-color: var(--accent-line); color: var(--accent-text); }
 .badge { position: relative; flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; font: 600 .86rem var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); border-radius: .42rem; }
 .is-active .badge { background: var(--accent-fill); color: var(--accent-ink); }
 .badge-ok { position: absolute; bottom: -.15rem; right: -.28rem; display: grid; place-items: center; border-radius: 50%; background: var(--c-tip); color: var(--bg); border: 1px solid var(--bg); }
@@ -48,6 +51,7 @@ button:hover { background: var(--surface-2); }
 .meta { gap: .4rem; margin-top: .15rem; flex-wrap: wrap; }
 .m { gap: .22rem; }
 .meta .i { width: .78rem; height: .78rem; }
+.meta .waiting { color: var(--accent-text); font-weight: 600; }
 .gh { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem; font-size: .82rem; }
 .gh-text { display: grid; }
 @media (max-height: 375px) {

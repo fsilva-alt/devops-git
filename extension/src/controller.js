@@ -21,6 +21,7 @@ const { setTerminalDirectory } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
+const { ModuleRequests } = require('./moduleRequests');
 const { checkFeedback } = require('./panels/checkFeedback');
 
 class Controller {
@@ -39,6 +40,8 @@ class Controller {
     this.activeId = null;
     /** @type {null|'check'|'reset'|'colleague'|'prepare'|'factoryReset'} */
     this.busy = null;
+    /** the module asked for during an operation ("a seguir" in the list) */
+    this.requests = new ModuleRequests();
     const request = process.env.GITCOURSE_RESET_REQUEST || '';
     this.resetRequest = /^\.reset-[a-f0-9]{32}$/.test(request) ? path.join(this.paths.home, request) : null;
     this.results = new Map();
@@ -125,17 +128,44 @@ class Controller {
 
   // ------------------------------------------------------------------ modules
 
-  /** One transition at a time. Never send a command to the previous lab during setup. */
+  /**
+   * One transition at a time. A module asked for during an operation (a card, "Escolher
+   * módulo…", a link between chapters) waits, marked "a seguir" in the list, and opens when the
+   * operation ends (moduleRequests.js). Never send a command to the previous lab during setup.
+   */
   async requestModule(id, opts = {}) {
-    if (this.busy || this.applyingLayout) return;
+    if (!this.module(id) || this.busy === 'factoryReset' || this.disposing) return;
+    if (!this.requests.ask(id, opts, { busy: !!this.busy || this.applyingLayout, activeId: this.activeId })) {
+      this.moduleCards.refresh();
+      return;
+    }
     this.busy = 'prepare';
+    this.requests.opening(id);
     this.pushLesson();
     try {
       await this.openModule(id, opts);
     } finally {
+      this.requests.opened();
       this.busy = null;
       this.pushLesson();
+      this.moduleCards.refresh();
+      await this.openWaiting();
     }
+  }
+
+  /** "Escolher módulo…": every module in a quick pick. */
+  async chooseModule() {
+    const pick = await vscode.window.showQuickPick(this.course.modules.map((m) => ({
+      label: m.exercise ? `${m.exercise} · ${m.title}` : m.title, description: m.part, id: m.id,
+    })), { placeHolder: 'Escolha um módulo' });
+    if (pick) await this.requestModule(pick.id);
+  }
+
+  /** An operation ended: the module asked for meanwhile opens now. */
+  async openWaiting() {
+    if (this.busy || this.applyingLayout) return;
+    const next = this.requests.take();
+    if (next) await this.requestModule(next.id, next.opts);
   }
 
   /**
@@ -371,6 +401,7 @@ class Controller {
     }
     this.pushLesson();
     this.moduleCards.refresh();
+    await this.openWaiting();
   }
 
   rememberFile(uri) {
@@ -527,6 +558,7 @@ class Controller {
       this.pushLesson();
       this.moduleCards.refresh();
       this.graph.refreshSoon(50);
+      await this.openWaiting();
     }
   }
 
@@ -655,6 +687,7 @@ class Controller {
     } finally {
       this.busy = null;
       this.pushLesson();
+      await this.openWaiting();
     }
   }
 
@@ -691,6 +724,7 @@ class Controller {
       this.busy = null;
       this.pushLesson();
       this.graph.refreshSoon(50);
+      await this.openWaiting();
     }
   }
 
@@ -799,7 +833,9 @@ class Controller {
   async onLessonMessage(msg) {
     if (!msg || typeof msg.type !== 'string') return;
     const mod = this.activeModule;
-    if (this.busy === 'factoryReset' || this.busy === 'prepare' || (msg.moduleId && msg.moduleId !== this.activeId)) return;
+    if (this.busy === 'factoryReset' || (msg.moduleId && msg.moduleId !== this.activeId)) return;
+    // While a module opens, only the ways to another module count: they wait for it ("a seguir").
+    if (this.busy === 'prepare' && !['first', 'openLink', 'openModule', 'join'].includes(msg.type)) return;
     switch (msg.type) {
       case 'first': {
         const first = this.course.modules.find((m) => m.exercise);

@@ -39,6 +39,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 |---|---|
 | `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
 | `src/controller.js` | módulo ativo, modos slides/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
+| `src/moduleRequests.js` | módulo pedido durante uma operação: fica "a seguir" e abre quando ela termina; função pura, testada no Node |
 | `src/course.js`, `src/markdown.js` | leitura dos capítulos, divisão em slides, Markdown no dialeto do coursekit |
 | `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
@@ -51,6 +52,8 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé) |
 
 ### Ao escolher um módulo
+
+Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…** ou link entre capítulos) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
 
 1. gera o laboratório com `setup.sh NN` se a pasta ainda não existir ou estiver vazia
 2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca

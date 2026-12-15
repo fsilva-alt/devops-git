@@ -64,6 +64,7 @@ class ModuleCards {
       course: c.course,
       progress: c.progress,
       activeId: c.activeId,
+      waitingId: c.requests.waiting,
       github: c.session.snapshot(),
       theme: themeKind(),
     }));
