@@ -63,6 +63,17 @@ test('cartões: menu de contexto só para laboratórios', () => {
   for (const x of Object.values(byNum)) assert.ok(x.label.includes(x.title));
 });
 
+test('cartões: Recomeçar só nos módulos com pasta do desafio', () => {
+  const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
+  const byId = Object.fromEntries(m.parts.flatMap((x) => x.modules).map((x) => [x.id, x]));
+  assert.strictEqual(byId['antes-de-comecar'].canRestart, false);
+  assert.strictEqual(byId['00-configure-sua-identidade'].canRestart, false);
+  assert.strictEqual(byId['03-branch-de-funcionalidade'].canRestart, true);
+  // 06 e 07 usam a mesma pasta do desafio: os dois podem recomeçar (e recomeçam juntos).
+  assert.strictEqual(byId['06-primeiro-push'].canRestart, true);
+  assert.strictEqual(byId['07-pull-request'].canRestart, true);
+});
+
 test('cabeçalhos das partes: só o tema, na ordem do curso', () => {
   const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
   const temas = ['Abertura', 'Fundamentos', 'Registrando mudanças', 'Branches', 'Conflitos', 'Pull requests',
