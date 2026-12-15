@@ -67,7 +67,7 @@ gh ...   ─► tools/bin/gh ─────────────► broker l
 
 | Risco | O que o GitCourse faz | O que não cobre |
 |---|---|---|
-| Login esquecido em computador compartilhado | prazo de 24 h; botão Desconectar | alunos que dividem a **mesma conta do Windows** veem os mesmos laboratórios; prefira uma conta do Windows por aluno |
+| Login esquecido em computador compartilhado | prazo de 24 h; botão Desconectar | alunos que dividem a **mesma conta do Windows** veem as mesmas pastas do desafio; prefira uma conta do Windows por aluno |
 | Token vazado em logs ou remotos | ajudante de credenciais, sem token em arquivos ou argumentos | o próprio aluno pode inspecionar os processos dele e ver o token durante o uso |
 | Uso do token depois do prazo | o cliente apaga o token no prazo | sem um servidor, o token de um **OAuth App** continua válido no GitHub até ser revogado (Settings → Applications → Revoke); tokens de **GitHub App** expiram sozinhos em ~8 h |
 | Credencial de fora do curso | `GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL` e `GH_CONFIG_DIR` próprios | logins do navegador, chaves SSH ou um Git instalado no Windows usados **fora** do terminal do curso |

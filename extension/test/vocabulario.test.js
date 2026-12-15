@@ -26,6 +26,9 @@ const STUDENT_FILES = [
   'docs/ementa.md',    // Ajuda → Cronograma
   'docs/gabarito.md',  // Ver solução
   'launcher/GitCourse.cs',
+  // Developer docs: the same words for the same things.
+  'docs/arquitetura.md',
+  'docs/autenticacao-github.md',
 ];
 
 /** Palavras que o GLOSSARY.md manda evitar, com o termo certo. */

@@ -40,10 +40,10 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
 | `src/controller.js` | módulo ativo, modos slides/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
 | `src/moduleRequests.js` | módulo pedido durante uma operação: fica "a seguir" e abre quando ela termina; função pura, testada no Node |
-| `src/course.js`, `src/markdown.js` | leitura dos capítulos, divisão em slides, Markdown no dialeto do coursekit |
+| `src/course.js`, `src/markdown.js` | leitura dos módulos (`chapters/`), divisão em slides, Markdown no dialeto do coursekit |
 | `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
-| `src/views/fileTree.js` | "Arquivos": só a pasta do laboratório ativo, com ícones e decorações do Git |
+| `src/views/fileTree.js` | "Arquivos": só a pasta do desafio do módulo ativo, com ícones e decorações do Git |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
 | `media/commandButton.js` | botão ao lado de cada comando: Copiar, ou Conectar GitHub nos comandos de rede dos desafios 06, 07 e 16 sem conexão; função pura, carregada pelo painel e testada no Node |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
@@ -53,11 +53,11 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 
 ### Ao escolher um módulo
 
-Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…** ou link entre capítulos) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
+Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…** ou link entre módulos) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
 
-1. gera o laboratório com `setup.sh NN` se a pasta ainda não existir ou estiver vazia
-2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca
-3. aponta "Arquivos" e o grafo para a pasta do laboratório;
+1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia
+2. salva os arquivos do desafio anterior e registra o módulo ativo em `progress.json` após a troca
+3. aponta "Arquivos" e o grafo para a pasta do desafio;
 4. mostra o Git Bash dessa pasta, abrindo um com `cwd` nela na primeira vez; o do módulo anterior fica escondido, sem ser encerrado, e **Recomeçar** encerra o da pasta antes de recriá-la;
 5. aplica o layout com `vscode.setEditorLayout`: nos slides, o painel de slides sozinho; no desafio, editor + painel do desafio + grafo (ao lado ou abaixo, conforme `gitcourse.graph.position`);
 6. mostra o grafo por padrão só no desafio, e só se o módulo pedir (`graph: true`). O botão do grafo no cabeçalho do painel (**Recolher grafo** / **Mostrar grafo**, ou Ctrl+Alt+G) recolhe ou mostra o grafo; a escolha fica gravada para o módulo e vale também nos slides.
@@ -80,10 +80,10 @@ O plano de implementação foi seguido nos componentes e nos fluxos. Onde a impl
 | Zstandard/LZMA | Deflate (zip) | É o que o .NET Framework lê sem bibliotecas extras; a extração é paralela (até 6 leitores). |
 | Extensão em TypeScript | JavaScript com `// @ts-check`, sem etapa de build | A extensão é copiada como está; os testes rodam no Node do próprio VSCodium. |
 | Extensão instalada como VSIX no perfil | Extensão **embutida** em `resources/app/extensions` | Carrega sempre, sem passo de instalação, e é atualizada junto com o runtime. |
-| Trocar a pasta do workspace a cada módulo | O workspace é a pasta `labs`; as views do curso seguem o laboratório ativo | Trocar a primeira pasta do workspace reinicia o host de extensões (recarregaria a janela a cada módulo). Assim a troca é instantânea, sem junctions nem pasta "current". |
-| Explorer nativo na barra lateral | View "Arquivos" do curso (o Explorer continua no Ctrl+Shift+E) | Views de extensão entram no fim do Explorer; a view própria fica logo abaixo de "Módulos" e mostra só o laboratório ativo. |
+| Trocar a pasta do workspace a cada módulo | O workspace é a pasta `labs`; as views do curso seguem a pasta do desafio do módulo ativo | Trocar a primeira pasta do workspace reinicia o host de extensões (recarregaria a janela a cada módulo). Assim a troca é instantânea, sem junctions nem pasta "current". |
+| Explorer nativo na barra lateral | View "Arquivos" do curso (o Explorer continua no Ctrl+Shift+E) | Views de extensão entram no fim do Explorer; a view própria fica logo abaixo de "Módulos" e mostra só a pasta do desafio do módulo ativo. |
 | Validadores declarativos em YAML | Biblioteca de verificações em bash já existente (`checks.sh`), com saída JSON | As verificações e os 100+ cenários de teste já existiam; rodam iguais no botão e no terminal. |
-| Laboratórios por versão | `%USERPROFILE%\GitCourse\v<versão>\labs` | Arquivos fora da pasta dos programas, separados por versão. |
+| Pasta dos desafios por versão | `%USERPROFILE%\GitCourse\v<versão>\labs` | Arquivos fora da pasta dos programas, separados por versão. |
 | Backend para revogar tokens | Prazo de 24 h aplicado no cliente; backend documentado como próximo passo | Ver [autenticação no GitHub](autenticacao-github.md). |
 | neo Git Graph opcional | Não empacotado | O grafo do curso cobre os desafios; empacotar outra extensão exige revisar versão e licença. |
 
@@ -104,8 +104,8 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
 ```
 
 - `build\toolchain.lock.json` fixa versão, URL e SHA-256 de cada componente; o build recusa um arquivo que não confere.
-- `tests\solucoes.sh` (via `tests\rodar.ps1`): 100+ cenários dos laboratórios, no Git Bash empacotado, em pastas temporárias.
-- `extension\test\*.test.js`: Markdown e slides de todos os capítulos, raias do grafo, leitura de repositórios reais, sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker.
+- `tests\solucoes.sh` (via `tests\rodar.ps1`): 100+ cenários dos desafios, no Git Bash empacotado, em pastas temporárias.
+- `extension\test\*.test.js`: Markdown e slides de todos os módulos, raias do grafo, leitura de repositórios reais, sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker.
 - `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
 - `.github/workflows/release-windows.yml`: o mesmo build num runner Windows a cada push na `main` e em pull requests; quando uma release é publicada no GitHub, usa a tag como versão (`v1.2.0` → `1.2.0`) e anexa o executável e o `.sha256` à release.
 
