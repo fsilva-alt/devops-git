@@ -38,7 +38,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | Arquivo | Papel |
 |---|---|
 | `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
-| `src/controller.js` | módulo ativo, modos aula/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
+| `src/controller.js` | módulo ativo, modos slides/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
 | `src/moduleRequests.js` | módulo pedido durante uma operação: fica "a seguir" e abre quando ela termina; função pura, testada no Node |
 | `src/course.js`, `src/markdown.js` | leitura dos capítulos, divisão em slides, Markdown no dialeto do coursekit |
 | `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |

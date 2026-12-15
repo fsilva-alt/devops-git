@@ -50,7 +50,7 @@ $ git push -u origin main
 
 **push** envia os commits da sua branch. Com **-u**, a `main` local passa a acompanhar `origin/main`. Da próxima vez, basta `git push`.
 
-<p class="eyebrow">Tarefa · 5 min</p>
+<p class="eyebrow">Desafio · 5 min</p>
 
 ## O desafio
 

@@ -10,8 +10,7 @@ const connected = { state: 'connected', login: 'ana-dev', expiresAt: Date.now() 
 const expired = { state: 'expired', login: 'ana-dev', expiresAt: Date.now() - 1000, needsReconnect: false };
 const rejected = { ...connected, needsReconnect: true };
 const authorizing = { state: 'authorizing', login: null, expiresAt: null, needsReconnect: false };
-const unconfigured = { state: 'unconfigured', login: null, expiresAt: null, needsReconnect: false };
-const ALL_STATES = { disconnected, connected, expired, rejected, authorizing, unconfigured };
+const ALL_STATES = { disconnected, connected, expired, rejected, authorizing };
 
 test('sem conexão, um comando de rede do desafio mostra Conectar GitHub, que inicia a conexão', () => {
   const b = commandButton('git push -u origin main', desafio06, disconnected);
@@ -57,8 +56,11 @@ test('enquanto o aluno autoriza no navegador, o botão mostra Conectando… e n�
   assert.deepStrictEqual([b.action, b.label, b.disabled], ['connectGitHub', 'Conectando…', true]);
 });
 
-test('com o GitHub indisponível no curso, comandos de rede ficam sem botão, como na lista de módulos', () => {
-  assert.strictEqual(commandButton('git push -u origin main', desafio06, unconfigured), null);
+test('um comando de rede tem sempre um botão, em qualquer estado da conexão', () => {
+  for (const [name, session] of Object.entries(ALL_STATES)) {
+    const b = commandButton('git push -u origin main', desafio06, session);
+    assert.ok(b && b.label, name);
+  }
 });
 
 test('nos slides dos desafios 06, 07 e 16, sem conexão, só os comandos de rede pedem Conectar GitHub', () => {

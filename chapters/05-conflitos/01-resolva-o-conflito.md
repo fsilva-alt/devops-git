@@ -72,7 +72,7 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 ::::
 
 :::warning
-**Para cancelar o merge**, use `git merge --abort`. Neste exercício, o comando restaura o estado anterior à tentativa de merge.
+**Para cancelar o merge**, use `git merge --abort`. Neste desafio, o comando restaura o estado anterior à tentativa de merge.
 :::
 
 <p class="eyebrow">Referência</p>
@@ -95,7 +95,7 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 - [Referência · git merge](https://git-scm.com/docs/git-merge/pt_BR)<small>--no-ff, --abort</small>
 :::
 
-<p class="eyebrow">Tarefa · 7 min</p>
+<p class="eyebrow">Desafio · 7 min</p>
 
 ## O desafio
 
@@ -136,5 +136,5 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 O merge terminou com uma única linha de preço e sem marcadores de conflito.
 :::
 :::card Missão extra · cancelar o merge
-Se quiser repetir a prática, clique em **Recomeçar**. Depois de `git merge ajuste-preco`, use `git merge --abort` e confira o `git status`. Resolva o conflito de novo e clique em **Verificar**.
+Se quiser repetir o desafio, clique em **Recomeçar**. Depois de `git merge ajuste-preco`, use `git merge --abort` e confira o `git status`. Resolva o conflito de novo e clique em **Verificar**.
 :::

@@ -33,7 +33,7 @@ Cada commit registra uma versão do projeto, como uma **foto dos arquivos** naqu
 | `hash` | identificador calculado a partir do conteúdo (SHA-1, 40 caracteres; usamos os 7 primeiros) |
 | `árvore` | a foto: todos os arquivos daquele momento |
 | `pai` | o commit anterior (dois, se for um merge) |
-| `autor · data` | quem e quando (por isso o desafio 0) |
+| `autor · data` | quem e quando (por isso o desafio 00) |
 | `mensagem` | por que essa mudança existe |
 :::
 
@@ -87,7 +87,7 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
 - [Referência · git commit](https://git-scm.com/docs/git-commit/pt_BR)<small>-m, -a, --amend</small>
 :::
 
-<p class="eyebrow">Tarefa · 6 min</p>
+<p class="eyebrow">Desafio · 6 min</p>
 
 ## O desafio
 
@@ -130,5 +130,5 @@ Observe a passagem de *Untracked files* para *Changes to be committed* e, após 
 :::
 
 :::card Missão extra
-Use `ls -a` para ver a pasta `.git`, que guarda os dados do repositório. Apagá-la deixa apenas os arquivos da pasta, sem o histórico Git. Mantenha-a para continuar o exercício.
+Use `ls -a` para ver a pasta `.git`, que guarda os dados do repositório. Apagá-la deixa apenas os arquivos da pasta, sem o histórico Git. Mantenha-a para continuar o desafio.
 :::

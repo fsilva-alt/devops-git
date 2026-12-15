@@ -15,14 +15,12 @@
    * @param {string} command  the command as copied (data-copy)
    * @param {{ github?: boolean }} mod  only modules that publish to GitHub need the connection
    * @param {{ state: string, needsReconnect?: boolean }} session  GitHubSession.snapshot()
-   * @returns {{ action: 'copy'|'connectGitHub', label: string, title?: string, disabled?: boolean } | null}
-   *   null: no button (GitHub is unavailable in this course, as in the module list)
+   * @returns {{ action: 'copy'|'connectGitHub', label: string, title?: string, disabled?: boolean }}
    */
   function commandButton(command, mod, session) {
     const copy = { action: 'copy', label: 'Copiar' };
     if (!mod.github || !NEEDS_GITHUB.test(String(command || ''))) return copy;
     if (session.state === 'connected' && !session.needsReconnect) return copy;
-    if (session.state === 'unconfigured') return null;
     if (session.state === 'authorizing') {
       return { action: 'connectGitHub', label: 'Conectando…', title: 'Autorize o acesso no navegador e volte ao curso.', disabled: true };
     }

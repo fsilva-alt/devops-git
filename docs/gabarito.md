@@ -145,7 +145,7 @@ git commit -m "Para de rastrear antigo.log"
 | Commit que criou o pão caseiro | hash de "Adiciona receita de pão caseiro" | `git log --oneline -- pao-caseiro.md` (o mais antigo) |
 | Porções depois de "Ajusta porções" | **12** | `git log --oneline` e `git show <hash>` |
 
-Os hashes são determinísticos (autores e datas fixos); confira com `git log --oneline` no seu laboratório.
+Os hashes são determinísticos (autores e datas fixos); confira com `git log --oneline` na sua pasta do desafio.
 
 ## Desafio 11 — Desfazendo antes do commit
 

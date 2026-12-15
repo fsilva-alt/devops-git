@@ -2,7 +2,7 @@
    mesmos tokens (--accent, --surface-2, --border, --text-3 …), por isso funcionam nos modos
    claro e escuro. Use-os no Markdown com HTML ou com atributos {.classe}. */
 
-/* Rótulo acima do título de uma seção: Conceito, Referência, Tarefa … */
+/* Rótulo acima do título de uma seção: Conceito, Referência, Desafio … */
 .prose .eyebrow {
   margin: 3rem 0 0;
   font-size: .875rem;

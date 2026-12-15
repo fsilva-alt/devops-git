@@ -22,6 +22,7 @@ const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
+const { checkFeedback } = require('./panels/checkFeedback');
 
 class Controller {
   /**
@@ -37,7 +38,7 @@ class Controller {
     this.log = deps.log;
     /** @type {string|null} */
     this.activeId = null;
-    /** @type {null|'check'|'reset'|'colleague'|'prepare'|'github'|'factoryReset'} */
+    /** @type {null|'check'|'reset'|'colleague'|'prepare'|'factoryReset'} */
     this.busy = null;
     /** the module asked for during an operation ("a seguir" in the list) */
     this.requests = new ModuleRequests();
@@ -187,7 +188,8 @@ class Controller {
     const p = this.progress.get(mod.id);
     this.activeId = mod.id;
     this.progress.active = mod.id;
-    const patch = { lastOpenedAt: new Date().toISOString() };
+    /** @type {Partial<import('./progress').ModuleProgress>} */
+    const patch = {};
     if (opts.slide !== undefined) patch.currentSlide = opts.slide;
     if (opts.mode) patch.mode = opts.mode;
     if (!mod.exercise) patch.mode = 'lesson';
@@ -216,9 +218,7 @@ class Controller {
         ? 'A configuração vale para todo o curso. Você vai preenchê-la pelo terminal.'
         : 'Os arquivos aparecem aqui quando você abrir o primeiro repositório.';
     } else if (!dir || !fs.existsSync(dir)) {
-      this.fileView.message = mod.generated
-        ? 'Preparando o laboratório…'
-        : 'A pasta ainda não existe: ela será criada pelo git clone do desafio.';
+      this.fileView.message = 'Preparando a pasta do desafio…';
     } else {
       this.fileView.message = undefined;
     }
@@ -226,19 +226,19 @@ class Controller {
 
   /** Generates the module's lab with setup.sh if it does not exist yet. */
   async prepareLab(mod) {
-    if (!mod.folder || !mod.generated) return true;
+    if (!mod.folder) return true;
     const dir = this.labPath(mod);
     const empty = !dir || !fs.existsSync(dir) || fs.readdirSync(dir).length === 0;
     if (!empty) return true;
     if (mod.exercise === '16' && fs.existsSync(dir)) return true;
     const nn = mod.folder.slice(0, 2);
     return vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: `Preparando o laboratório ${mod.folder}…` },
+      { location: vscode.ProgressLocation.Notification, title: `Preparando a pasta do desafio ${mod.exercise}…` },
       async () => {
         const r = await runScript(this.paths, 'setup.sh', [nn]);
         this.log(`setup.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
         if (r.code !== 0 || !fs.existsSync(dir)) {
-          vscode.window.showErrorMessage(`Não consegui preparar o laboratório ${mod.folder}. Veja Diagnóstico do curso.`, 'Diagnóstico')
+          vscode.window.showErrorMessage(`Não consegui preparar a pasta do desafio ${mod.exercise}. Veja Diagnóstico do curso.`, 'Diagnóstico')
             .then((x) => { if (x) vscode.commands.executeCommand('gitcourse.diagnostics'); });
           return false;
         }
@@ -358,9 +358,7 @@ class Controller {
   async newFile() {
     const mod = this.activeModule;
     if (!mod || !this.labExists(mod)) {
-      vscode.window.showInformationMessage(mod && mod.folder && !mod.generated
-        ? 'A pasta deste desafio ainda não existe: ela é criada pelo git clone do enunciado.'
-        : 'Este módulo não tem pasta de laboratório. Escolha um desafio para criar arquivos.');
+      vscode.window.showInformationMessage('Este módulo não tem pasta do desafio. Escolha um desafio para criar arquivos.');
       return;
     }
     if (this.mode !== 'exercise') await this.applyMode('exercise');
@@ -570,7 +568,6 @@ class Controller {
     if (!mod || !mod.answer) return;
     this.messages.delete(mod.id);
     this.answers.set(mod.id, markdown.render(mod.answer, { ids: new Set() }));
-    this.progress.update(mod.id, { answerViewed: true });
     this.pushLesson();
   }
 
@@ -603,7 +600,7 @@ class Controller {
       `Apagar todos os dados da versão ${this.paths.version}?`,
       {
         modal: true,
-        detail: `O curso vai fechar e abrir do início. Você perderá os exercícios, os repositórios locais, as cópias de segurança, o progresso, as configurações e a conexão com o GitHub desta versão.\n\nAs outras versões e os repositórios no site do GitHub ficam como estão. Esta ação não pode ser desfeita.`,
+        detail: `O curso vai fechar e abrir do início. Você perderá a pasta dos desafios com os repositórios locais, as cópias de segurança, o progresso, as configurações e a conexão com o GitHub desta versão.\n\nAs outras versões e os repositórios no site do GitHub ficam como estão. Esta ação não pode ser desfeita.`,
       },
       'Apagar e reiniciar',
     );
@@ -637,19 +634,11 @@ class Controller {
     }
   }
 
+  /** Recomeçar recreates the pasta do desafio, so it is offered only where there is one. */
   async reset(id = this.activeId) {
     const mod = this.module(id);
-    if (!mod || this.busy || this.applyingLayout) return;
+    if (!mod || !mod.folder || this.busy || this.applyingLayout) return;
     const previousId = this.activeId;
-    if (!mod.folder || !mod.generated) {
-      const choice = await vscode.window.showWarningMessage(
-        mod.exercise ? `Recomeçar o desafio ${mod.exercise}?` : `Recomeçar “${mod.title}”?`,
-        { modal: true, detail: mod.exercise ? 'O desafio volta ao início. Seu nome, e-mail e login no GitHub continuam salvos.' : 'A aula volta ao primeiro slide. Os desafios continuam como estão.' }, 'Recomeçar');
-      if (choice !== 'Recomeçar' || this.busy || previousId !== this.activeId) return;
-      this.clearLabProgress(mod);
-      if (id === this.activeId) this.pushLesson();
-      return;
-    }
     const nn = mod.folder.slice(0, 2);
     const dir = this.labPath(mod);
     const extra = mod.github ? '\n\nOs repositórios e pull requests no GitHub continuam como estão.' : '';
@@ -670,7 +659,7 @@ class Controller {
         backup = this.backup(mod);
       } catch (err) {
         this.log(`backup: ${err && err.message}`);
-        vscode.window.showErrorMessage('Não consegui fazer a cópia. Mantive o laboratório como está. Confira o espaço em disco e tente novamente.');
+        vscode.window.showErrorMessage('Não consegui fazer a cópia. Mantive a pasta do desafio como está. Confira o espaço em disco e tente novamente.');
         if (here && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
         return;
       }
@@ -680,10 +669,10 @@ class Controller {
       this.log(`reset.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
       this.clearLabProgress(mod);
       if (r.code !== 0) {
-        this.messages.set(mod.id, `Não consegui recriar o laboratório. Tente Recomeçar novamente.${backup ? ` Cópia do anterior em ${backup}` : ''}`);
+        this.messages.set(mod.id, `Não consegui recriar a pasta do desafio. Tente Recomeçar novamente.${backup ? ` Cópia do anterior em ${backup}` : ''}`);
         vscode.window.showErrorMessage(this.messages.get(mod.id));
       } else {
-        this.messages.set(mod.id, `Laboratório recriado.${backup ? ` Cópia do anterior: ${backup}` : ''}`);
+        this.messages.set(mod.id, `Pasta do desafio recriada.${backup ? ` Cópia do anterior: ${backup}` : ''}`);
       }
       if (!here) {
         if (r.code === 0) vscode.window.showInformationMessage(`Desafio ${mod.exercise} pronto para recomeçar.`);
@@ -744,10 +733,6 @@ class Controller {
   async connectGitHub() {
     const s = this.session;
     if (s.snapshot().state === 'authorizing') return;
-    if (s.snapshot().state === 'unconfigured') {
-      vscode.window.showInformationMessage('A conexão com o GitHub está indisponível. Os desafios 06, 07 e 16 precisam dessa conexão.');
-      return;
-    }
     const hours = this.course.github.sessionHours;
     try {
       await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Conectando ao GitHub', cancellable: true }, async (progress, token) => {
@@ -771,7 +756,7 @@ class Controller {
       vscode.window.showInformationMessage(`GitHub conectado como @${snap.login}. A conexão do curso termina em ${new Date(snap.expiresAt).toLocaleString('pt-BR')}.`);
     } catch (err) {
       const msg = String(err && err.message || err);
-      if (msg === 'fetch failed') vscode.window.showErrorMessage('Não foi possível acessar o GitHub. Confira sua conexão ou continue a aula sem entrar.');
+      if (msg === 'fetch failed') vscode.window.showErrorMessage('Não foi possível acessar o GitHub. Confira sua conexão ou continue o curso sem entrar.');
       else if (msg !== 'cancelled') vscode.window.showErrorMessage(`Não consegui conectar ao GitHub: ${msg}`);
     }
   }
@@ -807,7 +792,7 @@ class Controller {
         module: {
           id: mod.id, title: mod.title, part: mod.part, exercise: mod.exercise, lead: mod.lead, duration: mod.duration,
           requiresInternet: mod.requiresInternet, github: mod.github, colleague: mod.colleague, check: mod.check,
-          folder: mod.folder, generated: mod.generated, exerciseSlide: mod.exerciseSlide, hasAnswer: !!mod.answer,
+          folder: mod.folder, exerciseSlide: mod.exerciseSlide, hasAnswer: !!mod.answer,
           optional: mod.optional, question: mod.question,
           version: this.paths.version, canFactoryReset: !!this.resetRequest,
         },
@@ -827,11 +812,11 @@ class Controller {
     const state = {
       repoName,
       type: 'state',
-      panelTitle: mod.exercise ? (p.mode === 'exercise' ? `Desafio ${mod.exercise}` : `Aula · ${mod.exercise}`) : 'Aula',
+      panelTitle: mod.exercise ? (p.mode === 'exercise' ? `Desafio ${mod.exercise}` : `Slides · ${mod.exercise}`) : 'Slides',
       index: Math.min(p.currentSlide, mod.slides.length - 1),
       mode: p.mode,
       status: p.exerciseStatus,
-      result: this.results.get(mod.id) || null,
+      feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
       answer: this.answers.get(mod.id) || null,
       message: this.messages.get(mod.id) || null,
       busy: this.busy,

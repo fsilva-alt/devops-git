@@ -2,7 +2,7 @@
 
 | Item | Definição |
 |---|---|
-| Formato | Aula ao vivo, online ou presencial, com prática no GitCourse, um editor com aulas, terminal Git Bash e grafo do Git, num único executável para Windows |
+| Formato | Aula ao vivo, online ou presencial, com os desafios feitos no GitCourse, um editor com slides, terminal Git Bash e grafo do Git, num único executável para Windows |
 | Duração | 3 horas |
 | Turma | Cerca de 100 pessoas |
 | Público | Iniciantes, sem experiência prévia com Git |
@@ -85,20 +85,20 @@ Os módulos do curso estão agrupados em partes, cada uma identificada pelo tema
 
 ### Folga de tempo
 
-O cronograma completo ocupa as 3 horas previstas. Para uma primeira turma, reserve tempo para perguntas e retomadas. Se houver atraso, os desafios **09, 13 e 15** (⏱) podem ficar como tarefa para depois da aula, liberando até 17 minutos.
+O cronograma completo ocupa as 3 horas previstas. Para uma primeira turma, reserve tempo para perguntas e retomadas. Se houver atraso, os desafios **09, 13 e 15** (⏱) podem ficar para depois da aula, liberando até 17 minutos.
 
 ## Os 17 desafios
 
 O curso abre o terminal na pasta de cada desafio. O **00** configura a autoria. O **07** usa a pasta do **06**. O curso confere os desafios 06, 07 e 16 no GitHub. Nos desafios 14 e 15, o colega e o remoto ficam no próprio computador.
 
-| # | Desafio | Tempo | Estado inicial | Tarefa | Verificação |
+| # | Desafio | Tempo | Estado inicial | O que fazer | Verificação |
 |---|---|---:|---|---|---|
 | 00 | Configure sua identidade | 3 | Git sem `user.name`/`user.email` | `git config --global` para nome e e-mail | Identidade definida e diferente do exemplo |
 | 01 | Meu primeiro repositório | 6 | Pasta com 3 receitas, sem `.git` | `init`, `status`, `add` (um e depois todos), primeiro commit | Repositório com ≥1 commit e árvore limpa |
 | 02 | Registrando mudanças | 6 | Repositório com 1 commit | Ciclo editar/`diff`/`add`/`diff --staged`/`commit`, 3 vezes | ≥4 commits, mensagens distintas, árvore limpa |
 | 03 | Branch de funcionalidade | 5 | `main` com 2 commits | `switch -c`, 2 commits, voltar, merge fast-forward | `main` tem os commits, sem merge commit |
 | 04 | Caminhos que divergem | 6 | `main` e `feature/bebidas` divergiram | Merge de três vias, `log --graph --all`, `branch -d` | Existe merge commit, branch removida |
-| 05 | Resolva o conflito | 7 | `main` e `ajuste-preco` mudam a mesma linha | Merge, resolver, `add`, `commit`; extra: `merge --abort` | Sem marcadores, merge concluído |
+| 05 | Resolva o conflito | 7 | `main` e `ajuste-preco` mudam a mesma linha | Merge, resolver, `add`, `commit`; extra: `merge --abort` | Sem marcadores, commit de merge criado |
 | 06 | Seu primeiro push | 5 | Repositório local sem remoto | Criar `aprendizados.md`, commit, `remote add`, `push -u` | `HEAD` = `origin/main`, upstream definido |
 | 07 | Seu primeiro pull request | 7 | Mesma pasta, já ligada ao remoto do 06 | Branch, `push -u`, PR, merge no remoto, `pull`, `branch -d` | `main` sincronizada, branch apagada |
 | 08 | Commit cirúrgico | 5 | 2 arquivos modificados, sem relação | Um commit por arquivo | Cada commit toca 1 arquivo; extra: `add -p` |

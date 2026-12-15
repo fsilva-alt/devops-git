@@ -57,7 +57,7 @@ Dois arquivos modificados, ainda não adicionados: uma correção no bolo e um i
 - [Referência · git log](https://git-scm.com/docs/git-log/pt_BR)<small>--oneline, --graph, -S, --author, -p, --stat</small>
 :::
 
-<p class="eyebrow">Tarefa · 5 min</p>
+<p class="eyebrow">Desafio · 5 min</p>
 
 ## O desafio
 

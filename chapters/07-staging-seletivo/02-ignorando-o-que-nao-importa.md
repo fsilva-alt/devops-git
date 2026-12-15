@@ -71,7 +71,7 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
 - [Referência · git rm](https://git-scm.com/docs/git-rm/pt_BR)<small>--cached</small>
 :::
 
-<p class="eyebrow">Tarefa · 5 min · pode ficar para depois da aula</p>
+<p class="eyebrow">Desafio · 5 min · pode ficar para depois da aula</p>
 
 ## O desafio
 

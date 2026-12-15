@@ -1,8 +1,8 @@
 # GitCourse · aula prática de Git
 
-Em três horas, você vai criar um livro de receitas, registrar mudanças, trabalhar em branches e resolver conflitos. O professor conduz a aula **online ou presencialmente**. Um único executável traz o editor, o Git Bash, as aulas, os repositórios e as soluções. **Os desafios 06, 07 e 16 precisam de internet e de uma conta no GitHub. Os outros 14 funcionam sem internet.**
+Em três horas, você vai criar um livro de receitas, registrar mudanças, trabalhar em branches e resolver conflitos. O professor conduz a aula **online ou presencialmente**. Um único executável traz o editor, o Git Bash, os slides, os repositórios e as soluções. **Os desafios 06, 07 e 16 precisam de internet e de uma conta no GitHub. Os outros 14 funcionam sem internet.**
 
-**A aula já começou?** Na lista de módulos, clique no número anunciado e depois em **Desafio**. Se for seu primeiro acesso, faça o **00** antes do primeiro commit.
+**A aula já começou?** Na lista de módulos, clique no número anunciado e depois em **Desafio →**. Se for seu primeiro acesso, faça o **00** antes do primeiro commit.
 
 [Guia do professor](docs/guia-do-professor.md) · [Cronograma](docs/ementa.md) · [Desenvolvimento](#desenvolvimento)
 
@@ -13,14 +13,14 @@ Em três horas, você vai criar um livro de receitas, registrar mudanças, traba
 3. Em **Antes de começar**, clique em **Copiar** ao lado de `git --version`. Cole no terminal com **Ctrl+V** e pressione **Enter**. Deve aparecer `git version` e um número.
 4. Clique em **Conectar GitHub**, entre na sua conta no navegador e autorize o Git Credential Manager. Volte ao curso e confira se aparece seu usuário. Durante a sessão, `git push` e `git pull` usam a conexão HTTPS sem pedir senha.
 
-Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o e-mail só no perfil do aplicativo. Você pode usar um endereço de treino, como `ana@curso.test`.
+Para começar, clique em **Abrir desafio 00 →**. O Git do curso guarda o nome e o e-mail só no perfil do aplicativo. Você pode usar um endereço de treino, como `ana@curso.test`.
 
 ## Durante a aula
 
 | Quando o professor pedir | O que fazer |
 |---|---|
-| Acompanhar a explicação | Escolha o cartão em **Módulos**. Se aparecer a prática, clique em **Slides**. Use os botões **Anterior** e **Próximo**. |
-| Praticar | Clique em **Desafio** para ver todos os passos e em **← Slides** para voltar à aula. |
+| Acompanhar a explicação | Escolha o cartão em **Módulos**. Se aparecer o desafio, clique em **← Slides**. Use os botões **← Anterior** e **Próximo →**. |
+| Praticar | Clique em **Desafio →** para ver todos os passos e em **← Slides** para voltar aos slides. |
 | Editar | Use a aba do arquivo ou a lista **Arquivos**. **Ctrl+N** cria um arquivo. O editor salva enquanto você digita. |
 | Rodar um comando | Clique em **Copiar**, cole no terminal com **Ctrl+V** e pressione **Enter**. Se digitar, omita o `$`. |
 | Conferir | Clique em **Verificar** ou pressione **Ctrl+Alt+Enter**. Use **Mostrar dica** para o ponto que falta. **Ver solução** mostra a resposta completa. |
@@ -29,11 +29,11 @@ Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o 
 ## Se você se perder
 
 - **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
-- **Fechei a janela.** Abra o mesmo executável na mesma conta do Windows. O curso retoma a aula ou o desafio que estava na tela. Se já iniciou o repositório, use `git status` para ver onde parou.
+- **Fechei a janela.** Abra o mesmo executável na mesma conta do Windows. O curso retoma os slides ou o desafio que estava na tela. Se já iniciou o repositório, use `git status` para ver onde parou.
 - **Fechei o terminal.** Clique em **Terminal** no canto inferior direito. Se o terminal estava só escondido, o comando em andamento continua lá.
 - **A lista de módulos sumiu.** Clique em **Mostrar módulos** no canto superior esquerdo.
 - **Mudei de pasta.** Em **Ajuda → Terminal e painéis**, clique em **Novo terminal na pasta certa**.
-- **Preciso refazer.** Use **Recomeçar** na prática. O aplicativo guarda uma cópia antes de recriar a pasta. **06 e 07 recomeçam juntos**. Para o 00, repita o comando que precisa corrigir.
+- **Preciso refazer.** Use **Recomeçar** no desafio. O aplicativo guarda uma cópia antes de recriar a pasta do desafio. **06 e 07 recomeçam juntos**. Para o 00, repita o comando que precisa corrigir.
 
 ## Sequência da aula
 
@@ -65,11 +65,11 @@ Nos desafios 06 e 07, você trabalha em um repositório privado na sua conta. No
 
 ## Salvar, retomar ou começar do zero
 
-Ao fechar, o GitCourse guarda a aula ou o desafio, os arquivos e as verificações. Abra o mesmo executável na mesma conta do Windows para continuar. Em **Ajuda → Onde meu trabalho fica salvo?**, clique em **Abrir pasta dos exercícios**.
+Ao fechar, o GitCourse guarda os slides ou o desafio que estava aberto, os arquivos e as verificações. Abra o mesmo executável na mesma conta do Windows para continuar. Em **Ajuda → Onde meu trabalho fica salvo?**, clique em **Abrir pasta dos desafios**.
 
 Cada versão começa com um perfil e uma pasta próprios. Por exemplo, os arquivos da versão 1.1.1 ficam em `%USERPROFILE%\GitCourse\v1.1.1\labs`. Para rever uma aula anterior, abra o executável daquela versão. O login no GitHub vale por até 24 horas e fica salvo nesta versão.
 
-- Para refazer um exercício, clique na seta circular ao lado do título e confirme em **Recomeçar**. O curso guarda uma cópia local e preserva as publicações no GitHub.
+- Para refazer um desafio, clique na seta circular à direita do cartão em **Módulos** e confirme em **Recomeçar**. O curso guarda uma cópia local e preserva as publicações no GitHub.
 - Para apagar tudo desta versão, abra **Ajuda → Apagar dados e reiniciar o curso**. Confira o número da versão e confirme em **Apagar e reiniciar**. O aplicativo reabre no início. **Essa opção apaga também as cópias de segurança**, as configurações e a sessão local do GitHub. Se quiser guardar algo, copie os arquivos para outra pasta antes de confirmar.
 
 ## Desenvolvimento
@@ -86,15 +86,15 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
 | Pasta | Conteúdo |
 |---|---|
 | `chapters/` | slides e enunciados, um arquivo por desafio ([autoria](docs/autoria.md)) |
-| `scripts/` | geradores dos laboratórios (`labs.sh`) e verificações (`checks.sh`), em bash |
+| `scripts/` | geradores das pastas dos desafios (`labs.sh`) e verificações (`checks.sh`), em bash |
 | `docs/gabarito.md` | a resposta de cada desafio (o botão **Ver solução**) |
 | `extension/` | a extensão do VSCodium: módulos, slides, grafo, verificação, GitHub |
 | `launcher/` | o `GitCourse.exe` |
 | `runtime/bin/` | `code`, `gh` e o ajudante de credenciais do terminal do curso |
 | `build/` | build, modo de desenvolvimento e teste de fumaça |
-| `tests/` | cenários dos laboratórios (`tests\rodar.ps1`) |
+| `tests/` | cenários dos desafios (`tests\rodar.ps1`) |
 
-Os testes dos laboratórios conferem as respostas para exercícios vazios, incompletos e resolvidos. Os testes da extensão cobrem os slides de todos os capítulos, o grafo, a sessão do GitHub e o broker de credenciais. Para entender como o login funciona, consulte [autenticação no GitHub](docs/autenticacao-github.md).
+Os testes dos desafios conferem as respostas para desafios vazios, incompletos e resolvidos. Os testes da extensão cobrem os slides de todos os módulos, o grafo, a sessão do GitHub e o broker de credenciais. Para entender como o login funciona, consulte [autenticação no GitHub](docs/autenticacao-github.md).
 
 O CI ([.github/workflows/release-windows.yml](.github/workflows/release-windows.yml)) faz o mesmo build num runner Windows a cada push na `main` e em pull requests (o executável fica como artefato). Para lançar uma versão, publique uma release no GitHub com uma tag como `v1.2.0`: o CI gera o `GitCourse-1.2.0-win-x64.exe` e o `.sha256` e os anexa à release.
 

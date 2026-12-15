@@ -18,15 +18,6 @@ function statusOf(mod, p) {
   return 'not-started';
 }
 
-/** 98 → "1 h 38 min" */
-function formatMinutes(min) {
-  if (!min || min < 0) return '';
-  const h = Math.floor(min / 60);
-  const m = Math.round(min % 60);
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
-}
-
 /** @param {{ state: string, login: string|null, expiresAt: number|string|null, needsReconnect?: boolean }} s */
 function githubModel(s) {
   const base = { state: s.state, login: s.login || null };
@@ -45,8 +36,6 @@ function githubModel(s) {
     }
     case 'authorizing':
       return { ...base, title: 'Conectando…', detail: 'autorize o curso no navegador', action: 'cancel', actionLabel: 'Cancelar' };
-    case 'unconfigured':
-      return { ...base, title: 'Curso offline', detail: 'GitHub indisponível', action: null, actionLabel: '' };
     case 'expired':
       return { ...base, title: 'Conexão expirada', detail: 'conecte de novo para publicar', action: 'connect', actionLabel: 'Conectar' };
     default:
@@ -62,7 +51,6 @@ function buildModel(o) {
   /** @type {Map<string, any>} */
   const parts = new Map();
   let verified = 0;
-  let remaining = 0;
   for (const m of o.course.modules) {
     const p = o.progress.get(m.id);
     if (!parts.has(m.part)) {
@@ -77,8 +65,6 @@ function buildModel(o) {
     if (status === 'verified') {
       part.verified++;
       verified++;
-    } else if (m.exercise && m.duration) {
-      remaining += m.duration;
     }
     const time = m.duration ? `${m.duration} min` : '';
     const statusText = status === 'verified' ? 'verificado' : status === 'in-progress' ? 'em andamento' : '';
@@ -96,8 +82,8 @@ function buildModel(o) {
       waiting,
       // Recomeçar recreates the pasta do desafio, so only cards with one offer it (button and menu).
       canRestart: !!m.folder,
-      // context menu: labs and clones can be opened in Explorer
-      section: m.folder ? (m.generated ? 'module.lab' : 'module.clone') : 'module',
+      // context menu: a pasta do desafio can be opened in Explorer
+      section: m.folder ? 'module.lab' : 'module',
       label: [m.exercise ? `Desafio ${m.exercise}: ${m.title}` : m.title, time, m.requiresInternet ? 'usa a internet' : '', m.optional ? 'opcional' : '', statusText, active ? 'aberto' : '', waiting ? 'a seguir' : '']
         .filter(Boolean).join(', '),
     });
@@ -110,10 +96,9 @@ function buildModel(o) {
     activeId: o.activeId,
     verified,
     total,
-    remaining: formatMinutes(remaining),
     github: githubModel(o.github),
     parts: [...parts.values()],
   };
 }
 
-module.exports = { buildModel, statusOf, formatMinutes, githubModel };
+module.exports = { buildModel, statusOf, githubModel };

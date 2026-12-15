@@ -59,7 +59,7 @@ $ cat .git/refs/heads/main
 A `main` não recebeu nenhum commit enquanto isso, então a história da branch é uma continuação direta. O Git **só move o ponteiro**: nenhum commit de merge é criado.
 :::
 :::card Depois do merge
-`main` e `feature/sobremesas` apontam para o **mesmo** commit. Uma branch já integrada pode ser apagada; você fará isso no desafio 4.
+`main` e `feature/sobremesas` apontam para o **mesmo** commit. Uma branch já integrada pode ser apagada; você fará isso no desafio 04.
 :::
 ::::
 
@@ -86,7 +86,7 @@ A `main` não recebeu nenhum commit enquanto isso, então a história da branch 
 - [Learn Git Branching (interativo, pt-BR)](https://learngitbranching.js.org/?locale=pt_BR)<small>visualize branches e merges no navegador</small>
 :::
 
-<p class="eyebrow">Tarefa · 5 min</p>
+<p class="eyebrow">Desafio · 5 min</p>
 
 ## O desafio
 

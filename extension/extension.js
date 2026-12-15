@@ -218,7 +218,7 @@ async function createEntry(c, target, kind) {
   const m = c.activeModule;
   const root = c.labPath(m);
   if (!root || !fs.existsSync(root)) {
-    vscode.window.showInformationMessage('Este módulo não tem uma pasta de laboratório aberta.');
+    vscode.window.showInformationMessage('Este módulo não tem uma pasta do desafio aberta.');
     return;
   }
   let base = root;

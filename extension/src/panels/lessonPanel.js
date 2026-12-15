@@ -32,7 +32,7 @@ class LessonPanel {
     }
     const c = this.c;
     const roots = [vscode.Uri.joinPath(c.context.extensionUri, 'media'), vscode.Uri.file(c.course.root)];
-    this.panel = vscode.window.createWebviewPanel('gitcourse.lesson', 'Aula', { viewColumn: column, preserveFocus }, {
+    this.panel = vscode.window.createWebviewPanel('gitcourse.lesson', 'Slides', { viewColumn: column, preserveFocus }, {
       enableScripts: true,
       retainContextWhenHidden: true,
       localResourceRoots: roots,
@@ -43,7 +43,7 @@ class LessonPanel {
     this.moduleSent = null;
     this.panel.webview.html = page(this.panel.webview, {
       extensionUri: c.context.extensionUri,
-      title: 'Aula',
+      title: 'Slides',
       styles: ['theme.css', 'prose.css', 'lesson.css'],
       courseStyles: c.course.styles.map((s) => vscode.Uri.file(s)),
       script: ['commandButton.js', 'lesson.js'],

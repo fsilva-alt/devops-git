@@ -72,11 +72,10 @@
 
   function github() {
     const g = state.github;
-    if (!g.action) return '';
     return `<section class="gh gh-${esc(g.state)}" aria-label="Conexão com o GitHub">
       <span class="gh-icon">${g.state === 'authorizing' ? '<span class="spinner"></span>' : ICON.github}</span>
       <span class="gh-text"><span class="gh-title">${esc(g.title)}</span><span class="gh-detail">${esc(g.detail)}</span></span>
-      <button type="button" class="mini-btn${g.action === 'connect' && g.state !== 'unconfigured' ? ' primary' : ''}" data-gh="${esc(g.action)}" data-focus="gh">${esc(g.actionLabel)}</button>
+      <button type="button" class="mini-btn${g.action === 'connect' ? ' primary' : ''}" data-gh="${esc(g.action)}" data-focus="gh">${esc(g.actionLabel)}</button>
     </section>`;
   }
 

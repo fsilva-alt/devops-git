@@ -64,7 +64,7 @@ O curso aponta a variável `GIT_CONFIG_GLOBAL` para um arquivo próprio, no perf
 - [GitHub Docs · Definir o e-mail de commit](https://docs.github.com/pt/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address)
 :::
 
-<p class="eyebrow">Tarefa · 3 min</p>
+<p class="eyebrow">Desafio · 3 min</p>
 
 ## O desafio
 

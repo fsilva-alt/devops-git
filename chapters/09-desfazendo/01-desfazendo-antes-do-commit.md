@@ -58,7 +58,7 @@ Na internet você vai encontrar as formas antigas: `git checkout -- arquivo` e `
 - [Referência · git status](https://git-scm.com/docs/git-status/pt_BR)
 :::
 
-<p class="eyebrow">Tarefa · 5 min</p>
+<p class="eyebrow">Desafio · 5 min</p>
 
 ## O desafio
 

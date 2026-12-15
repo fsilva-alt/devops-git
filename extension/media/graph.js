@@ -82,7 +82,7 @@
     if (!folder) {
       chips.innerHTML = '';
       banner.innerHTML = '';
-      scroll.innerHTML = '<div class="g-empty"><div class="big">⑂</div><p>Este módulo não tem um laboratório. O grafo aparece nos desafios com repositório.</p></div>';
+      scroll.innerHTML = '<div class="g-empty"><div class="big">⑂</div><p>Este módulo não tem pasta do desafio. O grafo aparece nos desafios com repositório.</p></div>';
       return;
     }
     const d = data || { state: 'error', error: 'sem dados' };

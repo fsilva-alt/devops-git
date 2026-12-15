@@ -16,8 +16,19 @@ test('menu do botão direito: Recomeçar segue o cartão (só com pasta do desaf
   assert.strictEqual(items[0].when, 'gitcourseCanRestart');
 });
 
+test('menu do botão direito: Abrir a pasta nos cartões com pasta do desafio', () => {
+  // gitcourseCard is the card's section (media/modules.js): "module.lab" when it has a pasta do desafio.
+  assert.deepStrictEqual(menu('webview/context', 'gitcourse.openLabFolder').map((x) => x.when), ['gitcourseCard == module.lab']);
+});
+
 test('paleta: Recomeçar só quando o módulo aberto tem pasta do desafio', () => {
   assert.deepStrictEqual(menu('commandPalette', 'gitcourse.resetExercise').map((x) => x.when), ['gitcourse.hasLab']);
+});
+
+test('Conectar GitHub fica na lista de módulos e na paleta sempre que o GitHub não está conectado', () => {
+  assert.deepStrictEqual(menu('view/title', 'gitcourse.connectGitHub').map((x) => x.when),
+    ['view == gitcourse.modules && gitcourse.github != connected']);
+  assert.deepStrictEqual(menu('commandPalette', 'gitcourse.connectGitHub').map((x) => x.when), ['gitcourse.github != connected']);
 });
 
 test('menu ⋯ da lista de módulos: sem Apagar dados e reiniciar; a paleta continua com ele', () => {
@@ -29,7 +40,8 @@ test('menu ⋯ da lista de módulos: sem Apagar dados e reiniciar; a paleta cont
 test('paleta: sem próximo e anterior slide (só os botões e os pontos do painel trocam o slide)', () => {
   assert.strictEqual(inPalette('gitcourse.nextSlide'), false);
   assert.strictEqual(inPalette('gitcourse.previousSlide'), false);
-  assert.ok(manifest.commands.every((x) => !/slide/i.test(x.title)));
+  // "Voltar aos slides" (← Slides) troca de modo, não de slide.
+  assert.ok(manifest.commands.every((x) => !/(próximo|anterior|seguinte).*slide|slide.*(próximo|anterior|seguinte)/i.test(x.title)));
   assert.ok(manifest.keybindings.every((x) => !/slide/i.test(x.command)));
 });
 
