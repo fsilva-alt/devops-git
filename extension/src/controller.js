@@ -21,7 +21,7 @@ const { setTerminalDirectory } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
-const { ModuleRequests } = require('./moduleRequests');
+const { OperationTurn } = require('./operationTurn');
 const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
 const { panelTitle } = require('./panels/panelTitle');
 const { isVerified } = require('./progress');
@@ -43,21 +43,24 @@ class Controller {
     this.log = deps.log;
     /** @type {string|null} */
     this.activeId = null;
-    /** @type {null|'check'|'reset'|'colleague'|'prepare'|'factoryReset'} */
-    this.busy = null;
-    /** the module asked for during an operation ("a seguir" in the list) */
-    this.requests = new ModuleRequests();
+    /**
+     * One transition at a time: what runs, what waits ("a seguir" in the list), and whether each
+     * action runs now, waits or is dropped (operationTurn.js).
+     */
+    this.turn = new OperationTurn({
+      openModule: (id, opts) => this.openModule(id, opts),
+      activeId: () => this.activeId,
+      changed: () => {
+        this.pushLesson();
+        this.moduleCards.refresh();
+      },
+    });
     const request = process.env.GITCOURSE_RESET_REQUEST || '';
     this.resetRequest = /^\.reset-[a-f0-9]{32}$/.test(request) ? path.join(this.paths.home, request) : null;
     this.results = new Map();
     this.answers = new Map();
     this.messages = new Map();
     this.graphExpanded = false;
-    this.applyingLayout = false;
-    /** the window is closing: nothing is reopened */
-    this.disposing = false;
-    /** until this time (ms), closed tabs and slides are not reopened (the course closed them) */
-    this.keepOpenUntil = 0;
     this.keepOpenShown = false;
     // set by extension.js
     this.lesson = /** @type {import('./panels/lessonPanel').LessonPanel} */ (/** @type {any} */ (null));
@@ -77,8 +80,6 @@ class Controller {
     const m = this.activeModule;
     return m ? this.progress.get(m.id).mode : 'lesson';
   }
-  /** Nothing runs: no operation (`busy`) and no layout being applied. */
-  get idle() { return !this.busy && !this.applyingLayout; }
 
   /** Absolute path of the module's lab folder, or null. */
   labPath(mod) { return mod && mod.folder ? path.join(this.paths.labs, mod.folder) : null; }
@@ -97,6 +98,12 @@ class Controller {
   /** Shows the module's terminal (its folder's, started in cwdFor), opening one if it has none. */
   revealTerminal(mod, preserveFocus = true) {
     return this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), preserveFocus);
+  }
+
+  /** The Terminal button: the active module's terminal, unless its pasta do desafio is being replaced. */
+  showTerminal() {
+    const mod = this.activeModule;
+    if (mod && this.turn.decide('terminal') === 'run') this.revealTerminal(mod, false);
   }
 
   /**
@@ -151,24 +158,10 @@ class Controller {
   /**
    * One transition at a time. A module asked for during an operation (a card, "Escolher
    * módulo…", a link between chapters) waits, marked "a seguir" in the list, and opens when the
-   * operation ends (moduleRequests.js). Never send a command to the previous lab during setup.
+   * operation ends (operationTurn.js). Never send a command to the previous lab during setup.
    */
   async requestModule(id, opts = {}) {
-    if (!this.module(id) || this.busy === 'factoryReset' || this.disposing) return;
-    if (!this.requests.ask(id, opts, { busy: !this.idle, activeId: this.activeId })) {
-      this.moduleCards.refresh();
-      return;
-    }
-    this.busy = 'prepare';
-    this.requests.opening(id);
-    this.pushLesson();
-    try {
-      await this.openModule(id, opts);
-    } finally {
-      this.requests.opened();
-      this.busy = null;
-      await this.endOperation();
-    }
+    if (this.module(id)) await this.turn.navigate(id, opts);
   }
 
   /** "Escolher módulo…": every module in a quick pick. */
@@ -177,19 +170,6 @@ class Controller {
       label: m.exercise ? `${m.exercise} · ${m.title}` : m.title, description: m.part, id: m.id,
     })), { placeHolder: 'Escolha um módulo' });
     if (pick) await this.requestModule(pick.id);
-  }
-
-  /**
-   * The end of every operation (a module opening, Verificar, Recomeçar, Simular o colega) and of
-   * every layout change, once its flag is cleared: the panels show the new state and, if nothing
-   * else still runs, the module asked for meanwhile ("a seguir") opens.
-   */
-  async endOperation() {
-    this.pushLesson();
-    this.moduleCards.refresh();
-    if (!this.idle) return;
-    const next = this.requests.take();
-    if (next) await this.requestModule(next.id, next.opts);
   }
 
   /**
@@ -316,29 +296,27 @@ class Controller {
    */
   async closeFileTabs(dir = null) {
     if (!await this.saveWork()) return false;
-    this.pauseKeepOpen();
+    this.turn.pauseKeepOpen();
     const tabs = this.fileTabs(dir).filter((t) => !t.isDirty);
     if (tabs.length && !await vscode.window.tabGroups.close(tabs, true)) return false;
     return !this.fileTabs(dir).some((t) => t.isDirty && /** @type {any} */ (t.input)?.uri?.scheme === 'file');
   }
 
   // ------------------------------------------------------------------ nothing closes
-
-  /** The course's own closes (switching modules, Recomeçar, layout) are not undone. */
-  pauseKeepOpen(ms = 2500) { this.keepOpenUntil = Date.now() + ms; }
-  get keepOpenPaused() { return !!this.disposing || this.applyingLayout || Date.now() < (this.keepOpenUntil || 0); }
+  // The course's own closes (switching modules, Recomeçar, layout) are not undone: the turn
+  // drops 'keepOpen' meanwhile.
 
   /** The slides were closed (tab menu, middle click): they come back. */
   onLessonClosed() {
-    if (this.keepOpenPaused) return;
+    if (this.turn.decide('keepOpen') !== 'run') return;
     setTimeout(() => {
-      if (!this.disposing && !this.lesson.visible && this.activeModule) this.applyMode(this.mode);
+      if (this.turn.decide('keepOpen') === 'run' && !this.lesson.visible && this.activeModule) this.applyMode(this.mode);
     }, 150);
   }
 
   /** A file of the lab was closed during the exercise: it comes back in the editor column. */
   onTabsClosed(tabs) {
-    if (this.keepOpenPaused || this.mode !== 'exercise') return;
+    if (this.turn.decide('keepOpen') !== 'run' || this.mode !== 'exercise') return;
     const dir = this.labPath(this.activeModule);
     const prefix = dir ? dir.toLowerCase() + path.sep : null;
     const reopen = [];
@@ -352,7 +330,7 @@ class Controller {
     if (!reopen.length) return;
     setTimeout(async () => {
       for (const uri of reopen) {
-        if (this.keepOpenPaused || this.isOpen(uri)) continue;
+        if (this.turn.decide('keepOpen') !== 'run' || this.isOpen(uri)) continue;
         try {
           await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.One, preview: false, preserveFocus: true });
         } catch (err) {
@@ -391,17 +369,19 @@ class Controller {
 
   // ------------------------------------------------------------------ layout and modes
 
-  /** @param {'lesson'|'exercise'} mode */
+  /**
+   * Applies the layout of the mode, as a layout of the turn (while it runs, a module asked for
+   * waits and the editors that move are not reopened).
+   * @param {'lesson'|'exercise'} mode
+   */
   async applyMode(mode, opts = {}) {
     const mod = this.activeModule;
     if (!mod) return;
-    if (!mod.exercise) mode = 'lesson';
-    this.progress.update(mod.id, { mode });
-    await vscode.commands.executeCommand('setContext', 'gitcourse.mode', mode);
-    const graph = this.graphVisible(mod);
-    this.applyingLayout = true;
-    this.pauseKeepOpen(); // a new layout moves editors between groups
-    try {
+    await this.turn.layout(async () => {
+      if (!mod.exercise) mode = 'lesson';
+      this.progress.update(mod.id, { mode });
+      await vscode.commands.executeCommand('setContext', 'gitcourse.mode', mode);
+      const graph = this.graphVisible(mod);
       if (opts.initial) await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await vscode.commands.executeCommand('workbench.view.extension.gitcourse');
       // Moving the panels empties groups for a moment: workbench.editor.closeEmptyGroups is off
@@ -420,16 +400,13 @@ class Controller {
         this.revealTerminal(mod, true);
         this.lesson.show(cols.lesson, false);
       }
-    } finally {
-      this.applyingLayout = false;
-    }
-    await this.endOperation();
+    });
   }
 
   rememberFile(uri) {
     const mod = this.activeModule;
     const dir = this.labPath(mod);
-    if (!dir || this.disposing || !this.idle || this.mode !== 'exercise' || uri.scheme !== 'file') return;
+    if (!dir || this.turn.decide('lastFile') !== 'run' || this.mode !== 'exercise' || uri.scheme !== 'file') return;
     const rel = path.relative(dir, uri.fsPath);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || this.isGitEditor(uri)) return;
     if (this.progress.get(mod.id).lastFile !== rel) this.progress.update(mod.id, { lastFile: rel });
@@ -470,7 +447,7 @@ class Controller {
 
   /** In exercise mode, files opened elsewhere (e.g. `code arquivo` from the terminal) move to the editor column. */
   onTabsOpened(tabs) {
-    if (this.applyingLayout || this.mode !== 'exercise') return;
+    if (this.turn.decide('editorEvent') !== 'run' || this.mode !== 'exercise') return;
     for (const tab of tabs) {
       const input = /** @type {any} */ (tab.input);
       const isText = input instanceof vscode.TabInputText || input instanceof vscode.TabInputTextDiff || input instanceof vscode.TabInputTextMerge;
@@ -488,15 +465,15 @@ class Controller {
   }
 
   async resizeGraph() {
-    if (!this.graph.visible || !this.idle) return;
+    if (!this.graph.visible || this.turn.decide('layout') !== 'run') return;
     this.graphExpanded = !this.graphExpanded;
-    await applyLayout(this.mode, true, this.graphExpanded);
+    await this.turn.layout(() => applyLayout(this.mode, true, this.graphExpanded));
     this.graph.refreshSoon(10);
   }
 
   async toggleGraph() {
     const mod = this.activeModule;
-    if (!mod?.folder || !this.idle) return;
+    if (!mod?.folder || this.turn.decide('layout') !== 'run') return;
     this.progress.update(mod.id, { graph: !this.graphVisible(mod) });
     await this.applyMode(this.mode);
   }
@@ -505,7 +482,7 @@ class Controller {
     this.graphExpanded = false;
     const mod = this.activeModule;
     if (mod) this.progress.update(mod.id, { graph: null });
-    this.pauseKeepOpen();
+    this.turn.pauseKeepOpen();
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
     if (mod) {
@@ -523,7 +500,7 @@ class Controller {
 
   onGraphClosed() {
     const mod = this.activeModule;
-    if (mod && !this.applyingLayout && this.graphVisible(mod)) {
+    if (mod && this.turn.decide('editorEvent') === 'run' && this.graphVisible(mod)) {
       this.progress.update(mod.id, { graph: false });
       this.pushLesson();
     }
@@ -547,7 +524,7 @@ class Controller {
 
   async check() {
     const mod = this.activeModule;
-    if (!mod || mod.check === 'none' || !this.idle) return;
+    if (!mod || mod.check === 'none' || this.turn.decide('operation') !== 'run') return;
     const auth = this.session.snapshot();
     if (mod.github && (auth.state !== 'connected' || auth.needsReconnect)) {
       vscode.window.showWarningMessage('Conecte o GitHub para verificar este desafio.', 'Conectar GitHub').then((x) => { if (x) this.connectGitHub(); });
@@ -555,8 +532,8 @@ class Controller {
     }
     this.messages.delete(mod.id);
     this.answers.delete(mod.id);
-    this.busy = 'check';
-    this.pushLesson();
+    const op = this.turn.begin('check');
+    if (!op) return;
     try {
       if (!await this.saveWork()) return;
       const r = await runScript(this.paths, 'check.sh', ['--json', mod.exercise], {
@@ -576,9 +553,8 @@ class Controller {
       this.progress.recordCheck(mod.id, checkRecord(result));
       this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
     } finally {
-      this.busy = null;
       this.graph.refreshSoon(50);
-      await this.endOperation();
+      await op.end();
     }
   }
 
@@ -615,7 +591,7 @@ class Controller {
 
   /** The launcher clears this release only after the editor releases its files. */
   async factoryReset() {
-    if (!this.resetRequest || this.busy || this.disposing) return;
+    if (!this.resetRequest || this.turn.decide('operation') !== 'run') return;
     const choice = await vscode.window.showWarningMessage(
       `Apagar todos os dados da versão ${this.paths.version}?`,
       {
@@ -624,8 +600,10 @@ class Controller {
       },
       'Apagar e reiniciar',
     );
-    if (choice !== 'Apagar e reiniciar' || this.busy || this.disposing) return;
-    this.busy = 'factoryReset';
+    if (choice !== 'Apagar e reiniciar') return;
+    // Until the window closes (or the shutdown is canceled), nothing else runs.
+    const op = this.turn.begin('factoryReset');
+    if (!op) return;
     try {
       if (!await this.saveWork()) return;
       this.session.cancel();
@@ -633,10 +611,9 @@ class Controller {
       fs.writeFileSync(this.resetRequest, this.paths.version, { flag: 'wx' });
       // A canceled shutdown must not turn a later normal exit into a reset.
       const cancel = () => {
-        if (this.disposing) return;
+        if (this.turn.snapshot().closing) return;
         try { fs.unlinkSync(this.resetRequest); } catch { return; }
-        this.busy = null;
-        this.pushLesson();
+        op.end();
         vscode.window.showInformationMessage('O curso continuou aberto. A restauração foi cancelada.');
       };
       const timer = setTimeout(cancel, 10000);
@@ -650,14 +627,14 @@ class Controller {
     } catch (err) {
       vscode.window.showErrorMessage(`Não foi possível reiniciar o curso. ${err.message}`);
     } finally {
-      if (!fs.existsSync(this.resetRequest)) this.busy = null;
+      if (!fs.existsSync(this.resetRequest)) await op.end();
     }
   }
 
   /** Recomeçar recreates the pasta do desafio, so it is offered only where there is one. */
   async reset(id = this.activeId) {
     const mod = this.module(id);
-    if (!mod || !mod.folder || !this.idle) return;
+    if (!mod || !mod.folder || this.turn.decide('operation') !== 'run') return;
     const previousId = this.activeId;
     const nn = mod.folder.slice(0, 2);
     const dir = this.labPath(mod);
@@ -668,10 +645,10 @@ class Controller {
       { modal: true, detail: `A pasta ${mod.folder} volta ao estado inicial. Uma cópia do que você fez fica guardada em ${this.paths.backups}.${shared}${extra}` },
       'Recomeçar',
     );
-    if (choice !== 'Recomeçar' || !this.idle || this.activeId !== previousId) return;
+    if (choice !== 'Recomeçar' || this.activeId !== previousId) return;
+    const op = this.turn.begin('reset');
+    if (!op) return;
     const here = this.activeModule?.folder === mod.folder;
-    this.busy = 'reset';
-    this.pushLesson();
     try {
       if (!await this.closeFileTabs(dir)) return;
       let backup;
@@ -705,8 +682,7 @@ class Controller {
       this.openTerminal(mod);
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
-      this.busy = null;
-      await this.endOperation();
+      await op.end();
     }
   }
 
@@ -731,18 +707,17 @@ class Controller {
 
   async colleague() {
     const mod = this.activeModule;
-    if (!mod || !mod.colleague || !this.idle) return;
-    this.busy = 'colleague';
-    this.pushLesson();
+    if (!mod || !mod.colleague) return;
+    const op = this.turn.begin('colleague');
+    if (!op) return;
     try {
       const r = await runScript(this.paths, 'colega.sh', [mod.exercise], { cwd: this.cwdFor(mod) });
       const text = stripAnsi(`${r.stdout}\n${r.stderr}`).trim();
       this.messages.set(mod.id, text || (r.code === 0 ? 'O colega publicou.' : 'O colega não conseguiu publicar.'));
       this.log(`colega.sh ${mod.exercise}: exit ${r.code}\n${text}`);
     } finally {
-      this.busy = null;
       this.graph.refreshSoon(50);
-      await this.endOperation();
+      await op.end();
     }
   }
 
@@ -837,7 +812,7 @@ class Controller {
       feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
       answer: this.answers.get(mod.id) || null,
       message: this.messages.get(mod.id) || null,
-      busy: this.busy,
+      busy: this.turn.snapshot().operation,
       github: this.session.snapshot(),
       links: classroomLinks(this.course, this.progress, mod),
       graphVisible: this.graphVisible(mod),
@@ -849,12 +824,14 @@ class Controller {
   }
 
   async onLessonMessage(msg) {
-    if (!msg || typeof msg.type !== 'string' || this.busy === 'factoryReset') return;
+    if (!msg || typeof msg.type !== 'string') return;
     const mod = this.activeModule;
     // The ways to another module count from any panel, even one still showing the previous module
-    // while the next one opens: they wait for it ("a seguir"). Everything else acts on the active
-    // module, so it counts only from that module's panel, and not while a module opens.
-    if (!NAVIGATION.includes(msg.type) && ((msg.moduleId && msg.moduleId !== this.activeId) || this.busy === 'prepare')) return;
+    // while the next one opens: the turn decides whether they open or wait ("a seguir"). Everything
+    // else acts on the active module, so it counts only from that module's panel, when the turn
+    // lets the panel act ('panel': not while a module opens); Verificar, Recomeçar and the others
+    // then ask for their own kind of action.
+    if (!NAVIGATION.includes(msg.type) && ((msg.moduleId && msg.moduleId !== this.activeId) || this.turn.decide('panel') !== 'run')) return;
     switch (msg.type) {
       case 'first': {
         const first = this.course.modules.find((m) => m.exercise);

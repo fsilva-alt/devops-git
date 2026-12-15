@@ -101,8 +101,8 @@ async function activate(context) {
   c.fileTree = new FileTree(() => { if (c.activeModule) c.updateFileView(c.activeModule); });
   const moduleView = vscode.window.registerWebviewViewProvider(MODULES_VIEW, c.moduleCards, { webviewOptions: { retainContextWhenHidden: true } });
   c.fileView = vscode.window.createTreeView('gitcourse.files', { treeDataProvider: c.fileTree });
-  // When the window closes, nothing is reopened (deactivate() also sets the flag first).
-  context.subscriptions.push({ dispose: () => { c.disposing = true; c.lesson.dispose(); } });
+  // When the window closes, nothing else runs or is reopened (deactivate() also closes the turn first).
+  context.subscriptions.push({ dispose: () => { c.turn.close(); c.lesson.dispose(); } });
   context.subscriptions.push(moduleView, c.moduleCards, c.fileView, c.terminal, c.graph, c.fileTree);
   context.subscriptions.push(session.onChange(() => c.onSessionChange()));
   context.subscriptions.push(vscode.window.onDidChangeActiveColorTheme(() => c.moduleCards.refresh()));
@@ -134,12 +134,7 @@ async function activate(context) {
     await applySettings(context, paths, { force: true, log });
     await c.resetLayout();
   });
-  cmd('gitcourse.showTerminal', () => {
-    const mod = c.activeModule;
-    if (mod && c.busy !== 'prepare' && c.busy !== 'reset' && c.busy !== 'factoryReset') {
-      c.revealTerminal(mod, false);
-    }
-  });
+  cmd('gitcourse.showTerminal', () => c.showTerminal());
   const terminalButton = vscode.window.createStatusBarItem('terminal', vscode.StatusBarAlignment.Right, -Number.MAX_VALUE);
   terminalButton.name = 'Terminal do curso';
   terminalButton.text = '$(terminal) Terminal';
@@ -522,7 +517,7 @@ async function smokeTest(c, outFile, log) {
 }
 
 function deactivate() {
-  if (controller) controller.disposing = true;
+  if (controller) controller.turn.close();
   if (progressRef) progressRef.save();
   if (broker) broker.dispose();
   if (session) session.dispose();

@@ -117,13 +117,14 @@ test('a restauração exige confirmação e o editor não apaga os arquivos enqu
     commands: { executeCommand: async (cmd) => {
       actions.push(cmd);
       assert.strictEqual(fs.readFileSync(c.resetRequest, 'utf8'), '1.1.0');
-      c.disposing = true;
+      c.turn.close(); // the window closes
     } },
   };
   const [{ Controller }] = requireWithStubs({ vscode }, ['../src/controller']);
   const session = { cancel() {}, async disconnect() { actions.push('disconnect'); } };
   const c = new Controller({ paths: { home, version: '1.1.0' }, session });
   c.resetRequest = path.join(home, '.reset-test');
+  c.moduleCards = /** @type {any} */ ({ refresh() {} });
   c.saveWork = async () => true;
   const file = path.join(home,'rascunho');
   fs.writeFileSync(file,'bolo');
