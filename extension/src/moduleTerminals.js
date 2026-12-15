@@ -135,7 +135,7 @@ class ModuleTerminals {
       clearTimeout(timer);
       this.#exits.delete(bash.terminal);
     }
-    await new Promise((resolve) => setTimeout(resolve, this.#timing.settleMs));
+    if (this.#timing.settleMs > 0) await new Promise((resolve) => setTimeout(resolve, this.#timing.settleMs));
   }
 
   /** The window is closing: every bash of the course closes. */

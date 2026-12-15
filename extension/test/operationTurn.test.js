@@ -185,7 +185,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Progress } = require('../src/progress');
+const { ModuleTerminals } = require('../src/moduleTerminals');
 const { requireWithStubs } = require('./stubs');
+const { fakeTerminals } = require('./fakeTerminals');
 
 /**
  * The controller and the real "Módulos" list (moduleCards + moduleModel) with VS Code stubbed:
@@ -216,7 +218,7 @@ async function withController(fn) {
   };
   const [{ Controller }, { ModuleCards }] = requireWithStubs({
     vscode,
-    './settings': { setTerminalDirectory: async () => {}, applySettings: async () => {} },
+    './settings': { applySettings: async () => {} },
     './shell': {
       stripAnsi: (s) => s,
       runScript: (_, script, args, opts = {}) => {
@@ -232,24 +234,19 @@ async function withController(fn) {
     fs.writeFileSync(path.join(paths.labs, m.folder, 'README.md'), 'lab');
   }
   const c = new Controller({ paths, course: { title: 'Curso', modules }, progress, log() {} });
-  /** The folders whose terminal was shown, in order: one entry per module switch. */
-  const opened = [];
-  /** Every terminal shown ('reveal') or opened anew ('open'), with its folder. */
-  const shells = [];
+  const terminals = fakeTerminals();
+  c.terminals = new ModuleTerminals(paths.labs, terminals.io, { settleMs: 0 });
+  const shown = () => terminals.log.filter(([kind]) => kind === 'show').map(([, dir]) => path.relative(paths.labs, dir));
+  /** The folders whose bash was shown, in order: one entry per module switch. */
+  const opened = () => shown().filter((folder, i, all) => folder !== all[i - 1]);
+  /** Every bash started ('create') or shown ('show'), with its folder, since the log was emptied. */
+  const shells = () => terminals.log.filter(([kind]) => kind === 'create' || kind === 'show').map(([kind, dir]) => [kind, path.relative(paths.labs, dir)]);
   c.session = /** @type {any} */ ({ snapshot: () => ({ state: 'disconnected', login: null, expiresAt: null }) });
   c.lesson = /** @type {any} */ ({ show() {}, visible: false });
   c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
   c.fileTree = /** @type {any} */ ({ setRoot() {} });
   c.saveWork = async () => true;
   c.closeFileTabs = async () => true;
-  c.terminal = /** @type {any} */ ({
-    reveal: (folder) => {
-      shells.push(['reveal', folder]);
-      if (opened[opened.length - 1] !== folder) opened.push(folder);
-    },
-    open: (folder) => { shells.push(['open', folder]); },
-    closeAndWait: async () => {},
-  });
   const posted = [];
   const cards = new ModuleCards(c);
   cards.view = /** @type {any} */ ({ webview: { postMessage: (m) => posted.push(m) } });
@@ -263,7 +260,7 @@ async function withController(fn) {
   };
   const passed = { code: 0, stdout: '{"ok":true,"falhas":[],"mensagens":[]}', stderr: '' };
   try {
-    await fn({ c, cards, list, scripts, opened, shells, passed, pick: (/** @type {string|null} */ id) => { picked = id; } });
+    await fn({ c, cards, list, scripts, opened, shells, terminals, passed, pick: (/** @type {string|null} */ id) => { picked = id; } });
   } finally {
     cards.dispose();
     progress.save();
@@ -291,7 +288,7 @@ test('um cartão ou "Escolher módulo…" durante a verificação fica a seguir 
   // The check ran in 03's folder and counts for 03; then only the last module asked for opened.
   assert.deepStrictEqual([scripts[0].args, scripts[0].cwd], [['--json', '03'], path.join(c.paths.labs, '03-lab')]);
   assert.strictEqual(c.results.get('03').ok, true);
-  assert.deepStrictEqual(opened, ['03-lab', '06-lab']);
+  assert.deepStrictEqual(opened(), ['03-lab', '06-lab']);
   assert.deepStrictEqual(list(), { active: ['06'], waiting: [] });
 }));
 
@@ -311,7 +308,7 @@ test('um clique nos slides anteriores, depois que o próximo módulo já é o at
   assert.deepStrictEqual(list(), { active: ['08'], waiting: ['06'] });
   files.open(0);
   await opening;
-  assert.deepStrictEqual(opened, ['03-lab', '08-lab', '06-lab']);
+  assert.deepStrictEqual(opened(), ['03-lab', '08-lab', '06-lab']);
   assert.deepStrictEqual([c.activeId, c.mode], ['06', 'exercise']);
 }));
 
@@ -324,7 +321,7 @@ test('Recomeçar e Simular o colega também deixam o cartão clicado a seguir at
   assert.deepStrictEqual(list(), { active: ['03'], waiting: ['06'] });
   scripts[0].open({ code: 0, stdout: '', stderr: '' });
   await resetting;
-  assert.deepStrictEqual(opened, ['03-lab', '06-lab']);
+  assert.deepStrictEqual(opened(), ['03-lab', '06-lab']);
 
   const publishing = c.colleague();
   await tick();
@@ -333,7 +330,7 @@ test('Recomeçar e Simular o colega também deixam o cartão clicado a seguir at
   scripts[1].open({ code: 0, stdout: 'O colega publicou.', stderr: '' });
   await publishing;
   assert.deepStrictEqual([scripts[1].script, scripts[1].cwd], ['colega.sh', path.join(c.paths.labs, '06-lab')]);
-  assert.deepStrictEqual(opened, ['03-lab', '06-lab', '08-lab']);
+  assert.deepStrictEqual(opened(), ['03-lab', '06-lab', '08-lab']);
 }));
 
 test('um cartão clicado enquanto o desafio monta as colunas fica a seguir e abre depois', () => withController(async ({ c, cards, list, opened }) => {
@@ -346,37 +343,39 @@ test('um cartão clicado enquanto o desafio monta as colunas fica a seguir e abr
   assert.deepStrictEqual(list(), { active: ['03'], waiting: ['08'] });
   files.open(0);
   await starting;
-  assert.deepStrictEqual(opened, ['03-lab', '08-lab']);
+  assert.deepStrictEqual(opened(), ['03-lab', '08-lab']);
   assert.deepStrictEqual(list(), { active: ['08'], waiting: [] });
 }));
 
-test('enquanto Recomeçar recria a pasta do desafio, nenhum terminal abre ou aparece nela: Restaurar painéis, Novo terminal e o desafio pedido são ignorados', () => withController(async ({ c, scripts, shells }) => {
+test('enquanto Recomeçar recria a pasta do desafio, nenhum terminal abre ou aparece nela: Restaurar painéis, Novo terminal e o desafio pedido são ignorados', () => withController(async ({ c, scripts, shells, terminals }) => {
   await c.requestModule('03', { mode: 'lesson' });
   const resetting = c.reset('03'); // from the card, with the slides open
   for (let i = 0; i < 5 && !scripts.length; i++) await tick();
   assert.deepStrictEqual(scripts.map((s) => [s.script, ...s.args]), [['reset.sh', '03']], 'reset.sh recria a pasta');
-  shells.length = 0;
+  assert.deepStrictEqual(terminals.running(), [], 'o bash da pasta fechou antes de reset.sh');
+  terminals.log.length = 0;
 
   await c.resetLayout(); // "Restaurar painéis" in the Módulos title bar
-  assert.deepStrictEqual(shells, [], 'Restaurar painéis');
+  assert.deepStrictEqual(shells(), [], 'Restaurar painéis');
   await c.onLessonMessage({ type: 'layout', moduleId: '03' }); // Ajuda → Restaurar painéis
   await c.onLessonMessage({ type: 'terminal', moduleId: '03' }); // Ajuda → Novo terminal na pasta certa
   await c.onLessonMessage({ type: 'slide', index: 0, moduleId: '03' }); // the slides still work
-  assert.deepStrictEqual(shells, [], 'botões da Ajuda');
+  assert.deepStrictEqual(shells(), [], 'botões da Ajuda');
   await c.onLessonMessage({ type: 'startExercise', moduleId: '03' }); // the desafio's slide in the dots
   await c.newFile(); // Ctrl+N starts the desafio
   c.progress.update('03', { graph: true });
   await c.onGraphPositionChanged(); // the graph moves below
-  assert.deepStrictEqual([shells, c.mode], [[], 'lesson'], 'o desafio e o layout não mudam');
+  assert.deepStrictEqual([shells(), c.mode], [[], 'lesson'], 'o desafio e o layout não mudam');
   c.newTerminal(); // "Novo terminal na pasta do desafio"
   c.openTerminalIn(path.join(c.paths.labs, '03-lab')); // Arquivos → Abrir terminal aqui
   c.showTerminal(); // the Terminal button
-  assert.deepStrictEqual(shells, [], 'comandos de terminal');
+  assert.deepStrictEqual(shells(), [], 'comandos de terminal');
 
   scripts[0].open({ code: 0, stdout: '', stderr: '' });
   await resetting;
-  // Recomeçar itself opens one terminal in the recreated folder; nothing asked for meanwhile runs later.
-  assert.deepStrictEqual(shells, [['open', '03-lab']]);
+  // Recomeçar itself opens one bash in the recreated folder; nothing asked for meanwhile runs later.
+  assert.deepStrictEqual(shells(), [['create', '03-lab'], ['show', '03-lab']]);
   c.newTerminal();
-  assert.deepStrictEqual(shells, [['open', '03-lab'], ['open', '03-lab']], 'depois de Recomeçar, Novo terminal volta a funcionar');
+  assert.deepStrictEqual(shells().slice(2), [['create', '03-lab'], ['show', '03-lab']], 'depois de Recomeçar, Novo terminal volta a funcionar');
+  assert.strictEqual(terminals.running().length, 1);
 }));

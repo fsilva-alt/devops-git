@@ -5,7 +5,7 @@
  *
  * Opening a module:
  *   1. prepare its lab (setup.sh NN, only if missing), 2. save work and remember the module,
- *   3. point the file tree and the graph at the lab folder, 4. open a Git Bash in it,
+ *   3. point the file tree and the graph at the lab folder, 4. show its Git Bash (moduleTerminals.js),
  *   5. apply the lesson or exercise layout, 6. show the graph if the module asks for it.
  * The window never reloads: the workspace is the labs folder, and the course views follow
  * the active lab.
@@ -17,10 +17,9 @@ const path = require('path');
 const { renderSlides } = require('./course');
 const markdown = require('./markdown');
 const { runScript, stripAnsi } = require('./shell');
-const { applySettings, setTerminalDirectory } = require('./settings');
+const { applySettings } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
-const { terminalFolder } = require('./terminalSlots');
 const { OperationTurn } = require('./operationTurn');
 const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
 const { panelTitle } = require('./panels/panelTitle');
@@ -65,7 +64,8 @@ class Controller {
     // set by extension.js
     this.lesson = /** @type {import('./panels/lessonPanel').LessonPanel} */ (/** @type {any} */ (null));
     this.graph = /** @type {import('./panels/graphPanel').GraphPanel} */ (/** @type {any} */ (null));
-    this.terminal = /** @type {import('./terminal').CourseTerminal} */ (/** @type {any} */ (null));
+    /** Which bash each módulo uses, started where, and when it is replaced (moduleTerminals.js). */
+    this.terminals = /** @type {import('./moduleTerminals').ModuleTerminals<any>} */ (/** @type {any} */ (null));
     this.moduleCards = /** @type {import('./views/moduleCards').ModuleCards} */ (/** @type {any} */ (null));
     this.fileTree = /** @type {import('./views/fileTree').FileTree} */ (/** @type {any} */ (null));
     this.fileView = /** @type {import('vscode').TreeView<any>} */ (/** @type {any} */ (null));
@@ -89,47 +89,28 @@ class Controller {
     return !!dir && fs.existsSync(dir);
   }
 
-  /** Working directory for the terminal: the lab, or the labs folder. */
-  cwdFor(mod) {
-    const dir = this.labPath(mod);
-    return dir && fs.existsSync(dir) ? dir : this.paths.labs;
-  }
-
-  /** Shows the module's terminal (its folder's, started in cwdFor), opening one if it has none. */
-  revealTerminal(mod, preserveFocus = true) {
-    return this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), preserveFocus);
-  }
-
   // The student's terminal actions are ignored while a pasta do desafio is created, recreated or
   // deleted (the turn's 'terminal'): a bash started in it then would hold the folder.
 
-  /** The Terminal button: the active module's terminal. */
+  /** The Terminal button: the active module's bash. */
   showTerminal() {
     const mod = this.activeModule;
-    if (mod && this.turn.decide('terminal') === 'run') this.revealTerminal(mod, false);
+    if (mod && this.turn.decide('terminal') === 'run') this.terminals.show(mod, { focus: true });
   }
 
-  /** "Novo terminal" (command, Ajuda): a fresh terminal for the active module; the other folders keep theirs. */
+  /** "Novo terminal" (command, Ajuda): a new bash for the active module; the other folders keep theirs. */
   newTerminal() {
     const mod = this.activeModule;
-    if (mod && this.turn.decide('terminal') === 'run') this.openTerminal(mod, { preserveFocus: false });
+    if (mod && this.turn.decide('terminal') === 'run') this.terminals.open(mod, { focus: true });
   }
 
   /**
-   * "Abrir terminal aqui" (Arquivos): a fresh terminal in `dir`. The Arquivos view shows the active
-   * lab, so it takes the place of that folder's terminal.
+   * "Abrir terminal aqui" (Arquivos): a new bash in `dir`. The Arquivos view shows the active
+   * lab, so it takes the place of that folder's bash.
    * @param {string} dir
    */
   openTerminalIn(dir) {
-    if (this.turn.decide('terminal') === 'run') this.terminal.open(terminalFolder(this.activeModule), dir, { preserveFocus: false });
-  }
-
-  /**
-   * A fresh terminal for the module, in cwdFor; only that folder's previous one closes.
-   * @param {{ preserveFocus?: boolean }} [opts]
-   */
-  openTerminal(mod, opts) {
-    return this.terminal.open(terminalFolder(mod), this.cwdFor(mod), opts);
+    if (this.turn.decide('terminal') === 'run') this.terminals.open(this.activeModule, { dir, focus: true });
   }
 
   graphVisible(mod) {
@@ -157,7 +138,7 @@ class Controller {
   /** The default panel is tall on a maximized window; on the first run, give the slides more room. */
   async sizePanelOnce() {
     const key = 'gitcourse.panelSized';
-    if (this.context.globalState.get(key) || !this.terminal.terminal) return;
+    if (this.context.globalState.get(key) || !this.terminals.of(this.activeModule)) return;
     await this.context.globalState.update(key, true);
     try {
       // Resize commands act on the focused part: grow the editor area (the panel shrinks).
@@ -219,12 +200,12 @@ class Controller {
     this.progress.update(mod.id, patch);
 
     if (changed) this.graphExpanded = false;
-    await setTerminalDirectory(this.cwdFor(mod), this.log);
     this.fileTree.setRoot(this.labPath(mod));
     this.updateFileView(mod);
     this.graph.setDir(this.labPath(mod));
-    // Each folder keeps its terminal: the previous module's stays open (hidden), with whatever runs in it.
-    this.revealTerminal(mod);
+    // Each folder keeps its bash: the previous module's stays open (hidden), with whatever runs in
+    // it. The panel's "+" follows the module.
+    await this.terminals.show(mod);
     await vscode.commands.executeCommand('setContext', 'gitcourse.hasLab', !!mod.folder);
     await this.applyMode(this.progress.get(mod.id).mode, { initial: opts.initial });
     // The cards scroll the active module into view when it changes.
@@ -416,9 +397,9 @@ class Controller {
         await this.openExerciseFiles(mod, cols.editor);
         const p = this.progress.get(mod.id);
         if (p.exerciseStatus === 'not-started') this.progress.update(mod.id, { exerciseStatus: 'in-progress' });
-        this.revealTerminal(mod, false);
+        this.terminals.show(mod, { focus: true });
       } else {
-        this.revealTerminal(mod, true);
+        this.terminals.show(mod);
         this.lesson.show(cols.lesson, false);
       }
     });
@@ -518,7 +499,7 @@ class Controller {
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
       if (mod) {
-        this.openTerminal(mod);
+        this.terminals.open(mod);
         await this.applyMode(this.mode);
       }
     });
@@ -570,7 +551,7 @@ class Controller {
     try {
       if (!await this.saveWork()) return;
       const r = await runScript(this.paths, 'check.sh', ['--json', mod.exercise], {
-        cwd: this.cwdFor(mod), extraEnv: { ...this.brokerEnv(), GITCOURSE_GITHUB_LOGIN: mod.github ? auth.login : '' }, timeoutMs: 90000,
+        cwd: this.terminals.dirFor(mod), extraEnv: { ...this.brokerEnv(), GITCOURSE_GITHUB_LOGIN: mod.github ? auth.login : '' }, timeoutMs: 90000,
       });
       const line = r.stdout.trim().split('\n').reverse().find((l) => l.startsWith('{'));
       let result;
@@ -693,8 +674,8 @@ class Controller {
         if (here && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
         return;
       }
-      // The folder's terminal may be hidden (another module is active): it closes either way.
-      await this.terminal.closeAndWait(terminalFolder(mod));
+      // The folder's bash may be hidden (another module is active): it closes either way.
+      await this.terminals.release(mod);
       const r = await runScript(this.paths, 'reset.sh', [nn], { cwd: this.paths.labs });
       this.log(`reset.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
       this.clearLabProgress(mod);
@@ -711,8 +692,7 @@ class Controller {
       this.graph.dir = null;
       this.graph.setDir(dir);
       this.fileTree.setRoot(dir);
-      await setTerminalDirectory(this.cwdFor(mod), this.log);
-      this.openTerminal(mod);
+      await this.terminals.open(mod);
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       await op.end();
@@ -744,7 +724,7 @@ class Controller {
     const op = this.turn.begin('colleague');
     if (!op) return;
     try {
-      const r = await runScript(this.paths, 'colega.sh', [mod.exercise], { cwd: this.cwdFor(mod) });
+      const r = await runScript(this.paths, 'colega.sh', [mod.exercise], { cwd: this.terminals.dirFor(mod) });
       const text = stripAnsi(`${r.stdout}\n${r.stderr}`).trim();
       this.messages.set(mod.id, text || (r.code === 0 ? 'O colega publicou.' : 'O colega não conseguiu publicar.'));
       this.log(`colega.sh ${mod.exercise}: exit ${r.code}\n${text}`);

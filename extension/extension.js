@@ -23,8 +23,8 @@ const { ModuleCards, VIEW_ID: MODULES_VIEW } = require('./src/views/moduleCards'
 const { FileTree } = require('./src/views/fileTree');
 const { LessonPanel } = require('./src/panels/lessonPanel');
 const { GraphPanel } = require('./src/panels/graphPanel');
-const { CourseTerminal } = require('./src/terminal');
-const { terminalFolder } = require('./src/terminalSlots');
+const { ModuleTerminals } = require('./src/moduleTerminals');
+const { vscodeTerminals } = require('./src/terminal');
 const { applySettings } = require('./src/settings');
 const { diagnostics } = require('./src/diagnostics');
 const { toggleTheme } = require('./src/theme');
@@ -94,7 +94,7 @@ async function activate(context) {
     if (editor) c.rememberFile(editor.document.uri);
   }));
   c.brokerEnv = () => ({ GITCOURSE_BROKER_FILE: paths.brokerFile });
-  c.terminal = new CourseTerminal(paths, c.brokerEnv);
+  c.terminals = new ModuleTerminals(paths.labs, vscodeTerminals(paths, c.brokerEnv, log));
   c.lesson = new LessonPanel(c);
   c.graph = new GraphPanel(c);
   c.moduleCards = new ModuleCards(c);
@@ -103,7 +103,7 @@ async function activate(context) {
   c.fileView = vscode.window.createTreeView('gitcourse.files', { treeDataProvider: c.fileTree });
   // When the window closes, nothing else runs or is reopened (deactivate() also closes the turn first).
   context.subscriptions.push({ dispose: () => { c.turn.close(); c.lesson.dispose(); } });
-  context.subscriptions.push(moduleView, c.moduleCards, c.fileView, c.terminal, c.graph, c.fileTree);
+  context.subscriptions.push(moduleView, c.moduleCards, c.fileView, c.terminals, c.graph, c.fileTree);
   context.subscriptions.push(session.onChange(() => c.onSessionChange()));
   context.subscriptions.push(vscode.window.onDidChangeActiveColorTheme(() => c.moduleCards.refresh()));
   context.subscriptions.push(vscode.window.tabGroups.onDidChangeTabs((e) => {
@@ -283,7 +283,7 @@ async function smokeTest(c, outFile, log) {
   await step('open 03 exercise', async () => {
     await c.openModule('03-branch-de-funcionalidade', { mode: 'exercise', slide: 0 });
     await wait(1500);
-    return { lab: c.labExists(c.activeModule), lesson: c.lesson.visible, graph: c.graph.visible, terminal: !!c.terminal.terminal };
+    return { lab: c.labExists(c.activeModule), lesson: c.lesson.visible, graph: c.graph.visible, terminal: !!c.terminals.of(c.activeModule) };
   });
   await step('check fresh lab fails with hints', async () => {
     await c.check();
@@ -301,14 +301,16 @@ async function smokeTest(c, outFile, log) {
     const id = c.activeId;
     const file = path.join(c.labPath(c.activeModule), 'rascunho.txt');
     fs.writeFileSync(file, 'trabalho em andamento', { flag: 'wx' });
-    const shell = c.terminal.terminal;
+    const shell = c.terminals.of(c.activeModule)?.terminal;
+    if (!shell) throw new Error('o 03 não tem terminal');
     await c.requestModule('08-commit-cirurgico', { mode: 'exercise' });
     if (c.activeModule.exercise !== '08' || c.answers.has(id)) throw new Error('troca ou ocultação da solução falhou');
-    if (c.terminal.terminal === shell || !vscode.window.terminals.includes(shell)) throw new Error('o terminal do 03 foi encerrado ou reaproveitado');
+    if (c.terminals.of(c.activeModule)?.terminal === shell || !vscode.window.terminals.includes(shell)) throw new Error('o terminal do 03 foi encerrado ou reaproveitado');
     await c.requestModule(id);
     if (c.activeId !== id || c.mode !== 'exercise' || fs.readFileSync(file, 'utf8') !== 'trabalho em andamento') throw new Error('retomada falhou');
-    if (c.terminal.terminal !== shell || shell.exitStatus) throw new Error('o terminal do 03 não voltou');
-    return c.terminal.cwd;
+    const back = c.terminals.of(c.activeModule);
+    if (!back || back.terminal !== shell || shell.exitStatus) throw new Error('o terminal do 03 não voltou');
+    return back.dir;
   });
   await step('Ctrl+W releases Git message editors', async () => {
     const file = vscode.Uri.file(path.join(c.labPath(c.activeModule), '.git', 'COMMIT_EDITMSG'));
@@ -427,23 +429,24 @@ async function smokeTest(c, outFile, log) {
     try {
       for (let i = 0; i < 40 && !added.shellIntegration?.cwd; i++) await wait(100);
       const cwd = added.shellIntegration?.cwd?.fsPath || vscode.workspace.getConfiguration('terminal.integrated').get('cwd');
-      if (path.relative(c.cwdFor(c.activeModule), cwd)) throw new Error(`pasta incorreta: ${cwd}`);
+      if (path.relative(c.terminals.dirFor(c.activeModule), cwd)) throw new Error(`pasta incorreta: ${cwd}`);
       return { cwd, shellIntegration: !!added.shellIntegration?.cwd };
     } finally { added.dispose(); }
   });
   await step('Terminal reveals the same shell and replaces a closed one', async () => {
-    if (vscode.workspace.getConfiguration('terminal.integrated').get('cwd') !== c.cwdFor(c.activeModule)) throw new Error('pasta para o botão + incorreta');
-    const original = c.terminal.terminal;
+    const m = c.activeModule;
+    if (vscode.workspace.getConfiguration('terminal.integrated').get('cwd') !== c.terminals.dirFor(m)) throw new Error('pasta para o botão + incorreta');
+    const original = c.terminals.of(m)?.terminal;
     if (!original) throw new Error('terminal inicial ausente');
     await vscode.commands.executeCommand('workbench.action.closePanel');
     await vscode.commands.executeCommand('gitcourse.showTerminal');
-    if (c.terminal.terminal !== original) throw new Error('terminal oculto substituído');
-    await c.terminal.closeAndWait(terminalFolder(c.activeModule));
+    if (c.terminals.of(m)?.terminal !== original) throw new Error('terminal oculto substituído');
+    await c.terminals.release(m);
     await vscode.commands.executeCommand('gitcourse.showTerminal');
-    const reopened = c.terminal.terminal;
-    if (!reopened || reopened === original || c.terminal.cwd !== c.cwdFor(c.activeModule)) throw new Error('pasta incorreta');
+    const reopened = c.terminals.of(m);
+    if (!reopened || reopened.terminal === original || reopened.dir !== c.terminals.dirFor(m)) throw new Error('pasta incorreta');
     await vscode.commands.executeCommand('gitcourse.showTerminal');
-    if (reopened !== c.terminal.terminal || !vscode.workspace.getConfiguration('workbench').get('statusBar.visible')) throw new Error('botão indisponível ou terminal duplicado');
+    if (reopened.terminal !== c.terminals.of(m)?.terminal || !vscode.workspace.getConfiguration('workbench').get('statusBar.visible')) throw new Error('botão indisponível ou terminal duplicado');
     return true;
   });
   await step('hidden sidebar comes back with "Mostrar módulos"', async () => {
