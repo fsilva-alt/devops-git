@@ -3,9 +3,9 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const Module = require('module');
 const { ModuleRequests } = require('../src/moduleRequests');
 const { Progress } = require('../src/progress');
+const { requireWithStubs } = require('./stubs');
 
 const idle = { busy: false, activeId: '03' };
 const busy = { busy: true, activeId: '03' };
@@ -86,29 +86,18 @@ async function withController(fn) {
     workspace: { getConfiguration: () => ({ get: () => undefined }) },
     commands: { executeCommand: async () => undefined },
   };
-  const orig = Module._load;
-  const files = ['../src/controller', '../src/layout', '../src/views/moduleCards', '../src/panels/webview', '../src/theme'].map((f) => require.resolve(f));
-  for (const f of files) delete require.cache[f];
-  let Controller, ModuleCards;
-  try {
-    Module._load = function (id, ...args) {
-      if (id === 'vscode') return vscode;
-      if (id === './settings') return { setTerminalDirectory: async () => {} };
-      if (id === './shell') {
-        return {
-          stripAnsi: (s) => s,
-          runScript: (_, script, args, opts = {}) => {
-            const run = { script, args, cwd: opts.cwd, ...gate() };
-            scripts.push(run);
-            return run.promise;
-          },
-        };
-      }
-      return orig.call(this, id, ...args);
-    };
-    Controller = require(files[0]).Controller;
-    ModuleCards = require(files[2]).ModuleCards;
-  } finally { Module._load = orig; for (const f of files) delete require.cache[f]; }
+  const [{ Controller }, { ModuleCards }] = requireWithStubs({
+    vscode,
+    './settings': { setTerminalDirectory: async () => {} },
+    './shell': {
+      stripAnsi: (s) => s,
+      runScript: (_, script, args, opts = {}) => {
+        const run = { script, args, cwd: opts.cwd, ...gate() };
+        scripts.push(run);
+        return run.promise;
+      },
+    },
+  }, ['../src/controller', '../src/views/moduleCards'], ['../src/layout', '../src/panels/webview', '../src/theme']);
 
   for (const m of modules.filter((x) => x.folder)) {
     fs.mkdirSync(path.join(paths.labs, m.folder), { recursive: true });

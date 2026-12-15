@@ -3,8 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const os = require('os');
-const Module = require('module');
 const { TerminalSlots } = require('../src/terminalSlots');
+const { requireWithStubs } = require('./stubs');
 
 test('o terminal que o aluno fecha é recriado, e recomeçar espera o bash daquela pasta sair', async () => {
   const listeners = new Set();
@@ -20,14 +20,7 @@ test('o terminal que o aluno fecha é recriado, e recomeçar espera o bash daque
       onDidCloseTerminal: (fn) => { listeners.add(fn); return { dispose: () => listeners.delete(fn) }; },
     },
   };
-  const orig = Module._load;
-  const file = require.resolve('../src/terminal');
-  delete require.cache[file];
-  let CourseTerminal;
-  try {
-    Module._load = function (id, ...args) { return id === 'vscode' ? vscode : orig.call(this, id, ...args); };
-    CourseTerminal = require(file).CourseTerminal;
-  } finally { Module._load = orig; delete require.cache[file]; }
+  const [{ CourseTerminal }] = requireWithStubs({ vscode }, ['../src/terminal']);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-term-'));
   try {
     const lab03 = path.join(home, '03-lab');
@@ -73,18 +66,10 @@ test('trocar de módulo mantém o terminal do anterior rodando e voltar mostra o
     workspace: { getConfiguration: () => ({ get: () => undefined }) },
     commands: { executeCommand: async () => undefined },
   };
-  const orig = Module._load;
-  const files = ['../src/controller', '../src/layout'].map((f) => require.resolve(f));
-  for (const f of files) delete require.cache[f];
-  let Controller;
-  try {
-    Module._load = function (id, ...args) {
-      if (id === 'vscode') return vscode;
-      if (id === './settings') return { setTerminalDirectory: async () => {} };
-      return orig.call(this, id, ...args);
-    };
-    Controller = require(files[0]).Controller;
-  } finally { Module._load = orig; for (const f of files) delete require.cache[f]; }
+  const [{ Controller }] = requireWithStubs({
+    vscode,
+    './settings': { setTerminalDirectory: async () => {} },
+  }, ['../src/controller'], ['../src/layout']);
   try {
     for (const folder of ['03-lab', '06-lab', '08-lab']) {
       fs.mkdirSync(path.join(paths.labs, folder), { recursive: true });
