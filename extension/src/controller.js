@@ -20,6 +20,7 @@ const { runScript, stripAnsi } = require('./shell');
 const { setTerminalDirectory } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
+const { checkFeedback } = require('./panels/checkFeedback');
 
 class Controller {
   /**
@@ -800,7 +801,7 @@ class Controller {
       index: Math.min(p.currentSlide, mod.slides.length - 1),
       mode: p.mode,
       status: p.exerciseStatus,
-      result: this.results.get(mod.id) || null,
+      feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
       answer: this.answers.get(mod.id) || null,
       message: this.messages.get(mod.id) || null,
       busy: this.busy,
