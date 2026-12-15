@@ -80,9 +80,13 @@ class GraphPanel {
     });
   }
 
-  /** Follows a lab folder (null for exercises without a folder). */
-  setDir(dir) {
-    if (dir === this.dir) return;
+  /**
+   * Follows a pasta do desafio (null for módulos without one). `recreated`: the folder was replaced
+   * (labs.js) since the graph started following it, so it is watched anew.
+   * @param {string|null} dir @param {{ recreated?: boolean }} [opts]
+   */
+  setDir(dir, { recreated = false } = {}) {
+    if (dir === this.dir && !recreated) return;
     this.dir = dir;
     if (this.watcher) this.watcher.close();
     this.watcher = null;
@@ -95,7 +99,7 @@ class GraphPanel {
           if (/(^|[\\/])\.git[\\/](objects|lfs)[\\/]/.test(f) || f.endsWith('.lock')) return;
           this.refreshSoon(250);
         });
-        this.watcher.on('error', () => { /* folder replaced (reset): setDir again later */ });
+        this.watcher.on('error', () => { /* folder replaced (Recomeçar): setDir with recreated follows */ });
       } catch {
         this.watcher = null;
       }

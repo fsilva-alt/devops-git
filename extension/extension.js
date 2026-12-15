@@ -98,12 +98,11 @@ async function activate(context) {
   c.lesson = new LessonPanel(c);
   c.graph = new GraphPanel(c);
   c.moduleCards = new ModuleCards(c);
-  c.fileTree = new FileTree(() => { if (c.activeModule) c.updateFileView(c.activeModule); });
+  c.fileTree = new FileTree('gitcourse.files');
   const moduleView = vscode.window.registerWebviewViewProvider(MODULES_VIEW, c.moduleCards, { webviewOptions: { retainContextWhenHidden: true } });
-  c.fileView = vscode.window.createTreeView('gitcourse.files', { treeDataProvider: c.fileTree });
   // When the window closes, nothing else runs or is reopened (deactivate() also closes the turn first).
   context.subscriptions.push({ dispose: () => { c.turn.close(); c.lesson.dispose(); } });
-  context.subscriptions.push(moduleView, c.moduleCards, c.fileView, c.terminals, c.graph, c.fileTree);
+  context.subscriptions.push(moduleView, c.moduleCards, c.terminals, c.graph, c.fileTree);
   context.subscriptions.push(session.onChange(() => c.onSessionChange()));
   context.subscriptions.push(vscode.window.onDidChangeActiveColorTheme(() => c.moduleCards.refresh()));
   context.subscriptions.push(vscode.window.tabGroups.onDidChangeTabs((e) => {
@@ -324,7 +323,7 @@ async function smokeTest(c, outFile, log) {
   await step('recreating the shared lab clears 06 and 07 only', () => {
     const shared = c.course.modules.filter((m) => ['06', '07'].includes(m.exercise));
     for (const m of shared) c.progress.update(m.id, { exerciseStatus: 'completed', completedAt: 'test' });
-    c.clearLabProgress(shared[0]);
+    c.labs.invalidate(shared[0]);
     if (shared.some((m) => c.progress.get(m.id).completedAt || c.progress.get(m.id).exerciseStatus !== 'not-started')) throw new Error('verificação antiga');
     if (c.progress.get(c.activeId).exerciseStatus !== 'in-progress') throw new Error('progresso de outro desafio alterado');
     return true;

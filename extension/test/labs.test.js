@@ -215,3 +215,36 @@ test('sem conseguir fazer a cópia, Recomeçar não mexe em nada: a pasta, o bas
   assert.strictEqual(fs.readFileSync(path.join(lab('03-lab'), 'notas.md'), 'utf8'), 'receitas');
   assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
 }));
+
+// ------------------------------------------------------------------ the VS Code adapter of Arquivos
+
+test('Arquivos mostra a pasta do desafio com o nome dela; enquanto ela não existe, "Preparando a pasta do desafio…", que some quando ela aparece; sem pasta, o aviso do módulo', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-files-'));
+  const view = { description: undefined, message: undefined, disposed: false, dispose() { view.disposed = true; } };
+  const created = [];
+  const vscode = {
+    EventEmitter: class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} },
+    window: { createTreeView: (id, opts) => { created.push([id, opts.treeDataProvider]); return view; } },
+    workspace: { createFileSystemWatcher: () => ({ onDidCreate() {}, onDidDelete() {}, dispose() {} }) },
+    RelativePattern: class {},
+    Uri: { file: (fsPath) => ({ fsPath }) },
+  };
+  const [{ FileTree }] = requireWithStubs({ vscode }, ['../src/views/fileTree']);
+  try {
+    const files = new FileTree('gitcourse.files');
+    assert.deepStrictEqual(created, [['gitcourse.files', files]]);
+    const lab = path.join(home, '03-lab');
+    files.show({ root: lab, description: '03-lab', message: null });
+    assert.deepStrictEqual([view.description, view.message, files.getChildren()], ['03-lab', 'Preparando a pasta do desafio…', []]);
+    fs.mkdirSync(lab);
+    fs.writeFileSync(path.join(lab, 'notas.md'), 'receitas');
+    files.refresh(); // the watcher saw the folder appear
+    assert.deepStrictEqual([view.description, view.message, files.getChildren()], ['03-lab', undefined, [{ fsPath: path.join(lab, 'notas.md') }]]);
+    files.show({ root: null, description: '', message: 'Os arquivos aparecem aqui quando você abrir o primeiro repositório.' });
+    assert.deepStrictEqual([view.description, view.message, files.getChildren()], ['', 'Os arquivos aparecem aqui quando você abrir o primeiro repositório.', []]);
+    files.dispose();
+    assert.strictEqual(view.disposed, true);
+  } finally {
+    fs.rmSync(home, { recursive: true });
+  }
+});

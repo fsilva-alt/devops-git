@@ -4,9 +4,10 @@
  * Course controller: the active module, its mode (lesson/exercise) and every action.
  *
  * Opening a module:
- *   1. prepare its lab (setup.sh NN, only if missing), 2. save work and remember the module,
- *   3. point the file tree and the graph at the lab folder, 4. show its Git Bash (moduleTerminals.js),
- *   5. apply the lesson or exercise layout, 6. show the graph if the module asks for it.
+ *   1. prepare its pasta do desafio (labs.js: setup.sh NN, only if missing), 2. save work and
+ *   remember the module, 3. point Arquivos, the graph and its Git Bash at the folder (labs.js,
+ *   moduleTerminals.js), 4. apply the lesson or exercise layout, 5. show the graph if the module
+ *   asks for it.
  * The window never reloads: the workspace is the labs folder, and the course views follow
  * the active lab.
  */
@@ -21,6 +22,7 @@ const { applySettings } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { OperationTurn } = require('./operationTurn');
+const { Labs } = require('./labs');
 const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
 const { panelTitle } = require('./panels/panelTitle');
 const { isVerified } = require('./progress');
@@ -68,8 +70,32 @@ class Controller {
     this.terminals = /** @type {import('./moduleTerminals').ModuleTerminals<any>} */ (/** @type {any} */ (null));
     this.moduleCards = /** @type {import('./views/moduleCards').ModuleCards} */ (/** @type {any} */ (null));
     this.fileTree = /** @type {import('./views/fileTree').FileTree} */ (/** @type {any} */ (null));
-    this.fileView = /** @type {import('vscode').TreeView<any>} */ (/** @type {any} */ (null));
     this.brokerEnv = () => ({});
+    /**
+     * The pastas do desafio: created when a módulo opens, recreated on Recomeçar, and the views
+     * (Arquivos, the graph, the bash) following the active módulo's (labs.js).
+     */
+    this.labs = new Labs({
+      paths: this.paths,
+      course: this.course,
+      progress: this.progress,
+      log: (m) => this.log(m),
+      activeId: () => this.activeId,
+      terminals: { show: (mod) => this.terminals.show(mod), release: (mod) => this.terminals.release(mod) },
+      views: {
+        files: (view) => this.fileTree.show(view),
+        graph: (dir, opts) => this.graph.setDir(dir, opts),
+      },
+      invalidated: (ids) => {
+        // What the desafio panel showed of these módulos goes.
+        for (const id of ids) {
+          this.results.delete(id);
+          this.answers.delete(id);
+          this.messages.delete(id);
+        }
+        this.moduleCards.refresh();
+      },
+    });
   }
 
   // ------------------------------------------------------------------ lookups
@@ -81,13 +107,10 @@ class Controller {
     return m ? this.progress.get(m.id).mode : 'lesson';
   }
 
-  /** Absolute path of the module's lab folder, or null. */
-  labPath(mod) { return mod && mod.folder ? path.join(this.paths.labs, mod.folder) : null; }
+  /** Absolute path of the module's pasta do desafio, or null. */
+  labPath(mod) { return this.labs.dir(mod); }
 
-  labExists(mod) {
-    const dir = this.labPath(mod);
-    return !!dir && fs.existsSync(dir);
-  }
+  labExists(mod) { return this.labs.exists(mod); }
 
   // The student's terminal actions are ignored while a pasta do desafio is created, recreated or
   // deleted (the turn's 'terminal'): a bash started in it then would hold the folder.
@@ -180,7 +203,7 @@ class Controller {
     if (!mod) return;
     const prev = this.activeModule;
     const changed = !prev || prev.id !== mod.id;
-    if (!await this.prepareLab(mod)) {
+    if (!await this.labs.ensure(mod)) {
       if (!prev && mod !== this.course.modules[0]) await this.openModule(this.course.modules[0].id, { initial: true });
       return;
     }
@@ -200,55 +223,13 @@ class Controller {
     this.progress.update(mod.id, patch);
 
     if (changed) this.graphExpanded = false;
-    this.fileTree.setRoot(this.labPath(mod));
-    this.updateFileView(mod);
-    this.graph.setDir(this.labPath(mod));
-    // Each folder keeps its bash: the previous module's stays open (hidden), with whatever runs in
-    // it. The panel's "+" follows the module.
-    await this.terminals.show(mod);
+    // Arquivos, the graph and the folder's bash; the previous module's bash stays open (hidden),
+    // with whatever runs in it.
+    await this.labs.follow(mod);
     await vscode.commands.executeCommand('setContext', 'gitcourse.hasLab', !!mod.folder);
     await this.applyMode(this.progress.get(mod.id).mode, { initial: opts.initial });
     // The cards scroll the active module into view when it changes.
     this.moduleCards.refresh();
-  }
-
-  updateFileView(mod) {
-    if (!this.fileView) return;
-    const dir = this.labPath(mod);
-    this.fileView.description = mod.folder || '';
-    if (!mod.folder) {
-      this.fileView.message = mod.exercise === '00'
-        ? 'A configuração vale para todo o curso. Você vai preenchê-la pelo terminal.'
-        : 'Os arquivos aparecem aqui quando você abrir o primeiro repositório.';
-    } else if (!dir || !fs.existsSync(dir)) {
-      this.fileView.message = 'Preparando a pasta do desafio…';
-    } else {
-      this.fileView.message = undefined;
-    }
-  }
-
-  /** Generates the module's lab with setup.sh if it does not exist yet. */
-  async prepareLab(mod) {
-    if (!mod.folder) return true;
-    const dir = this.labPath(mod);
-    const empty = !dir || !fs.existsSync(dir) || fs.readdirSync(dir).length === 0;
-    if (!empty) return true;
-    if (mod.exercise === '16' && fs.existsSync(dir)) return true;
-    const nn = mod.folder.slice(0, 2);
-    return vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: `Preparando a pasta do desafio ${mod.exercise}…` },
-      async () => {
-        const r = await runScript(this.paths, 'setup.sh', [nn]);
-        this.log(`setup.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
-        if (r.code !== 0 || !fs.existsSync(dir)) {
-          vscode.window.showErrorMessage(`Não consegui preparar a pasta do desafio ${mod.exercise}. Veja Diagnóstico do curso.`, 'Diagnóstico')
-            .then((x) => { if (x) vscode.commands.executeCommand('gitcourse.diagnostics'); });
-          return false;
-        }
-        this.clearLabProgress(mod);
-        return true;
-      },
-    );
   }
 
   isGitEditor(uri) {
@@ -588,21 +569,6 @@ class Controller {
     this.pushLesson();
   }
 
-  /** 06 and 07 share a repository. Recreating it invalidates both checks. */
-  clearLabProgress(mod) {
-    for (const item of this.course.modules.filter((m) => mod.folder ? m.folder === mod.folder : m.id === mod.id)) {
-      this.results.delete(item.id);
-      this.answers.delete(item.id);
-      this.messages.delete(item.id);
-      this.progress.restart(item.id, { open: item.id === this.activeId && this.mode === 'exercise' });
-      this.progress.update(item.id, {
-        ...(item.id === this.activeId ? {} : { mode: 'lesson', graph: null }),
-        ...(item.exercise === '06' ? { repoName: null } : {}),
-      });
-    }
-    this.moduleCards.refresh();
-  }
-
   /** The launcher clears this release only after the editor releases its files. */
   async factoryReset() {
     if (!this.resetRequest || this.turn.decide('operation') !== 'run') return;
@@ -650,10 +616,9 @@ class Controller {
     const mod = this.module(id);
     if (!mod || !mod.folder || this.turn.decide('operation') !== 'run') return;
     const previousId = this.activeId;
-    const nn = mod.folder.slice(0, 2);
-    const dir = this.labPath(mod);
     const extra = mod.github ? '\n\nOs repositórios e pull requests no GitHub continuam como estão.' : '';
-    const shared = nn === '06' ? '\n\nOs desafios 06 e 07 usam a mesma pasta. Os dois recomeçam.' : '';
+    const sharing = this.labs.sharing(mod);
+    const shared = sharing.length > 1 ? `\n\nOs desafios ${sharing.map((m) => m.exercise).join(' e ')} usam a mesma pasta. Os dois recomeçam.` : '';
     const choice = await vscode.window.showWarningMessage(
       `Recomeçar o desafio ${mod.exercise}?`,
       { modal: true, detail: `A pasta ${mod.folder} volta ao estado inicial. Uma cópia do que você fez fica guardada em ${this.paths.backups}.${shared}${extra}` },
@@ -662,60 +627,16 @@ class Controller {
     if (choice !== 'Recomeçar' || this.activeId !== previousId) return;
     const op = this.turn.begin('reset');
     if (!op) return;
-    const here = this.activeModule?.folder === mod.folder;
     try {
-      if (!await this.closeFileTabs(dir)) return;
-      let backup;
-      try {
-        backup = this.backup(mod);
-      } catch (err) {
-        this.log(`backup: ${err && err.message}`);
-        vscode.window.showErrorMessage('Não consegui fazer a cópia. Mantive a pasta do desafio como está. Confira o espaço em disco e tente novamente.');
-        if (here && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
-        return;
-      }
-      // The folder's bash may be hidden (another module is active): it closes either way.
-      await this.terminals.release(mod);
-      const r = await runScript(this.paths, 'reset.sh', [nn], { cwd: this.paths.labs });
-      this.log(`reset.sh ${nn}: exit ${r.code}${r.stderr ? `\n${r.stderr}` : ''}`);
-      this.clearLabProgress(mod);
-      if (r.code !== 0) {
-        this.messages.set(mod.id, `Não consegui recriar a pasta do desafio. Tente Recomeçar novamente.${backup ? ` Cópia do anterior em ${backup}` : ''}`);
-        vscode.window.showErrorMessage(this.messages.get(mod.id));
-      } else {
-        this.messages.set(mod.id, `Pasta do desafio recriada.${backup ? ` Cópia do anterior: ${backup}` : ''}`);
-      }
-      if (!here) {
-        if (r.code === 0) vscode.window.showInformationMessage(`Desafio ${mod.exercise} pronto para recomeçar.`);
-        return;
-      }
-      this.graph.dir = null;
-      this.graph.setDir(dir);
-      this.fileTree.setRoot(dir);
-      await this.terminals.open(mod);
-      if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
+      if (!await this.closeFileTabs(this.labPath(mod))) return;
+      // The copy, the folder's bash (even hidden), reset.sh, the módulos that start over and, for
+      // the active módulo's folder, the views on the new folder (labs.js).
+      const r = await this.labs.recreate(mod);
+      if (r.message) this.messages.set(mod.id, r.message);
+      if (r.active && this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       await op.end();
     }
-  }
-
-  /** Copies the lab before a reset; keeps the 5 most recent copies per folder. */
-  backup(mod) {
-    const dir = this.labPath(mod);
-    if (!dir || !fs.existsSync(dir)) return null;
-    if (fs.readdirSync(dir).length === 0) return null;
-    const stamp = new Date().toISOString().replace(/[:T]/g, '-');
-    const target = path.join(this.paths.backups, `${mod.folder}-${stamp}`);
-    fs.mkdirSync(this.paths.backups, { recursive: true });
-    const opts = { recursive: true, errorOnExist: true, force: false };
-    fs.cpSync(dir, target, opts);
-    try {
-      const old = fs.readdirSync(this.paths.backups).filter((n) => n.startsWith(`${mod.folder}-`)).sort();
-      for (const n of old.slice(0, Math.max(0, old.length - 5))) fs.rmSync(path.join(this.paths.backups, n), { recursive: true, force: true });
-    } catch (err) {
-      this.log(`old backups: ${err && err.message}`);
-    }
-    return target;
   }
 
   async colleague() {

@@ -227,7 +227,7 @@ async function withController(fn) {
         return run.promise;
       },
     },
-  }, ['../src/controller', '../src/views/moduleCards'], ['../src/layout', '../src/panels/webview', '../src/theme']);
+  }, ['../src/controller', '../src/views/moduleCards'], ['../src/labs', '../src/layout', '../src/panels/webview', '../src/theme']);
 
   for (const m of modules.filter((x) => x.folder)) {
     fs.mkdirSync(path.join(paths.labs, m.folder), { recursive: true });
@@ -244,7 +244,7 @@ async function withController(fn) {
   c.session = /** @type {any} */ ({ snapshot: () => ({ state: 'disconnected', login: null, expiresAt: null }) });
   c.lesson = /** @type {any} */ ({ show() {}, visible: false });
   c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
-  c.fileTree = /** @type {any} */ ({ setRoot() {} });
+  c.fileTree = /** @type {any} */ ({ show() {} });
   c.saveWork = async () => true;
   c.closeFileTabs = async () => true;
   const posted = [];

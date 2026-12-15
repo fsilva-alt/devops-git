@@ -226,7 +226,7 @@ test('o controller mostra o bash de cada módulo que abre: o do anterior continu
     workspace: { getConfiguration: () => ({ get: () => undefined }) },
     commands: { executeCommand: async () => undefined },
   };
-  const [{ Controller }] = requireWithStubs({ vscode, './settings': { applySettings: async () => {} } }, ['../src/controller'], ['../src/layout']);
+  const [{ Controller }] = requireWithStubs({ vscode, './settings': { applySettings: async () => {} } }, ['../src/controller'], ['../src/labs', '../src/layout']);
   try {
     for (const folder of ['03-lab', '06-lab', '08-lab']) {
       fs.mkdirSync(path.join(paths.labs, folder), { recursive: true });
@@ -238,7 +238,7 @@ test('o controller mostra o bash de cada módulo que abre: o do anterior continu
     c.moduleCards = { refresh() {} };
     c.lesson = /** @type {any} */ ({ show() {}, visible: false });
     c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {} });
-    c.fileTree = /** @type {any} */ ({ setRoot() {} });
+    c.fileTree = /** @type {any} */ ({ show() {} });
     c.closeFileTabs = async () => true;
 
     await c.requestModule('03', { mode: 'exercise' });

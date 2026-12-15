@@ -1,13 +1,13 @@
 'use strict';
+// Recomeçar asks first (what happens after the student confirms is labs.test.js), and Apagar dados
+// e reiniciar.
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const os = require('os');
 const { requireWithStubs } = require('./stubs');
-const { ModuleTerminals } = require('../src/moduleTerminals');
-const { fakeTerminals } = require('./fakeTerminals');
 
-test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aula aberta', async () => {
+test('Recomeçar pergunta antes de mexer na pasta e avisa quando 06 e 07 recomeçam juntos; recusar não muda nada, e sem pasta do desafio ele não é oferecido', async () => {
   const { Progress } = require('../src/progress');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-lab-'));
   const course = { modules: [
@@ -17,91 +17,34 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
   const runs = [];
-  let choice, detail;
+  const asked = [];
   const vscode = { window: {
-    showWarningMessage: async (_, opts) => { detail = opts.detail; return choice; },
-    showInformationMessage: () => {},
+    showWarningMessage: async (title, opts) => { asked.push([title, opts.detail]); return undefined; }, // Esc
   } };
   const [{ Controller }] = requireWithStubs({
     vscode,
     './shell': { runScript: async (_, script, args) => { runs.push([script, ...args]); return { code: 0 }; } },
-  }, ['../src/controller']);
+  }, ['../src/controller'], ['../src/labs']);
   try {
     const c = new Controller({ paths, course, progress, log() {} });
-    c.moduleCards = { refresh() {} };
     c.activeId = '03';
-    c.closeFileTabs = async () => true;
-    c.terminals = new ModuleTerminals(paths.labs, fakeTerminals().io, { settleMs: 0 });
     for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2 });
     fs.mkdirSync(path.join(paths.labs, '06-lab'), { recursive: true });
     fs.writeFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'receitas');
-    await c.reset('07');
-    assert.match(detail, /06 e 07/);
-    assert.deepStrictEqual(runs, []);
-    assert.strictEqual(progress.get('07').exerciseStatus, 'completed');
-    choice = 'Recomeçar';
-    await c.reset('07');
-    assert.deepStrictEqual(runs, [['reset.sh', '06']]);
-    const [backup] = fs.readdirSync(paths.backups);
-    assert.strictEqual(fs.readFileSync(path.join(paths.backups, backup, 'notas.md'), 'utf8'), 'receitas');
-    for (const id of ['06', '07']) assert.strictEqual(progress.get(id).exerciseStatus, 'not-started');
-    // Without a pasta do desafio there is nothing to recreate: Recomeçar is not offered there and does nothing.
-    detail = null;
-    for (const id of ['00', 'intro']) await c.reset(id);
-    assert.strictEqual(detail, null, 'sem pedir confirmação');
-    assert.deepStrictEqual([progress.get('00').exerciseStatus, progress.get('00').currentSlide], ['completed', 2]);
-    assert.strictEqual(progress.get('intro').currentSlide, 2);
-    assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
-    assert.strictEqual(c.activeId, '03');
-  } finally {
-    progress.save();
-    fs.rmSync(home, { recursive: true });
-  }
-});
-
-test('recomeçar encerra o terminal daquela pasta antes de recriá-la, também quando o módulo está escondido', async () => {
-  const { Progress } = require('../src/progress');
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-term-'));
-  const course = { modules: ['03', '06', '07', '08'].map((n) => ({
-    id: n, exercise: n, folder: n === '07' ? '06-lab' : `${n}-lab`,
-  })) };
-  const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
-  const lab = (folder) => path.join(paths.labs, folder);
-  const progress = new Progress(path.join(home, 'state.json'), 'test');
-  /** reset.sh and what happened to the bashes (fakeTerminals.js), in order */
-  const events = [];
-  const vscode = { window: {
-    showWarningMessage: async () => 'Recomeçar',
-    showInformationMessage: () => {},
-    showErrorMessage: () => {},
-  } };
-  const [{ Controller }] = requireWithStubs({
-    vscode,
-    './shell': { runScript: async (_, script, args) => { events.push([script, ...args]); return { code: 0 }; } },
-  }, ['../src/controller']);
-  try {
-    const c = new Controller({ paths, course, progress, log() {} });
-    c.moduleCards = { refresh() {} };
-    c.graph = { setDir() {} };
-    c.fileTree = { setRoot() {} };
-    c.closeFileTabs = async () => true;
-    c.terminals = new ModuleTerminals(paths.labs, fakeTerminals({ log: events }).io, { settleMs: 0 });
-    for (const n of ['03', '06']) fs.mkdirSync(lab(`${n}-lab`), { recursive: true });
-    c.terminals.show(c.module('06')); // 06's bash stays open, hidden behind 03's
-    c.terminals.show(c.module('03'));
-    c.activeId = '03';
-    progress.update('03', { mode: 'lesson' });
-    events.length = 0;
 
     await c.reset('07');
-    assert.deepStrictEqual(events, [['close', lab('06-lab')], ['exited', lab('06-lab')], ['reset.sh', '06']]);
-
-    events.length = 0;
     await c.reset('03');
-    assert.deepStrictEqual(events, [
-      ['close', lab('03-lab')], ['exited', lab('03-lab')], ['reset.sh', '03'],
-      ['create', lab('03-lab')], ['show', lab('03-lab')],
-    ]);
+    // Without a pasta do desafio there is nothing to recreate: Recomeçar is not offered there and does nothing.
+    for (const id of ['00', 'intro']) await c.reset(id);
+
+    assert.deepStrictEqual(asked.map(([title]) => title), ['Recomeçar o desafio 07?', 'Recomeçar o desafio 03?']);
+    assert.match(asked[0][1], /Os desafios 06 e 07 usam a mesma pasta\. Os dois recomeçam\./);
+    assert.doesNotMatch(asked[1][1], /usam a mesma pasta/);
+    assert.deepStrictEqual(runs, []);
+    assert.strictEqual(fs.readFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'utf8'), 'receitas');
+    assert.ok(!fs.existsSync(paths.backups));
+    for (const { id } of course.modules) assert.deepStrictEqual([progress.get(id).exerciseStatus, progress.get(id).currentSlide], ['completed', 2], id);
+    assert.strictEqual(c.activeId, '03');
   } finally {
     progress.save();
     fs.rmSync(home, { recursive: true });
@@ -126,7 +69,7 @@ test('a restauração exige confirmação e o editor não apaga os arquivos enqu
       c.turn.close(); // the window closes
     } },
   };
-  const [{ Controller }] = requireWithStubs({ vscode }, ['../src/controller']);
+  const [{ Controller }] = requireWithStubs({ vscode }, ['../src/controller'], ['../src/labs']);
   const session = { cancel() {}, async disconnect() { actions.push('disconnect'); } };
   const c = new Controller({ paths: { home, version: '1.1.0' }, session });
   c.resetRequest = path.join(home, '.reset-test');
