@@ -85,13 +85,6 @@ test('desconectar apaga o token e os metadados', async () => {
   s.dispose();
 });
 
-test('sem provedor de login, o GitHub aparece como não configurado', async () => {
-  const s = new GitHubSession({ secrets: memorySecrets(), authDir: os.tmpdir(), clientId: '', scope: '', sessionHours: 24 });
-  assert.strictEqual(s.state, 'unconfigured');
-  const c = await s.credential();
-  assert.ok('reason' in c && /configurado/.test(c.reason));
-});
-
 test('o login do navegador volta com o perfil e atende ao Git e ao gh sem senha', async () => {
   const { browserLogin } = require('../src/auth/browser');
   const { resolvePaths } = require('../src/paths');

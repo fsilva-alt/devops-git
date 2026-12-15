@@ -35,7 +35,7 @@ class Controller {
     this.log = deps.log;
     /** @type {string|null} */
     this.activeId = null;
-    /** @type {null|'check'|'reset'|'colleague'|'prepare'|'github'|'factoryReset'} */
+    /** @type {null|'check'|'reset'|'colleague'|'prepare'|'factoryReset'} */
     this.busy = null;
     const request = process.env.GITCOURSE_RESET_REQUEST || '';
     this.resetRequest = /^\.reset-[a-f0-9]{32}$/.test(request) ? path.join(this.paths.home, request) : null;
@@ -160,7 +160,8 @@ class Controller {
     const p = this.progress.get(mod.id);
     this.activeId = mod.id;
     this.progress.active = mod.id;
-    const patch = { lastOpenedAt: new Date().toISOString() };
+    /** @type {Partial<import('./progress').ModuleProgress>} */
+    const patch = {};
     if (opts.slide !== undefined) patch.currentSlide = opts.slide;
     if (opts.mode) patch.mode = opts.mode;
     if (!mod.exercise) patch.mode = 'lesson';
@@ -190,9 +191,7 @@ class Controller {
         ? 'A configuração vale para todo o curso. Você vai preenchê-la pelo terminal.'
         : 'Os arquivos aparecem aqui quando você abrir o primeiro repositório.';
     } else if (!dir || !fs.existsSync(dir)) {
-      this.fileView.message = mod.generated
-        ? 'Preparando o laboratório…'
-        : 'A pasta ainda não existe: ela será criada pelo git clone do desafio.';
+      this.fileView.message = 'Preparando o laboratório…';
     } else {
       this.fileView.message = undefined;
     }
@@ -200,7 +199,7 @@ class Controller {
 
   /** Generates the module's lab with setup.sh if it does not exist yet. */
   async prepareLab(mod) {
-    if (!mod.folder || !mod.generated) return true;
+    if (!mod.folder) return true;
     const dir = this.labPath(mod);
     const empty = !dir || !fs.existsSync(dir) || fs.readdirSync(dir).length === 0;
     if (!empty) return true;
@@ -332,9 +331,7 @@ class Controller {
   async newFile() {
     const mod = this.activeModule;
     if (!mod || !this.labExists(mod)) {
-      vscode.window.showInformationMessage(mod && mod.folder && !mod.generated
-        ? 'A pasta deste desafio ainda não existe: ela é criada pelo git clone do enunciado.'
-        : 'Este módulo não tem pasta de laboratório. Escolha um desafio para criar arquivos.');
+      vscode.window.showInformationMessage('Este módulo não tem pasta de laboratório. Escolha um desafio para criar arquivos.');
       return;
     }
     if (this.mode !== 'exercise') await this.applyMode('exercise');
@@ -542,7 +539,6 @@ class Controller {
     if (!mod || !mod.answer) return;
     this.messages.delete(mod.id);
     this.answers.set(mod.id, markdown.render(mod.answer, { ids: new Set() }));
-    this.progress.update(mod.id, { answerViewed: true });
     this.pushLesson();
   }
 
@@ -609,19 +605,11 @@ class Controller {
     }
   }
 
+  /** Recomeçar recreates the pasta do desafio, so it is offered only where there is one. */
   async reset(id = this.activeId) {
     const mod = this.module(id);
-    if (!mod || this.busy || this.applyingLayout) return;
+    if (!mod || !mod.folder || this.busy || this.applyingLayout) return;
     const previousId = this.activeId;
-    if (!mod.folder || !mod.generated) {
-      const choice = await vscode.window.showWarningMessage(
-        mod.exercise ? `Recomeçar o desafio ${mod.exercise}?` : `Recomeçar “${mod.title}”?`,
-        { modal: true, detail: mod.exercise ? 'O desafio volta ao início. Seu nome, e-mail e login no GitHub continuam salvos.' : 'A aula volta ao primeiro slide. Os desafios continuam como estão.' }, 'Recomeçar');
-      if (choice !== 'Recomeçar' || this.busy || previousId !== this.activeId) return;
-      this.clearLabProgress(mod);
-      if (id === this.activeId) this.pushLesson();
-      return;
-    }
     const nn = mod.folder.slice(0, 2);
     const dir = this.labPath(mod);
     const extra = mod.github ? '\n\nOs repositórios e pull requests no GitHub continuam como estão.' : '';
@@ -713,10 +701,6 @@ class Controller {
   async connectGitHub() {
     const s = this.session;
     if (s.snapshot().state === 'authorizing') return;
-    if (s.snapshot().state === 'unconfigured') {
-      vscode.window.showInformationMessage('A conexão com o GitHub está indisponível. Os desafios 06, 07 e 16 precisam dessa conexão.');
-      return;
-    }
     const hours = this.course.github.sessionHours;
     try {
       await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Conectando ao GitHub', cancellable: true }, async (progress, token) => {
@@ -776,7 +760,7 @@ class Controller {
         module: {
           id: mod.id, title: mod.title, part: mod.part, exercise: mod.exercise, lead: mod.lead, duration: mod.duration,
           requiresInternet: mod.requiresInternet, github: mod.github, colleague: mod.colleague, check: mod.check,
-          folder: mod.folder, generated: mod.generated, exerciseSlide: mod.exerciseSlide, hasAnswer: !!mod.answer,
+          folder: mod.folder, exerciseSlide: mod.exerciseSlide, hasAnswer: !!mod.answer,
           optional: mod.optional, question: mod.question,
           version: this.paths.version, canFactoryReset: !!this.resetRequest,
         },

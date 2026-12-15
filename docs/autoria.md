@@ -30,7 +30,6 @@ optional: false                     # mostra o selo opcional no cartão e na aul
 question: "O que mudou no grafo?"   # pergunta para discussão após Verificar
 github: false                       # personaliza comandos de demonstração externa
 colleague: false                    # mostra o botão Simular o colega (colega.sh)
-generated: true                     # o 16 prepara a pasta vazia e o projeto da turma
 openGitConfig: false                # abre o gitconfig do curso (desafio 0)
 check: auto                         # none para desafios sem verificação
 ---

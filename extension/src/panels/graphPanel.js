@@ -87,7 +87,7 @@ class GraphPanel {
     if (this.watcher) this.watcher.close();
     this.watcher = null;
     if (dir) {
-      // Watch the lab (files and .git); if it does not exist yet (clone), watch the labs folder.
+      // Watch the lab (files and .git); if it does not exist, watch the labs folder.
       const target = fs.existsSync(dir) ? dir : path.dirname(dir);
       try {
         this.watcher = fs.watch(target, { recursive: true }, (_event, file) => {
