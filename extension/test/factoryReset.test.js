@@ -10,7 +10,7 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-lab-'));
   const course = { modules: [
     { id: 'intro' }, { id: '00', exercise: '00' },
-    ...['03', '06', '07'].map((n) => ({ id: n, exercise: n, generated: true, folder: n === '03' ? '03-lab' : '06-lab' })),
+    ...['03', '06', '07'].map((n) => ({ id: n, exercise: n, folder: n === '03' ? '03-lab' : '06-lab' })),
   ] };
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
@@ -38,7 +38,7 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     c.activeId = '03';
     c.closeFileTabs = async () => true;
     c.terminal = /** @type {any} */ ({ closeAndWait: async () => {} });
-    for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2, lastOpenedAt: 'aberto' });
+    for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2 });
     fs.mkdirSync(path.join(paths.labs, '06-lab'), { recursive: true });
     fs.writeFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'receitas');
     await c.reset('07');
@@ -51,8 +51,11 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     const [backup] = fs.readdirSync(paths.backups);
     assert.strictEqual(fs.readFileSync(path.join(paths.backups, backup, 'notas.md'), 'utf8'), 'receitas');
     for (const id of ['06', '07']) assert.strictEqual(progress.get(id).exerciseStatus, 'not-started');
-    await c.reset('00');
-    assert.strictEqual(progress.get('00').currentSlide, 0);
+    // Without a pasta do desafio there is nothing to recreate: Recomeçar is not offered there and does nothing.
+    detail = null;
+    for (const id of ['00', 'intro']) await c.reset(id);
+    assert.strictEqual(detail, null, 'sem pedir confirmação');
+    assert.deepStrictEqual([progress.get('00').exerciseStatus, progress.get('00').currentSlide], ['completed', 2]);
     assert.strictEqual(progress.get('intro').currentSlide, 2);
     assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
     assert.strictEqual(c.activeId, '03');
@@ -66,7 +69,7 @@ test('recomeçar encerra o terminal daquela pasta antes de recriá-la, também q
   const { Progress } = require('../src/progress');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-term-'));
   const course = { modules: ['03', '06', '07', '08'].map((n) => ({
-    id: n, exercise: n, generated: true, folder: n === '07' ? '06-lab' : `${n}-lab`,
+    id: n, exercise: n, folder: n === '07' ? '06-lab' : `${n}-lab`,
   })) };
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');

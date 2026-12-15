@@ -16,8 +16,19 @@ test('menu do botão direito: Recomeçar segue o cartão (só com pasta do desaf
   assert.strictEqual(items[0].when, 'gitcourseCanRestart');
 });
 
+test('menu do botão direito: Abrir a pasta nos cartões com pasta do desafio', () => {
+  // gitcourseCard is the card's section (media/modules.js): "module.lab" when it has a pasta do desafio.
+  assert.deepStrictEqual(menu('webview/context', 'gitcourse.openLabFolder').map((x) => x.when), ['gitcourseCard == module.lab']);
+});
+
 test('paleta: Recomeçar só quando o módulo aberto tem pasta do desafio', () => {
   assert.deepStrictEqual(menu('commandPalette', 'gitcourse.resetExercise').map((x) => x.when), ['gitcourse.hasLab']);
+});
+
+test('Conectar GitHub fica na lista de módulos e na paleta sempre que o GitHub não está conectado', () => {
+  assert.deepStrictEqual(menu('view/title', 'gitcourse.connectGitHub').map((x) => x.when),
+    ['view == gitcourse.modules && gitcourse.github != connected']);
+  assert.deepStrictEqual(menu('commandPalette', 'gitcourse.connectGitHub').map((x) => x.when), ['gitcourse.github != connected']);
 });
 
 test('menu ⋯ da lista de módulos: sem Apagar dados e reiniciar; a paleta continua com ele', () => {

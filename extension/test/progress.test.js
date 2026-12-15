@@ -28,6 +28,51 @@ test('reabre no mesmo slide, arquivo e módulo sem misturar versões', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('o progresso não guarda se a solução foi vista nem quando o módulo foi aberto', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-state-'));
+  const file = path.join(dir, 'progress.json');
+  try {
+    const p = new Progress(file, '1.1.0');
+    p.get('antes-de-comecar');
+    p.recordCheck('03-branch-de-funcionalidade', { ok: true, at: '2026-12-15T10:00:00Z' });
+    p.restart('03-branch-de-funcionalidade', { open: true });
+    p.save();
+    const saved = fs.readFileSync(file, 'utf8');
+    assert.doesNotMatch(saved, /answerViewed|lastOpenedAt/);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+test('um progresso de uma versão anterior, que guardava a solução vista e a última abertura, continua abrindo', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-state-'));
+  const file = path.join(dir, 'progress.json');
+  fs.writeFileSync(file, JSON.stringify({
+    schemaVersion: 1, courseVersion: '1.1.0', activeModule: '05-resolva-o-conflito',
+    modules: {
+      '05-resolva-o-conflito': {
+        currentSlide: 3, mode: 'exercise', exerciseStatus: 'completed', completedAt: '2026-12-14T15:00:00Z',
+        lastOpenedAt: '2026-12-14T14:50:00Z', checks: 2, answerViewed: true, graph: true, lastFile: 'receita.md',
+      },
+    },
+  }));
+  try {
+    const p = new Progress(file, '1.1.0');
+    assert.strictEqual(p.active, '05-resolva-o-conflito');
+    const saved = p.get('05-resolva-o-conflito');
+    assert.deepStrictEqual(
+      [saved.mode, saved.currentSlide, saved.exerciseStatus, saved.completedAt, saved.checks, saved.graph, saved.lastFile],
+      ['exercise', 3, 'completed', '2026-12-14T15:00:00Z', 2, true, 'receita.md'],
+    );
+    p.restart('05-resolva-o-conflito');
+    assert.deepStrictEqual([saved.exerciseStatus, saved.currentSlide, saved.checks], ['not-started', 0, 0]);
+    p.save();
+    assert.strictEqual(new Progress(file, '1.1.0').get('05-resolva-o-conflito').exerciseStatus, 'not-started');
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
 /** A Progress saved to a temporary folder; `reopen()` reads it back as the next start of the course does. */
 function withSavedProgress(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-state-'));

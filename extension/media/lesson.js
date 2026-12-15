@@ -184,7 +184,6 @@
 
   function githubCard() {
     const s = state.github;
-    if (s.state === 'unconfigured') return '<p>A conexão com o GitHub está indisponível.</p>';
     if (s.state === 'authorizing') return '<span>Autorize o acesso no navegador e volte ao curso.</span><button class="icon-btn" data-act="cancelGitHub">Cancelar</button>';
     if (s.state === 'connected' && !s.needsReconnect) {
       const until = new Date(s.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -310,8 +309,6 @@
       if (b.classList.contains('is-copied')) continue;
       const cmd = b.getAttribute('data-copy') || '';
       const kind = commandButton(cmd, mod, state.github);
-      b.hidden = !kind;
-      if (!kind) continue;
       b.textContent = kind.label;
       b.title = kind.title || '';
       b.setAttribute('aria-label', kind.title ? `${kind.label}. ${kind.title}` : `${kind.label} ${cmd}`);

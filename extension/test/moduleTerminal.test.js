@@ -63,7 +63,7 @@ test('trocar de módulo mantém o terminal do anterior rodando e voltar mostra o
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-switch-'));
   const course = { modules: [
     { id: 'intro', folder: null },
-    ...['03', '06', '07', '08'].map((n) => ({ id: n, exercise: n, generated: true, folder: n === '07' ? '06-lab' : `${n}-lab` })),
+    ...['03', '06', '07', '08'].map((n) => ({ id: n, exercise: n, folder: n === '07' ? '06-lab' : `${n}-lab` })),
   ].map((m) => ({ ...m, slides: [{}], open: [] })) };
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');

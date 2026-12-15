@@ -32,7 +32,7 @@ function approvalOf(result) {
  * @typedef {'not-started'|'in-progress'|'completed'} Status
  * @typedef {{ extra: boolean, messages: string[] }} Approval the last passing check, as the approval panel shows it
  * @typedef {{ lastFile?: string|null, repoName?: string|null, currentSlide: number, mode: 'lesson'|'exercise', exerciseStatus: Status, completedAt: string|null,
- *             lastOpenedAt: string|null, checks: number, answerViewed: boolean, graph: boolean|null, approval?: Approval|null }} ModuleProgress
+ *             checks: number, graph: boolean|null, approval?: Approval|null }} ModuleProgress
  */
 
 class Progress {
@@ -57,8 +57,7 @@ class Progress {
   get(id) {
     if (!this.data.modules[id]) {
       this.data.modules[id] = {
-        currentSlide: 0, mode: 'lesson', exerciseStatus: 'not-started', completedAt: null,
-        lastOpenedAt: null, checks: 0, answerViewed: false, graph: null,
+        currentSlide: 0, mode: 'lesson', exerciseStatus: 'not-started', completedAt: null, checks: 0, graph: null,
       };
     }
     return this.data.modules[id];
@@ -90,7 +89,7 @@ class Progress {
   restart(id, { open = false } = {}) {
     this.update(id, {
       exerciseStatus: open ? 'in-progress' : 'not-started',
-      currentSlide: 0, lastFile: null, completedAt: null, checks: 0, answerViewed: false, approval: null,
+      currentSlide: 0, lastFile: null, completedAt: null, checks: 0, approval: null,
     });
   }
 
