@@ -44,6 +44,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
 | `src/views/fileTree.js` | "Arquivos": só a pasta do laboratório ativo, com ícones e decorações do Git |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
+| `media/commandButton.js` | botão ao lado de cada comando: Copiar, ou Conectar GitHub nos comandos de rede dos desafios 06, 07 e 16 sem conexão; função pura, carregada pelo painel e testada no Node |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
 | `src/terminal.js` | Git Bash (login shell) na pasta do laboratório |
 | `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |

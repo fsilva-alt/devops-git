@@ -46,7 +46,7 @@ class LessonPanel {
       title: 'Aula',
       styles: ['theme.css', 'prose.css', 'lesson.css'],
       courseStyles: c.course.styles.map((s) => vscode.Uri.file(s)),
-      script: 'lesson.js',
+      script: ['commandButton.js', 'lesson.js'],
       accent: c.course.accent,
       accentDark: c.course.accentDark,
     });
