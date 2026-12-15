@@ -61,14 +61,14 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 /**
  * The controller and the real "Módulos" list (moduleCards + moduleModel) with VS Code stubbed:
- * modules 03, 06 and 08 with a pasta do desafio, their chapters in one folder. Every script
- * (check.sh, reset.sh, colega.sh) runs until the test ends it.
+ * modules 03, 06 and 08 with a pasta do desafio; the chapters in one folder, except 08's (another
+ * part). Every script (check.sh, reset.sh, colega.sh) runs until the test ends it.
  */
 async function withController(fn) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-pending-'));
-  const chapters = path.join(home, 'chapters');
+  const chapter = (id) => path.join(home, 'chapters', id === '08' ? 'outra-parte' : 'parte');
   const modules = [{ id: 'intro' }, ...['03', '06', '08'].map((n) => ({ id: n, exercise: n, generated: true, folder: `${n}-lab`, colleague: n === '06' }))]
-    .map((m) => ({ part: 'Parte', title: `Módulo ${m.id}`, slides: [{}], open: [], dir: chapters, file: path.join(chapters, `${m.id}.md`), ...m }));
+    .map((m) => ({ part: 'Parte', title: `Módulo ${m.id}`, slides: [{}], open: [], dir: chapter(m.id), file: path.join(chapter(m.id), `${m.id}.md`), ...m }));
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
   const scripts = [];
@@ -218,6 +218,26 @@ test('um link para outro capítulo, clicado enquanto um módulo abre ou durante 
   scripts[0].open(passed);
   await checking;
   assert.deepStrictEqual([scripts[0].args, c.activeId], [['--json', '06'], '03']);
+}));
+
+test('um clique nos slides anteriores, depois que o próximo módulo já é o ativo mas ainda abre, fica a seguir', () => withController(async ({ c, list, opened }) => {
+  await c.requestModule('03', { mode: 'lesson' });
+  const files = gate();
+  c.openExerciseFiles = () => files.promise; // 08 is already the active module; its columns are still being set up
+  const opening = c.requestModule('08', { mode: 'exercise' });
+  await tick();
+  assert.strictEqual(c.activeId, '08');
+  // The panel still shows the 03 slides: "Próximo: 06 →", a link to another chapter, "Abrir 06".
+  await c.onLessonMessage({ type: 'openModule', id: '06', moduleId: '03' });
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['06'] });
+  await c.onLessonMessage({ type: 'openLink', href: 'intro.md', moduleId: '03' }); // relative to the 03 chapter, not 08's
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['intro'] });
+  await c.onLessonMessage({ type: 'join', id: '06', moduleId: '03' });
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['06'] });
+  files.open(0);
+  await opening;
+  assert.deepStrictEqual(opened, ['03-lab', '08-lab', '06-lab']);
+  assert.deepStrictEqual([c.activeId, c.mode], ['06', 'exercise']);
 }));
 
 test('"Escolher módulo…" durante a verificação deixa o módulo escolhido a seguir', () => withController(async ({ c, list, scripts, opened, passed, pick }) => {

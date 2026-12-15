@@ -24,6 +24,9 @@ const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
 const { checkFeedback } = require('./panels/checkFeedback');
 
+/** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
+const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
+
 class Controller {
   /**
    * @param {{ context: import('vscode').ExtensionContext, paths: any, course: any, progress: import('./progress').Progress,
@@ -831,11 +834,12 @@ class Controller {
   }
 
   async onLessonMessage(msg) {
-    if (!msg || typeof msg.type !== 'string') return;
+    if (!msg || typeof msg.type !== 'string' || this.busy === 'factoryReset') return;
     const mod = this.activeModule;
-    if (this.busy === 'factoryReset' || (msg.moduleId && msg.moduleId !== this.activeId)) return;
-    // While a module opens, only the ways to another module count: they wait for it ("a seguir").
-    if (this.busy === 'prepare' && !['first', 'openLink', 'openModule', 'join'].includes(msg.type)) return;
+    // The ways to another module count from any panel, even one still showing the previous module
+    // while the next one opens: they wait for it ("a seguir"). Everything else acts on the active
+    // module, so it counts only from that module's panel, and not while a module opens.
+    if (!NAVIGATION.includes(msg.type) && ((msg.moduleId && msg.moduleId !== this.activeId) || this.busy === 'prepare')) return;
     switch (msg.type) {
       case 'first': {
         const first = this.course.modules.find((m) => m.exercise);
@@ -869,7 +873,7 @@ class Controller {
         if (/^https?:\/\//i.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));
         return undefined;
       }
-      case 'openLink': return this.openChapterLink(String(msg.href || ''));
+      case 'openLink': return this.openChapterLink(String(msg.href || ''), (msg.moduleId && this.module(msg.moduleId)) || mod);
       case 'openModule': return this.requestModule(String(msg.id || ''));
       case 'join': return this.requestModule(String(msg.id || ''), { mode: 'exercise' });
       case 'openFolder': {
@@ -881,9 +885,11 @@ class Controller {
     }
   }
 
-  /** Links between chapters ("../06-…/README.md#x" or "02-caminhos.md") open the right module. */
-  openChapterLink(href) {
-    const mod = this.activeModule;
+  /**
+   * Links between chapters ("../06-…/README.md#x" or "02-caminhos.md") open the right module.
+   * @param {string} href @param {any} [mod] the module whose slides hold the link
+   */
+  openChapterLink(href, mod = this.activeModule) {
     const m = /(?:^|\/)(\d\d)-[\w-]+(?:\/README)?\.md/.exec(href);
     let target = null;
     if (mod) {
