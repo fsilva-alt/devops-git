@@ -99,7 +99,7 @@
 
   function updateHeader() {
     const done = $('#done-chip');
-    if (done) done.hidden = state.status !== 'completed';
+    if (done) done.hidden = !state.verified;
     const g = $('#graph-btn');
     if (g) {
       g.textContent = state.graphVisible ? 'Recolher grafo' : 'Mostrar grafo';
@@ -278,7 +278,7 @@
       }
       if (parts.length && busy !== 'check' && f?.kind !== 'problems') parts.push('<button class="icon-btn" data-act="steps">Voltar aos passos</button>');
     }
-    $('#guide').innerHTML = state.status === 'completed' && (!mod.github || login()) ? '' : guidance();
+    $('#guide').innerHTML = state.verified && (!mod.github || login()) ? '' : guidance();
     const fb = $('#feedback');
     const html = parts.join('');
     if (fb.dataset.html !== html) {

@@ -16,21 +16,10 @@ function isVerified(p) {
 }
 
 /**
- * What the approval panel shows of a passing check, and nothing else: the panel can be shown
- * again after the course restarts, without keeping the check's raw output.
- * @param {{ extra?: string, mensagens?: unknown[] }} result
- * @returns {Approval}
- */
-function approvalOf(result) {
-  return {
-    extra: result.extra === 'ok',
-    messages: (result.mensagens || []).filter((m) => typeof m === 'string'),
-  };
-}
-
-/**
  * @typedef {'not-started'|'in-progress'|'completed'} Status
  * @typedef {{ extra: boolean, messages: string[] }} Approval the last passing check, as the approval panel shows it
+ * @typedef {{ ok: boolean, error?: string, at: string, approval?: Approval|null }} CheckRecord what is kept of a
+ *   Verificar: it passed, failed or could not run (error), when, and for a passing one the approval panel
  * @typedef {{ lastFile?: string|null, repoName?: string|null, currentSlide: number, mode: 'lesson'|'exercise', exerciseStatus: Status, completedAt: string|null,
  *             checks: number, graph: boolean|null, approval?: Approval|null }} ModuleProgress
  */
@@ -72,13 +61,13 @@ class Progress {
   /**
    * Passing verifies the exercise. A later failure (the student kept experimenting in the same
    * folder) does not undo that: only Recomeçar does.
-   * @param {string} id @param {{ ok: boolean, error?: string, at: string }} result what Verificar answered
+   * @param {string} id @param {CheckRecord} check
    */
-  recordCheck(id, result) {
+  recordCheck(id, check) {
     const p = this.get(id);
     const patch = { checks: (p.checks || 0) + 1 };
-    if (result.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || result.at, approval: approvalOf(result) });
-    else if (!result.error && !isVerified(p)) patch.exerciseStatus = 'in-progress';
+    if (check.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || check.at, approval: check.approval || null });
+    else if (!check.error && !isVerified(p)) patch.exerciseStatus = 'in-progress';
     this.update(id, patch);
   }
 
@@ -119,4 +108,4 @@ class Progress {
   }
 }
 
-module.exports = { Progress, isVerified, approvalOf };
+module.exports = { Progress, isVerified };

@@ -59,7 +59,7 @@ test('o README, a ementa, o guia do professor e os slides citam os desafios pelo
     const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
     assert.doesNotMatch(text, /\bm[óo]dulo\s+(\d|N\b)/i, `${doc}: parte com número`);
     assert.doesNotMatch(text, /número do módulo/i, doc);
-    // "desafio 5", "desafios 6 e 7": todo número da lista tem dois dígitos.
+    // "desafio 5", "desafios 6 e 7": every number in the list has two digits.
     for (const [lista] of text.matchAll(/\bdesafios?[^\S\n]+\**\(?\d+(?:(?:,[^\S\n]*|[^\S\n]+e[^\S\n]+)\d+)*/gi)) {
       for (const n of lista.match(/\d+/g)) assert.strictEqual(n.length, 2, `${doc}: "${lista}" (use 00 a 16)`);
     }

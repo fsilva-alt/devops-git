@@ -22,7 +22,12 @@ const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
-const { checkFeedback } = require('./panels/checkFeedback');
+const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
+const { panelTitle } = require('./panels/panelTitle');
+const { isVerified } = require('./progress');
+
+/** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
+const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
 
 class Controller {
   /**
@@ -72,6 +77,8 @@ class Controller {
     const m = this.activeModule;
     return m ? this.progress.get(m.id).mode : 'lesson';
   }
+  /** Nothing runs: no operation (`busy`) and no layout being applied. */
+  get idle() { return !this.busy && !this.applyingLayout; }
 
   /** Absolute path of the module's lab folder, or null. */
   labPath(mod) { return mod && mod.folder ? path.join(this.paths.labs, mod.folder) : null; }
@@ -85,6 +92,19 @@ class Controller {
   cwdFor(mod) {
     const dir = this.labPath(mod);
     return dir && fs.existsSync(dir) ? dir : this.paths.labs;
+  }
+
+  /** Shows the module's terminal (its folder's, started in cwdFor), opening one if it has none. */
+  revealTerminal(mod, preserveFocus = true) {
+    return this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), preserveFocus);
+  }
+
+  /**
+   * A fresh terminal for the module, in cwdFor; only that folder's previous one closes.
+   * @param {{ preserveFocus?: boolean }} [opts]
+   */
+  openTerminal(mod, opts) {
+    return this.terminal.open(terminalFolder(mod), this.cwdFor(mod), opts);
   }
 
   graphVisible(mod) {
@@ -135,7 +155,7 @@ class Controller {
    */
   async requestModule(id, opts = {}) {
     if (!this.module(id) || this.busy === 'factoryReset' || this.disposing) return;
-    if (!this.requests.ask(id, opts, { busy: !!this.busy || this.applyingLayout, activeId: this.activeId })) {
+    if (!this.requests.ask(id, opts, { busy: !this.idle, activeId: this.activeId })) {
       this.moduleCards.refresh();
       return;
     }
@@ -147,9 +167,7 @@ class Controller {
     } finally {
       this.requests.opened();
       this.busy = null;
-      this.pushLesson();
-      this.moduleCards.refresh();
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -161,9 +179,15 @@ class Controller {
     if (pick) await this.requestModule(pick.id);
   }
 
-  /** An operation ended: the module asked for meanwhile opens now. */
-  async openWaiting() {
-    if (this.busy || this.applyingLayout) return;
+  /**
+   * The end of every operation (a module opening, Verificar, Recomeçar, Simular o colega) and of
+   * every layout change, once its flag is cleared: the panels show the new state and, if nothing
+   * else still runs, the module asked for meanwhile ("a seguir") opens.
+   */
+  async endOperation() {
+    this.pushLesson();
+    this.moduleCards.refresh();
+    if (!this.idle) return;
     const next = this.requests.take();
     if (next) await this.requestModule(next.id, next.opts);
   }
@@ -202,7 +226,7 @@ class Controller {
     this.updateFileView(mod);
     this.graph.setDir(this.labPath(mod));
     // Each folder keeps its terminal: the previous module's stays open (hidden), with whatever runs in it.
-    this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod));
+    this.revealTerminal(mod);
     await vscode.commands.executeCommand('setContext', 'gitcourse.hasLab', !!mod.folder);
     await this.applyMode(this.progress.get(mod.id).mode, { initial: opts.initial });
     // The cards scroll the active module into view when it changes.
@@ -391,23 +415,21 @@ class Controller {
         await this.openExerciseFiles(mod, cols.editor);
         const p = this.progress.get(mod.id);
         if (p.exerciseStatus === 'not-started') this.progress.update(mod.id, { exerciseStatus: 'in-progress' });
-        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), false);
+        this.revealTerminal(mod, false);
       } else {
-        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), true);
+        this.revealTerminal(mod, true);
         this.lesson.show(cols.lesson, false);
       }
     } finally {
       this.applyingLayout = false;
     }
-    this.pushLesson();
-    this.moduleCards.refresh();
-    await this.openWaiting();
+    await this.endOperation();
   }
 
   rememberFile(uri) {
     const mod = this.activeModule;
     const dir = this.labPath(mod);
-    if (!dir || this.disposing || this.applyingLayout || this.busy || this.mode !== 'exercise' || uri.scheme !== 'file') return;
+    if (!dir || this.disposing || !this.idle || this.mode !== 'exercise' || uri.scheme !== 'file') return;
     const rel = path.relative(dir, uri.fsPath);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || this.isGitEditor(uri)) return;
     if (this.progress.get(mod.id).lastFile !== rel) this.progress.update(mod.id, { lastFile: rel });
@@ -466,7 +488,7 @@ class Controller {
   }
 
   async resizeGraph() {
-    if (!this.graph.visible || this.busy || this.applyingLayout) return;
+    if (!this.graph.visible || !this.idle) return;
     this.graphExpanded = !this.graphExpanded;
     await applyLayout(this.mode, true, this.graphExpanded);
     this.graph.refreshSoon(10);
@@ -474,7 +496,7 @@ class Controller {
 
   async toggleGraph() {
     const mod = this.activeModule;
-    if (!mod?.folder || this.busy || this.applyingLayout) return;
+    if (!mod?.folder || !this.idle) return;
     this.progress.update(mod.id, { graph: !this.graphVisible(mod) });
     await this.applyMode(this.mode);
   }
@@ -487,7 +509,7 @@ class Controller {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
     if (mod) {
-      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
+      this.openTerminal(mod);
       await this.applyMode(this.mode);
     }
   }
@@ -551,14 +573,12 @@ class Controller {
       result.at = new Date().toISOString();
       result.stderr = stripAnsi(r.stderr || '').trim().slice(0, 4000);
       this.results.set(mod.id, result);
-      this.progress.recordCheck(mod.id, result);
+      this.progress.recordCheck(mod.id, checkRecord(result));
       this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
     } finally {
       this.busy = null;
-      this.pushLesson();
-      this.moduleCards.refresh();
       this.graph.refreshSoon(50);
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -637,7 +657,7 @@ class Controller {
   /** Recomeçar recreates the pasta do desafio, so it is offered only where there is one. */
   async reset(id = this.activeId) {
     const mod = this.module(id);
-    if (!mod || !mod.folder || this.busy || this.applyingLayout) return;
+    if (!mod || !mod.folder || !this.idle) return;
     const previousId = this.activeId;
     const nn = mod.folder.slice(0, 2);
     const dir = this.labPath(mod);
@@ -682,12 +702,11 @@ class Controller {
       this.graph.setDir(dir);
       this.fileTree.setRoot(dir);
       await setTerminalDirectory(this.cwdFor(mod), this.log);
-      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
+      this.openTerminal(mod);
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       this.busy = null;
-      this.pushLesson();
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -722,9 +741,8 @@ class Controller {
       this.log(`colega.sh ${mod.exercise}: exit ${r.code}\n${text}`);
     } finally {
       this.busy = null;
-      this.pushLesson();
       this.graph.refreshSoon(50);
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -812,10 +830,10 @@ class Controller {
     const state = {
       repoName,
       type: 'state',
-      panelTitle: mod.exercise ? (p.mode === 'exercise' ? `Desafio ${mod.exercise}` : `Slides · ${mod.exercise}`) : 'Slides',
+      panelTitle: panelTitle(mod, p.mode),
       index: Math.min(p.currentSlide, mod.slides.length - 1),
       mode: p.mode,
-      status: p.exerciseStatus,
+      verified: isVerified(p),
       feedback: mod.exercise ? checkFeedback({ exercise: mod.exercise, progress: p, result: this.results.get(mod.id) || null }) : null,
       answer: this.answers.get(mod.id) || null,
       message: this.messages.get(mod.id) || null,
@@ -831,11 +849,12 @@ class Controller {
   }
 
   async onLessonMessage(msg) {
-    if (!msg || typeof msg.type !== 'string') return;
+    if (!msg || typeof msg.type !== 'string' || this.busy === 'factoryReset') return;
     const mod = this.activeModule;
-    if (this.busy === 'factoryReset' || (msg.moduleId && msg.moduleId !== this.activeId)) return;
-    // While a module opens, only the ways to another module count: they wait for it ("a seguir").
-    if (this.busy === 'prepare' && !['first', 'openLink', 'openModule', 'join'].includes(msg.type)) return;
+    // The ways to another module count from any panel, even one still showing the previous module
+    // while the next one opens: they wait for it ("a seguir"). Everything else acts on the active
+    // module, so it counts only from that module's panel, and not while a module opens.
+    if (!NAVIGATION.includes(msg.type) && ((msg.moduleId && msg.moduleId !== this.activeId) || this.busy === 'prepare')) return;
     switch (msg.type) {
       case 'first': {
         const first = this.course.modules.find((m) => m.exercise);
@@ -869,7 +888,7 @@ class Controller {
         if (/^https?:\/\//i.test(url)) await vscode.env.openExternal(vscode.Uri.parse(url));
         return undefined;
       }
-      case 'openLink': return this.openChapterLink(String(msg.href || ''));
+      case 'openLink': return this.openChapterLink(String(msg.href || ''), (msg.moduleId && this.module(msg.moduleId)) || mod);
       case 'openModule': return this.requestModule(String(msg.id || ''));
       case 'join': return this.requestModule(String(msg.id || ''), { mode: 'exercise' });
       case 'openFolder': {
@@ -881,9 +900,11 @@ class Controller {
     }
   }
 
-  /** Links between chapters ("../06-…/README.md#x" or "02-caminhos.md") open the right module. */
-  openChapterLink(href) {
-    const mod = this.activeModule;
+  /**
+   * Links between chapters ("../06-…/README.md#x" or "02-caminhos.md") open the right module.
+   * @param {string} href @param {any} [mod] the module whose slides hold the link
+   */
+  openChapterLink(href, mod = this.activeModule) {
     const m = /(?:^|\/)(\d\d)-[\w-]+(?:\/README)?\.md/.exec(href);
     let target = null;
     if (mod) {

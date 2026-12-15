@@ -1,8 +1,9 @@
 'use strict';
-// O aluno encontra uma palavra para cada coisa, a mesma do GLOSSARY.md.
+// One word for each thing, the one GLOSSARY.md uses: in what the student reads and in the developer docs.
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { panelTitle } = require('../src/panels/panelTitle');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -13,7 +14,7 @@ function walk(dir) {
   });
 }
 
-/** Tudo o que o aluno lê: botões, avisos, diálogos, Ajuda, comandos, slides, solução e os documentos que o curso abre. */
+/** Everything the student reads (buttons, notices, dialogs, Ajuda, commands, slides, the solution and the docs the course opens), plus the developer docs. */
 const STUDENT_FILES = [
   ...walk('extension/media').filter((f) => f.endsWith('.js')),
   ...walk('extension/src').filter((f) => f.endsWith('.js')),
@@ -26,9 +27,12 @@ const STUDENT_FILES = [
   'docs/ementa.md',    // Ajuda → Cronograma
   'docs/gabarito.md',  // Ver solução
   'launcher/GitCourse.cs',
+  // Developer docs: the same words for the same things.
+  'docs/arquitetura.md',
+  'docs/autenticacao-github.md',
 ];
 
-/** Palavras que o GLOSSARY.md manda evitar, com o termo certo. */
+/** Words GLOSSARY.md says to avoid, with the right term. */
 const AVOID = [
   { re: /\bpr[áa]ticas?\b/giu, use: 'Desafio' },
   { re: /\bexerc[íi]cios?\b/giu, use: 'Desafio / pasta dos desafios' },
@@ -39,7 +43,7 @@ const AVOID = [
   { re: /\bconclu[íi]d[oa]s?\b/giu, use: 'verificado' },
   { re: /\bconclu\w*\s+(?:primeiro\s+)?os?\s+desafios?\b/giu, use: 'verificar o desafio' },
   { re: /\bm[óo]dulo\s+\d/giu, use: 'a parte pelo tema' },
-  // "Aula" é só a sessão ao vivo: nunca o painel nem o conteúdo dos slides.
+  // "Aula" is only the live session: never the panel nor what the slides show.
   { re: /\baulas\b/giu, use: 'Slides / Módulos (a aula ao vivo é uma só)' },
   { re: /\baula\s*·/giu, use: 'Slides · NN' },
   { re: /à aula\b/giu, use: 'aos slides' },
@@ -48,12 +52,12 @@ const AVOID = [
   { re: /(['"`])Aula\1/gu, use: 'Slides' },
 ];
 
-/** Usos legítimos, explicados. `text` é o trecho da linha que contém a palavra. */
+/** Legitimate uses, explained. `text` is the part of the line that holds the word. */
 const ALLOW = [
-  { file: 'README.md', text: 'aula prática de Git' },  // "prática" adjetivo da aula ao vivo, como no GLOSSARY.md
-  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'manter tarefas separadas' },  // tarefas em geral, não o desafio
-  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'Tarefas, prazos e prioridades' },  // idem
-  { file: 'extension/src/auth/browser.js', text: 'A conexão não foi concluída' },  // a conexão com o GitHub, não o desafio
+  { file: 'README.md', text: 'aula prática de Git' },  // "prática" as an adjective of the live class, as in GLOSSARY.md
+  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'manter tarefas separadas' },  // tasks in general, not a desafio
+  { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'Tarefas, prazos e prioridades' },  // same
+  { file: 'extension/src/auth/browser.js', text: 'A conexão não foi concluída' },  // the GitHub connection, not a desafio
 ];
 
 const isComment = (file, line) => /\.(js|cs)$/.test(file) && /^\s*(\/\/|\/\*|\*)/.test(line);
@@ -82,41 +86,7 @@ test('textos para o aluno usam o vocabulário do GLOSSARY.md', () => {
 });
 
 test('o painel se chama "Slides · NN" nos slides, "Desafio NN" no desafio e "Slides" num módulo sem desafio', () => {
-  const os = require('os');
-  const Module = require('module');
-  const { Progress } = require('../src/progress');
-  const orig = Module._load;
-  const file = require.resolve('../src/controller');
-  delete require.cache[file];
-  let Controller;
-  try {
-    Module._load = function (id, ...args) { return id === 'vscode' ? {} : orig.call(this, id, ...args); };
-    Controller = require(file).Controller;
-  } finally { Module._load = orig; delete require.cache[file]; }
-
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-titulo-'));
-  const progress = new Progress(path.join(home, 'progress.json'), 'teste');
-  try {
-    const slides = [{ title: 'Capa' }, { title: 'O desafio', isExercise: true }];
-    const course = { modules: [
-      { id: 'antes-de-comecar', order: 0, exercise: null, folder: null, slides },
-      { id: '03-branch', order: 1, exercise: '03', folder: null, slides },
-    ] };
-    const c = new Controller({ paths: { labs: home }, course, progress, session: { snapshot: () => ({ state: 'unconfigured' }) }, log() {} });
-    let title;
-    c.lesson = { visible: true, moduleSent: null, update: (_, state) => { title = state.panelTitle; } };
-    const panelTitle = (id, mode) => {
-      c.activeId = id;
-      c.lesson.moduleSent = id;  // os slides já foram enviados: só o estado muda
-      progress.update(id, { mode });
-      c.pushLesson();
-      return title;
-    };
-    assert.strictEqual(panelTitle('03-branch', 'lesson'), 'Slides · 03');
-    assert.strictEqual(panelTitle('03-branch', 'exercise'), 'Desafio 03');
-    assert.strictEqual(panelTitle('antes-de-comecar', 'lesson'), 'Slides');
-  } finally {
-    progress.save();
-    fs.rmSync(home, { recursive: true, force: true });
-  }
+  assert.strictEqual(panelTitle({ exercise: '03' }, 'lesson'), 'Slides · 03');
+  assert.strictEqual(panelTitle({ exercise: '03' }, 'exercise'), 'Desafio 03');
+  assert.strictEqual(panelTitle({ exercise: null }, 'lesson'), 'Slides');
 });

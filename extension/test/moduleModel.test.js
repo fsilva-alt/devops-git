@@ -160,7 +160,7 @@ test('cartões: o módulo pedido durante uma operação fica "a seguir"; o abert
   assert.ok(Object.values(none).every((x) => !x.waiting));
 });
 
-test('cartões: menu de contexto só para laboratórios', () => {
+test('cartões: menu de contexto só nos módulos com pasta do desafio', () => {
   const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
   const byNum = Object.fromEntries(m.parts.flatMap((x) => x.modules).filter((x) => x.number).map((x) => [x.number, x]));
   assert.strictEqual(byNum['00'].section, 'module');
@@ -180,7 +180,7 @@ test('cartões: Recomeçar só nos módulos com pasta do desafio', () => {
   assert.strictEqual(byId['antes-de-comecar'].canRestart, false);
   assert.strictEqual(byId['00-configure-sua-identidade'].canRestart, false);
   assert.strictEqual(byId['03-branch-de-funcionalidade'].canRestart, true);
-  // 06 e 07 usam a mesma pasta do desafio: os dois podem recomeçar (e recomeçam juntos).
+  // 06 and 07 share a pasta do desafio: both can be restarted (and they restart together).
   assert.strictEqual(byId['06-primeiro-push'].canRestart, true);
   assert.strictEqual(byId['07-pull-request'].canRestart, true);
 });
@@ -190,7 +190,6 @@ test('cabeçalhos das partes: só o tema, na ordem do curso', () => {
   const temas = ['Abertura', 'Fundamentos', 'Registrando mudanças', 'Branches', 'Conflitos', 'Pull requests',
     'Staging seletivo', 'Histórico', 'Desfazendo', 'Stash', 'Remotos'];
   assert.deepStrictEqual(m.parts.map((p) => p.title), temas);
-  assert.deepStrictEqual(m.parts.map((p) => p.name), temas, 'a dica do cabeçalho');
 });
 
 test('seção do GitHub: cada estado da conexão tem título, detalhe e um botão', () => {

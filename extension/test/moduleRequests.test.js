@@ -3,9 +3,9 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const Module = require('module');
 const { ModuleRequests } = require('../src/moduleRequests');
 const { Progress } = require('../src/progress');
+const { requireWithStubs } = require('./stubs');
 
 const idle = { busy: false, activeId: '03' };
 const busy = { busy: true, activeId: '03' };
@@ -38,8 +38,8 @@ test('pedir de novo o módulo ativo durante a operação cancela o que estava a 
 
 test('enquanto um módulo abre, ele é o ativo: pedi-lo cancela o que estava a seguir, e o anterior pode ficar a seguir', () => {
   const q = new ModuleRequests();
-  q.opening('08'); // saindo do 03: o 03 ainda é o ativo até o 08 abrir
-  assert.strictEqual(q.waiting, '08', 'o módulo que está abrindo continua a seguir até abrir');
+  q.opening('08'); // leaving 03: 03 is still the active module until 08 opens
+  assert.strictEqual(q.waiting, null, 'o módulo que está abrindo não espera por nada: não fica a seguir');
   q.ask('06', {}, busy);
   q.ask('08', {}, busy);
   assert.strictEqual(q.take(), null);
@@ -61,14 +61,14 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 /**
  * The controller and the real "Módulos" list (moduleCards + moduleModel) with VS Code stubbed:
- * modules 03, 06 and 08 with a pasta do desafio, their chapters in one folder. Every script
- * (check.sh, reset.sh, colega.sh) runs until the test ends it.
+ * modules 03, 06 and 08 with a pasta do desafio; the chapters in one folder, except 08's (another
+ * part). Every script (check.sh, reset.sh, colega.sh) runs until the test ends it.
  */
 async function withController(fn) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-pending-'));
-  const chapters = path.join(home, 'chapters');
-  const modules = [{ id: 'intro' }, ...['03', '06', '08'].map((n) => ({ id: n, exercise: n, generated: true, folder: `${n}-lab`, colleague: n === '06' }))]
-    .map((m) => ({ part: 'Parte', title: `Módulo ${m.id}`, slides: [{}], open: [], dir: chapters, file: path.join(chapters, `${m.id}.md`), ...m }));
+  const chapter = (id) => path.join(home, 'chapters', id === '08' ? 'outra-parte' : 'parte');
+  const modules = [{ id: 'intro' }, ...['03', '06', '08'].map((n) => ({ id: n, exercise: n, folder: `${n}-lab`, colleague: n === '06' }))]
+    .map((m) => ({ part: 'Parte', title: `Módulo ${m.id}`, slides: [{}], open: [], dir: chapter(m.id), file: path.join(chapter(m.id), `${m.id}.md`), ...m }));
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
   const scripts = [];
@@ -80,33 +80,24 @@ async function withController(fn) {
       activeColorTheme: { kind: 2 },
       showQuickPick: async (items) => items.find((i) => i.id === picked),
       showWarningMessage: async () => 'Recomeçar',
+      withProgress: (_, task) => task({ report() {} }, { onCancellationRequested() {} }),
     },
+    ProgressLocation: { Notification: 15 },
     workspace: { getConfiguration: () => ({ get: () => undefined }) },
     commands: { executeCommand: async () => undefined },
   };
-  const orig = Module._load;
-  const files = ['../src/controller', '../src/layout', '../src/views/moduleCards', '../src/panels/webview', '../src/theme'].map((f) => require.resolve(f));
-  for (const f of files) delete require.cache[f];
-  let Controller, ModuleCards;
-  try {
-    Module._load = function (id, ...args) {
-      if (id === 'vscode') return vscode;
-      if (id === './settings') return { setTerminalDirectory: async () => {} };
-      if (id === './shell') {
-        return {
-          stripAnsi: (s) => s,
-          runScript: (_, script, args, opts) => {
-            const run = { script, args, cwd: opts.cwd, ...gate() };
-            scripts.push(run);
-            return run.promise;
-          },
-        };
-      }
-      return orig.call(this, id, ...args);
-    };
-    Controller = require(files[0]).Controller;
-    ModuleCards = require(files[2]).ModuleCards;
-  } finally { Module._load = orig; for (const f of files) delete require.cache[f]; }
+  const [{ Controller }, { ModuleCards }] = requireWithStubs({
+    vscode,
+    './settings': { setTerminalDirectory: async () => {} },
+    './shell': {
+      stripAnsi: (s) => s,
+      runScript: (_, script, args, opts = {}) => {
+        const run = { script, args, cwd: opts.cwd, ...gate() };
+        scripts.push(run);
+        return run.promise;
+      },
+    },
+  }, ['../src/controller', '../src/views/moduleCards'], ['../src/layout', '../src/panels/webview', '../src/theme']);
 
   for (const m of modules.filter((x) => x.folder)) {
     fs.mkdirSync(path.join(paths.labs, m.folder), { recursive: true });
@@ -186,15 +177,32 @@ test('enquanto um módulo abre, clicar nele de novo cancela o que estava a segui
   c.closeFileTabs = () => closing.promise; // saving and closing the 03 tabs takes a while
   const opening = cards.onMessage({ type: 'open', id: '08' });
   await tick();
-  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['08'] });
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
   await cards.onMessage({ type: 'open', id: '06' });
   assert.deepStrictEqual(list(), { active: ['03'], waiting: ['06'] });
   await cards.onMessage({ type: 'open', id: '08' });
-  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['08'] });
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
   closing.open(true);
   await opening;
   assert.deepStrictEqual(opened, ['03-lab', '08-lab']);
   assert.deepStrictEqual(list(), { active: ['08'], waiting: [] });
+}));
+
+test('"a seguir" marca só o cartão clicado durante uma operação, não o que abre enquanto a pasta do desafio é preparada', () => withController(async ({ c, cards, list, scripts, opened }) => {
+  await c.requestModule('03', { mode: 'exercise' });
+  const lab08 = path.join(c.paths.labs, '08-lab');
+  fs.rmSync(lab08, { recursive: true });
+  const opening = cards.onMessage({ type: 'open', id: '08' }); // a normal click: nothing was running
+  for (let i = 0; i < 5 && !scripts.length; i++) await tick();
+  assert.deepStrictEqual(scripts.map((s) => [s.script, ...s.args]), [['setup.sh', '08']]);
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
+  await cards.onMessage({ type: 'open', id: '06' }); // clicked while setup.sh runs
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['06'] });
+  fs.mkdirSync(lab08);
+  scripts[0].open({ code: 0, stdout: '', stderr: '' });
+  await opening;
+  assert.deepStrictEqual(opened, ['03-lab', '08-lab', '06-lab']);
+  assert.deepStrictEqual(list(), { active: ['06'], waiting: [] });
 }));
 
 test('um link para outro capítulo, clicado enquanto um módulo abre ou durante a verificação, fica a seguir', () => withController(async ({ c, list, scripts, opened, passed }) => {
@@ -218,6 +226,26 @@ test('um link para outro capítulo, clicado enquanto um módulo abre ou durante 
   scripts[0].open(passed);
   await checking;
   assert.deepStrictEqual([scripts[0].args, c.activeId], [['--json', '06'], '03']);
+}));
+
+test('um clique nos slides anteriores, depois que o próximo módulo já é o ativo mas ainda abre, fica a seguir', () => withController(async ({ c, list, opened }) => {
+  await c.requestModule('03', { mode: 'lesson' });
+  const files = gate();
+  c.openExerciseFiles = () => files.promise; // 08 is already the active module; its columns are still being set up
+  const opening = c.requestModule('08', { mode: 'exercise' });
+  await tick();
+  assert.strictEqual(c.activeId, '08');
+  // The panel still shows the 03 slides: "Próximo: 06 →", a link to another chapter, "Abrir 06".
+  await c.onLessonMessage({ type: 'openModule', id: '06', moduleId: '03' });
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['06'] });
+  await c.onLessonMessage({ type: 'openLink', href: 'intro.md', moduleId: '03' }); // relative to the 03 chapter, not 08's
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['intro'] });
+  await c.onLessonMessage({ type: 'join', id: '06', moduleId: '03' });
+  assert.deepStrictEqual(list(), { active: ['08'], waiting: ['06'] });
+  files.open(0);
+  await opening;
+  assert.deepStrictEqual(opened, ['03-lab', '08-lab', '06-lab']);
+  assert.deepStrictEqual([c.activeId, c.mode], ['06', 'exercise']);
 }));
 
 test('"Escolher módulo…" durante a verificação deixa o módulo escolhido a seguir', () => withController(async ({ c, list, scripts, opened, passed, pick }) => {

@@ -14,7 +14,7 @@ const path = require('path');
 const { resolvePaths, forward } = require('./src/paths');
 const { courseVariables, pathEntries } = require('./src/env');
 const { loadCourse } = require('./src/course');
-const { Progress } = require('./src/progress');
+const { Progress, isVerified } = require('./src/progress');
 const { browserLogin } = require('./src/auth/browser');
 const { GitHubSession } = require('./src/auth/session');
 const { Broker } = require('./src/auth/broker');
@@ -137,7 +137,7 @@ async function activate(context) {
   cmd('gitcourse.showTerminal', () => {
     const mod = c.activeModule;
     if (mod && c.busy !== 'prepare' && c.busy !== 'reset' && c.busy !== 'factoryReset') {
-      c.terminal.reveal(terminalFolder(mod), c.cwdFor(mod), false);
+      c.revealTerminal(mod, false);
     }
   });
   const terminalButton = vscode.window.createStatusBarItem('terminal', vscode.StatusBarAlignment.Right, -Number.MAX_VALUE);
@@ -148,7 +148,7 @@ async function activate(context) {
   context.subscriptions.push(terminalButton);
   terminalButton.show();
   // Replaces only the active module's terminal; the other folders keep theirs.
-  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.terminal.open(terminalFolder(m), c.cwdFor(m), { preserveFocus: false }); });
+  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.openTerminal(m, { preserveFocus: false }); });
   cmd('gitcourse.openLabFolder', async (item) => {
     const m = item && item.kind === 'module' ? c.module(item.id) : c.activeModule;
     const dir = m && c.labPath(m);
@@ -268,7 +268,7 @@ async function smokeTest(c, outFile, log) {
     await step('resume exercise, last file and completion', async () => {
       const m = c.activeModule;
       if (m.exercise !== '01' || c.mode !== 'exercise' ||
-          c.progress.get(m.id).exerciseStatus !== 'completed') throw new Error('progresso incorreto');
+          !isVerified(c.progress.get(m.id))) throw new Error('progresso incorreto');
       const file = vscode.Uri.file(path.join(c.labPath(m), 'pizza.md'));
       if (!c.isOpen(file) || !fs.readFileSync(file.fsPath, 'utf8').includes('Pizza da turma')) throw new Error('arquivo não retomado');
       await c.check();

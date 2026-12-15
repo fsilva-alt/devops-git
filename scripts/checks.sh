@@ -265,7 +265,7 @@ verificar_07() {
     falhar "A main local ainda não inclui o pull request." "Confira o merge no GitHub, volte à main e rode git pull."
   fi
   local n; n="$(g rev-list --count HEAD -- aprendizados.md)"
-  (( n >= 2 )) || falhar "aprendizados.md tem $n commit(s); esperava pelo menos 2 (o do desafio 6 e o do PR)." \
+  (( n >= 2 )) || falhar "aprendizados.md tem $n commit(s); esperava pelo menos 2 (o do desafio 06 e o do PR)." \
     "Edite o arquivo numa branch, faça commit, push, abra o PR e faça merge."
   local outras; outras="$(g branch --format='%(refname:short)' | grep -vx main || true)"
   if [[ -n "$outras" ]]; then

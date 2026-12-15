@@ -9,7 +9,7 @@ course.yml                         título, cores, GitHub (client_id, prazo da s
 chapters/
   NN-parte/_part.yml               title: "Branches" (só o tema, sem número)
   NN-parte/NN-nome.md              um módulo: front matter + slides
-scripts/labs.sh, checks.sh         pastas dos desafios e verificações
+scripts/labs.sh, checks.sh         pastas do desafio e verificações
 docs/gabarito.md                   "## Desafio N — …": a resposta mostrada por "Ver solução"
 styles/custom.css                  estilos próprios (diagramas .flow, .gwrap, svg.graph …)
 ```

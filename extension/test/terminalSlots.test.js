@@ -74,7 +74,7 @@ test('numa aula longa os terminais escondidos não passam de um por pasta do des
   for (const m of course.modules) visit(m);
   for (const m of [...course.modules].reverse()) visit(m);
   visit(exercise('07'));
-  // 15 pastas do desafio (07 usa a do 06) + a pasta dos desafios (Antes de começar, 00)
+  // 15 pastas do desafio (07 uses 06's) + the pasta dos desafios (Antes de começar, 00)
   assert.strictEqual(live().length, 16);
 });
 

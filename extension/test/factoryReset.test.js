@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 const os = require('os');
-const Module = require('module');
+const { requireWithStubs } = require('./stubs');
 
 test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aula aberta', async () => {
   const { Progress } = require('../src/progress');
@@ -20,18 +20,10 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     showWarningMessage: async (_, opts) => { detail = opts.detail; return choice; },
     showInformationMessage: () => {},
   } };
-  const orig = Module._load;
-  const file = require.resolve('../src/controller');
-  delete require.cache[file];
-  let Controller;
-  try {
-    Module._load = function (id, ...args) {
-      if (id === 'vscode') return vscode;
-      if (id === './shell') return { runScript: async (_, script, args) => { runs.push([script, ...args]); return { code: 0 }; } };
-      return orig.call(this, id, ...args);
-    };
-    Controller = require(file).Controller;
-  } finally { Module._load = orig; delete require.cache[file]; }
+  const [{ Controller }] = requireWithStubs({
+    vscode,
+    './shell': { runScript: async (_, script, args) => { runs.push([script, ...args]); return { code: 0 }; } },
+  }, ['../src/controller']);
   try {
     const c = new Controller({ paths, course, progress, log() {} });
     c.moduleCards = { refresh() {} };
@@ -79,19 +71,11 @@ test('recomeçar encerra o terminal daquela pasta antes de recriá-la, também q
     showInformationMessage: () => {},
     showErrorMessage: () => {},
   } };
-  const orig = Module._load;
-  const file = require.resolve('../src/controller');
-  delete require.cache[file];
-  let Controller;
-  try {
-    Module._load = function (id, ...args) {
-      if (id === 'vscode') return vscode;
-      if (id === './shell') return { runScript: async (_, script, args) => { events.push([script, ...args]); return { code: 0 }; } };
-      if (id === './settings') return { setTerminalDirectory: async () => {} };
-      return orig.call(this, id, ...args);
-    };
-    Controller = require(file).Controller;
-  } finally { Module._load = orig; delete require.cache[file]; }
+  const [{ Controller }] = requireWithStubs({
+    vscode,
+    './shell': { runScript: async (_, script, args) => { events.push([script, ...args]); return { code: 0 }; } },
+    './settings': { setTerminalDirectory: async () => {} },
+  }, ['../src/controller']);
   try {
     const c = new Controller({ paths, course, progress, log() {} });
     c.moduleCards = { refresh() {} };
@@ -136,14 +120,7 @@ test('a restauração exige confirmação e o editor não apaga os arquivos enqu
       c.disposing = true;
     } },
   };
-  const orig = Module._load;
-  let Controller;
-  try {
-    Module._load = function (id, ...args) {
-      return id === 'vscode' ? vscode : orig.call(this, id, ...args);
-    };
-    Controller = require('../src/controller').Controller;
-  } finally { Module._load = orig; }
+  const [{ Controller }] = requireWithStubs({ vscode }, ['../src/controller']);
   const session = { cancel() {}, async disconnect() { actions.push('disconnect'); } };
   const c = new Controller({ paths: { home, version: '1.1.0' }, session });
   c.resetRequest = path.join(home, '.reset-test');
