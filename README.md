@@ -28,7 +28,7 @@ Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o 
 
 ## Se você se perder
 
-- **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão, mesmo quando é diferente do número do módulo. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
+- **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
 - **Fechei a janela.** Abra o mesmo executável na mesma conta do Windows. O curso retoma a aula ou o desafio que estava na tela. Se já iniciou o repositório, use `git status` para ver onde parou.
 - **Fechei o terminal.** Clique em **Terminal** no canto inferior direito. Se o terminal estava só escondido, o comando em andamento continua lá.
 - **A lista de módulos sumiu.** Clique em **Mostrar módulos** no canto superior esquerdo.

@@ -7,14 +7,14 @@ O conteúdo do curso é Markdown, lido pelo GitCourse ao abrir. Para ver uma mud
 ```text
 course.yml                         título, cores, GitHub (client_id, prazo da sessão)
 chapters/
-  NN-parte/_part.yml               title: "Módulo 3 · Branches"
+  NN-parte/_part.yml               title: "Branches" (só o tema, sem número)
   NN-parte/NN-nome.md              um módulo: front matter + slides
 scripts/labs.sh, checks.sh         laboratórios e verificações
 docs/gabarito.md                   "## Desafio N — …": a resposta mostrada por "Ver solução"
 styles/custom.css                  estilos próprios (diagramas .flow, .gwrap, svg.graph …)
 ```
 
-As partes e os capítulos aparecem na ordem dos nomes das pastas e dos arquivos.
+As partes e os capítulos aparecem na ordem dos nomes das pastas e dos arquivos. O prefixo `NN-` só ordena: a pasta de uma parte é `NN-<tema>` (por exemplo, `04-branches`) e o título em `_part.yml` é só o tema. O único número que o aluno vê é o do desafio (`exercise` na front matter).
 
 ## Front matter (o manifesto do módulo)
 
