@@ -176,7 +176,7 @@
       <footer class="actions" aria-label="Ações do desafio">
         ${mod.check !== 'none' ? '<button class="btn" data-act="check" id="check-btn" title="Verificar (Ctrl+Alt+Enter)">Verificar</button>' : ''}
         ${mod.hasAnswer ? '<button class="icon-btn" data-act="answer" id="answer-btn">Ver solução</button>' : ''}
-        ${mod.exercise ? '<button class="icon-btn" data-act="reset" id="reset-btn" title="Recomeçar este desafio">Recomeçar</button>' : ''}
+        ${mod.folder ? '<button class="icon-btn" data-act="reset" id="reset-btn" title="Recomeçar este desafio">Recomeçar</button>' : ''}
       </footer>
     </div>`;
   }
