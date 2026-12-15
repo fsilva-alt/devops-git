@@ -1,33 +1,22 @@
 ---
 duration: 6
+exercise: "01"
+question: "Em qual etapa você escolheu os arquivos que entraram no primeiro commit?"
+folder: 01-meu-primeiro-repositorio
+open: [bolo-de-cenoura.md]
+graph: true
 ---
 
 # Meu primeiro repositório
 
 {.lead}
-Transformar uma pasta comum num repositório Git e fazer o primeiro commit. Você vai acompanhar os arquivos desde o estado **não rastreado**, passando pela **staging area**, até serem **registrados no commit**.
+Crie um repositório para o livro de receitas e registre a primeira versão dos três arquivos.
 
 `git init` `git status` `git add` `git commit -m` `git log`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/01-meu-primeiro-repositorio
-```
-
+:::card Ponto de partida
 A pasta contém três receitas (`bolo-de-cenoura.md`, `brigadeiro.md`, `pao-de-queijo.md`). Ao executar `git status`, você verá que ela ainda não é um repositório.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 1 · Fundamentos
-
-`verificação`
-: `check.sh 01`
-:::
-::::
 
 <p class="eyebrow">Conceito · snapshots</p>
 
@@ -76,7 +65,7 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -87,7 +76,7 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
 | `git commit -m "msg"` | tira a foto do que está na staging |
 | `git log` | o histórico, do mais novo para o mais antigo |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · O que é Git?](https://git-scm.com/book/pt-br/v2/Primeiros-Passos-O-que-%c3%a9-Git%3F)<small>snapshots, integridade, os três estados</small>
 - [Pro Git · Obtendo um repositório Git](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Obtendo-um-Reposit%c3%b3rio-Git)<small>git init, git clone</small>
@@ -103,28 +92,28 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
 ## O desafio
 
 :::steps
-1. Inicie o repositório e veja como o Git enxerga a pasta (três arquivos *untracked*):
+1. Crie o repositório. Copie e cole um comando por vez no terminal. Pressione **Enter** depois de cada um. Procure as três receitas em *Untracked files*.
 
    ```console
    $ git init
    $ git status
    ```
 
-2. Adicione **um** arquivo e rode `status` de novo: ele muda de seção.
+2. Adicione **uma** receita. Veja em que seção ela aparece agora.
 
    ```console
    $ git add bolo-de-cenoura.md
    $ git status
    ```
 
-3. Adicione os outros dois e faça o primeiro commit:
+3. Adicione as outras duas receitas e faça o primeiro commit.
 
    ```console
    $ git add .
    $ git commit -m "Cria o livro de receitas"
    ```
 
-4. Árvore limpa e um commit no histórico:
+4. Confira se o Git mostra *nothing to commit* e um commit no histórico.
 
    ```console
    $ git status
@@ -132,12 +121,8 @@ A pasta `.git`: todos os commits, branches e configurações. `git commit` tira 
    ```
 :::
 
-:::card Verificação
-```console
-$ check.sh 01
-```
-
-Aprova com ≥ 1 commit e árvore de trabalho limpa.
+:::card Clique em Verificar
+As três receitas aparecem no primeiro commit e o `git status` indica uma árvore limpa.
 :::
 
 :::note Confira o `git status` depois de cada passo.

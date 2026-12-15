@@ -1,0 +1,15 @@
+# Fins de linha fixos, independentes do core.autocrlf de quem clona no Windows.
+# Os scripts bash quebram com CRLF no Git Bash ($'\r': command not found), e os
+# laboratórios e as verificações esperam LF.
+* text=auto eol=lf
+
+# Scripts do Windows
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binários
+*.ico binary
+*.png binary
+*.exe binary
+*.zip binary

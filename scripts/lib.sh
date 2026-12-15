@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 # Biblioteca compartilhada pelos scripts do curso. Não execute este arquivo
 # diretamente: ele é carregado (source) por setup.sh, check.sh, reset.sh e colega.sh.
+#
+# Os scripts rodam no Git Bash empacotado no GitCourse.exe (Windows). A extensão do
+# curso chama setup.sh, check.sh, reset.sh e colega.sh; o aluno também pode chamá-los
+# pelo terminal, onde a pasta scripts/ está no PATH.
 
 set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CURSO_DIR="$(cd "$SCRIPTS_DIR/.." && pwd)"
 
-# Onde os laboratórios ficam: ~/labs, fora do repositório do curso, para não
-# aninhar diretórios .git. Pode ser sobrescrito com a variável LABS_DIR.
-LABS_DIR="${LABS_DIR:-$HOME/labs}"
+# Os laboratórios ficam em uma pasta própria por versão, fora do pacote, para que
+# trocar de versão do GitCourse nunca apague o trabalho do aluno. O GitCourse define
+# LABS_DIR com um caminho do Windows (C:\Users\...); no Git Bash ele vira /c/Users/...
+# para que as comparações com $PWD funcionem.
+LABS_DIR="${LABS_DIR:-$HOME/GitCourse/labs}"
+if command -v cygpath >/dev/null 2>&1; then LABS_DIR="$(cygpath -u "$LABS_DIR")"; fi
+LABS_DIR="${LABS_DIR%/}"
 REMOTOS_DIR="$LABS_DIR/.remotos"
 
 # Nome de cada desafio, indexado pelo número.
@@ -20,7 +28,7 @@ LAB_NOMES=(
   "branch-de-funcionalidade"
   "caminhos-que-divergem"
   "resolva-o-conflito"
-  "publique-no-github"
+  "primeiro-push"
   "seu-primeiro-pull-request"
   "commit-cirurgico"
   "ignorando-o-que-nao-importa"
@@ -30,8 +38,10 @@ LAB_NOMES=(
   "guardando-para-depois"
   "o-colega-invisivel"
   "conflito-com-o-colega"
+  "pizzaria"
 )
-ULTIMO_LAB=15         # último desafio com verificação automática
+ULTIMO_LAB=16         # último desafio com verificação
+ULTIMO_GERADO=16      # o 16 começa com uma pasta vazia para o clone
 
 # Identidades usadas nos históricos gerados.
 CHEF_NOME="Chef do Curso"
@@ -49,7 +59,7 @@ else
   C_VERDE=""; C_VERM=""; C_AMAR=""; C_AZUL=""; C_NEG=""; C_FIM=""
 fi
 
-info()  { printf '%s\n' "${C_AZUL}▶${C_FIM} $*"; }
+info()  { printf '%s\n' "${C_AZUL}•${C_FIM} $*"; }
 ok()    { printf '%s\n' "${C_VERDE}✅${C_FIM} $*"; }
 aviso() { printf '%s\n' "${C_AMAR}⚠️ ${C_FIM} $*"; }
 erro()  { printf '%s\n' "${C_VERM}❌${C_FIM} $*" >&2; }
@@ -70,7 +80,7 @@ lab_dir()    { printf '%s/%s-%s' "$LABS_DIR" "$1" "$(lab_nome "$1")"; }
 lab_remoto() { printf '%s/%s.git' "$REMOTOS_DIR" "$1"; }
 
 # lab_pasta NN -> número da pasta em que o desafio NN acontece. O 07 (pull request)
-# continua na pasta do 06, já ligada ao GitHub do aluno, e não tem laboratório próprio.
+# continua na pasta do 06, ligada ao GitHub, e não tem laboratório próprio.
 lab_pasta() { if (( 10#$1 == 7 )); then printf '06'; else printf '%s' "$1"; fi; }
 
 # Descobre o desafio a partir do diretório atual (LABS_DIR/NN-nome/...).
@@ -131,3 +141,16 @@ commit_colega() { commit_como "$COLEGA_NOME" "$COLEGA_EMAIL" "$1"; }
 # Metadados do lab, guardados dentro de .git/lab/ (invisíveis para o git).
 lab_meta_set() { mkdir -p .git/lab; printf '%s\n' "$2" > ".git/lab/$1"; }
 lab_meta_get() { cat ".git/lab/$1" 2>/dev/null || true; }
+
+# esvaziar_pasta DIR — apaga o conteúdo de DIR, mas mantém a própria pasta.
+# No Windows, uma pasta aberta no editor ou usada como diretório atual de um terminal
+# não pode ser apagada; o conteúdo pode. Recriar o laboratório dentro dela evita o erro.
+esvaziar_pasta() {
+  local dir="$1"
+  [[ -d "$dir" ]] || return 0
+  find "$dir" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  if [[ -n "$(ls -A "$dir" 2>/dev/null)" ]]; then
+    erro "Não consegui apagar tudo em $dir. Feche os programas que usam essa pasta e tente de novo."
+    return 1
+  fi
+}

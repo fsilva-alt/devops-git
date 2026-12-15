@@ -1,0 +1,133 @@
+/* Design tokens of the course slides (the same names the chapters' styles/custom.css uses),
+   derived from the VS Code theme so that slides follow light, dark and high-contrast themes.
+   --course-accent / --course-accent-dark come from course.yml. */
+
+body {
+  color-scheme: light;
+  --font-sans: var(--vscode-font-family, system-ui, "Segoe UI", sans-serif);
+  --font-mono: var(--vscode-editor-font-family, "Cascadia Mono", Consolas, monospace);
+
+  --bg: var(--vscode-editor-background, #fff);
+  --surface: var(--bg);
+  --surface-2: color-mix(in srgb, var(--vscode-editor-foreground, #222) 5%, var(--bg));
+  --surface-3: color-mix(in srgb, var(--vscode-editor-foreground, #222) 10%, var(--bg));
+  --border: color-mix(in srgb, var(--vscode-editor-foreground, #222) 16%, var(--bg));
+  --border-strong: color-mix(in srgb, var(--vscode-editor-foreground, #222) 34%, var(--bg));
+  --text: var(--vscode-editor-foreground, #20242a);
+  --text-2: color-mix(in srgb, var(--text) 86%, var(--bg));
+  --text-3: color-mix(in srgb, var(--text) 68%, var(--bg));
+
+  --accent: var(--course-accent, #0b7285);
+  --accent-ink: #ffffff;
+  --accent-text: color-mix(in oklab, var(--accent) 86%, #000);
+  --accent-fill: var(--accent-text);
+  --accent-hover: color-mix(in oklab, var(--accent-fill) 82%, #000);
+  --accent-soft: color-mix(in oklab, var(--accent) 9%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 36%, transparent);
+
+  --c-note: #1d4ed8;
+  --c-tip: #0b6b3a;
+  --c-important: var(--accent-text);
+  --c-warning: #8a5300;
+  --c-danger: #b42318;
+  --c-exercise: #0e6e85;
+
+  --code-bg: var(--surface-2);
+  --code-head: var(--surface-2);
+  --code-hl: color-mix(in oklab, var(--accent) 10%, transparent);
+  --tk-comment: color-mix(in srgb, var(--text) 62%, var(--bg));
+  --tk-string: #0b6b3a;
+  --tk-builtin: #0f6b5c;
+  --tk-variable: #8a5300;
+  --tk-prompt: var(--accent-text);
+  --tk-output: color-mix(in srgb, var(--text) 75%, var(--bg));
+
+  --radius: .8rem;
+  --radius-md: .65rem;
+  --radius-sm: .4rem;
+  --radius-pill: .25rem;
+  --radius-dot: .25rem;
+  --target: 2.25rem;
+
+  --lane-0: #0072b2; --lane-1: #d55e00; --lane-2: #009e73; --lane-3: #cc79a7;
+  --lane-4: #56b4e9; --lane-5: #b8860b; --lane-6: #6a5acd; --lane-7: #7a7a7a;
+
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+body.vscode-dark,
+body.vscode-high-contrast {
+  color-scheme: dark;
+  --accent: var(--course-accent-dark, #3ed6e4);
+  --accent-ink: #0f1113;
+  --accent-text: var(--accent);
+  --accent-fill: var(--accent);
+  --accent-hover: color-mix(in oklab, var(--accent) 78%, #fff);
+  --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 42%, transparent);
+  --c-note: #8cb4ff;
+  --c-tip: #6fd29a;
+  --c-warning: #f2b75b;
+  --c-danger: #ff8a80;
+  --c-exercise: #6fd2e0;
+  --code-hl: color-mix(in oklab, var(--accent) 16%, transparent);
+  --tk-string: #86d9a4;
+  --tk-builtin: #76d6c4;
+  --tk-variable: #f3c27a;
+  --lane-0: #56b4e9; --lane-1: #f0883e; --lane-2: #3fc49a; --lane-3: #e39bc6;
+  --lane-4: #8cc8f0; --lane-5: #e6c34a; --lane-6: #a99cf0; --lane-7: #b0b0b0;
+}
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --border: var(--vscode-contrastBorder, currentColor);
+  --border-strong: var(--vscode-contrastBorder, currentColor);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+button { font: inherit; }
+:focus-visible { outline: 2px solid var(--vscode-focusBorder, var(--accent)); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: var(--target);
+  padding: .35rem .9rem;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-size: .95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn:hover { background: var(--accent-hover); }
+.btn.secondary { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
+.btn.secondary:hover { background: var(--accent-fill); color: var(--accent-ink); }
+.btn.ghost { background: transparent; color: var(--text-2); border-color: var(--border-strong); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+button[disabled] { opacity: .55; cursor: default; }
+.btn .ico { font-size: 1.05em; line-height: 1; }
+
+.spinner {
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

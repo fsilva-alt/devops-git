@@ -1,33 +1,23 @@
 ---
 duration: 5
+exercise: "09"
+question: "Por que antigo.log continuou rastreado mesmo com a regra *.log?"
+optional: true
+folder: 09-ignorando-o-que-nao-importa
+open: [.env]
+graph: false
 ---
 
 # Ignorando o que não importa
 
 {.lead}
-Dizer ao Git quais arquivos **nunca** devem entrar no repositório: logs, resultados de build e segredos.
+Deixe os arquivos de teste e a configuração local fora do histórico do livro.
 
 `.gitignore` `git check-ignore -v` `git rm --cached`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/09-ignorando-o-que-nao-importa
-```
-
+:::card Ponto de partida
 `git status` lista arquivos não rastreados: `debug.log`, `erros.log`, `build/livro.html` e um `.env` com uma chave secreta.
 :::
-:::card Ficha
-`⏱ tempo`
-: 5 min · <span class="badge amber">pode ficar para depois da aula</span>
-
-`módulo`
-: Módulo 6 · Staging seletivo
-
-`verificação`
-: `check.sh 09`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -62,7 +52,7 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -72,7 +62,7 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
 | `git ls-files` | lista o que o Git rastreia |
 | `git status --ignored` | mostra também os ignorados |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Referência · gitignore](https://git-scm.com/docs/gitignore/pt_BR)<small>sintaxe dos padrões</small>
 - [GitHub Docs · Ignorando arquivos](https://docs.github.com/pt/get-started/git-basics/ignoring-files)
@@ -86,7 +76,7 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
 ## O desafio
 
 :::steps
-1. Crie `.gitignore` na raiz, um padrão por linha:
+1. Pressione **Ctrl+N** e digite `.gitignore` com o ponto inicial. Cole estas três linhas no **editor**, uma regra por linha.
 
    ```text
    *.log
@@ -94,7 +84,11 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
    .env
    ```
 
-2. `git status`: os arquivos sumiram da lista; só o `.gitignore` aparece.
+2. Confira se só o `.gitignore` aparece na lista de arquivos novos.
+
+   ```console
+   $ git status
+   ```
 
 3. Confirme **qual regra** ignora cada arquivo:
 
@@ -114,10 +108,8 @@ Se o arquivo já entrou em algum commit, o padrão não o tira de lá: use `git 
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 09
-```
+:::card Clique em Verificar
+O `.gitignore` está no histórico e os arquivos locais estão ignorados.
 :::
 :::card Missão extra · rm --cached
 `antigo.log` continua em `git ls-files` mesmo com `*.log` no ignore, porque já era rastreado. Para parar de rastrear **sem apagar do disco**:
@@ -129,7 +121,3 @@ $ ls antigo.log     # continua aqui
 ```
 :::
 ::::
-
-:::warning ⏱ Pode ficar para depois da aula.
-Se houver 5 min de atraso ao fim do módulo 6, deixe este desafio como tarefa de casa.
-:::

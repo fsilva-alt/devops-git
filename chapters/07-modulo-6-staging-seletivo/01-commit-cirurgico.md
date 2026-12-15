@@ -1,33 +1,22 @@
 ---
 duration: 5
+exercise: "08"
+question: "Se você precisasse desfazer só a mudança no bolo, qual seria a vantagem dos dois commits?"
+folder: 08-commit-cirurgico
+open: [bolo-de-cenoura.md, brigadeiro.md]
+graph: true
 ---
 
 # Commit cirúrgico
 
 {.lead}
-Usar a staging area para separar mudanças sem relação entre si em **commits diferentes**. Commits pequenos e coesos são mais fáceis de ler, revisar e desfazer.
+O bolo e o brigadeiro mudaram por motivos diferentes. Registre cada mudança em um commit separado.
 
 `git add <arquivo>` `git add -p` `git log --oneline --stat`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/08-commit-cirurgico
-```
-
+:::card Ponto de partida
 Dois arquivos modificados, ainda não adicionados: uma correção no bolo e um ingrediente novo no brigadeiro. Confira com `git status` e `git diff`.
 :::
-:::card Ficha
-`⏱ tempo`
-: 5 min
-
-`módulo`
-: Módulo 6 · Staging seletivo
-
-`verificação`
-: `check.sh 08`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -51,7 +40,7 @@ Dois arquivos modificados, ainda não adicionados: uma correção no bolo e um i
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -60,7 +49,7 @@ Dois arquivos modificados, ainda não adicionados: uma correção no bolo e um i
 | `git log --oneline --stat` | cada commit com a lista de arquivos tocados |
 | `git diff --staged` | confirme o que vai entrar antes de commitar |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Área de stage interativa](https://git-scm.com/book/pt-br/v2/Ferramentas-do-Git-%c3%81rea-de-Stage-Interativa)<small>add -p, hunks</small>
 - [Pro Git · Gravando alterações no repositório](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Gravando-Altera%c3%a7%c3%b5es-no-Reposit%c3%b3rio)<small>status, add, diff, commit, .gitignore, rm</small>
@@ -72,32 +61,32 @@ Dois arquivos modificados, ainda não adicionados: uma correção no bolo e um i
 
 ## O desafio
 
-{.lead}
-Faça um commit para **cada arquivo**, adicionando à staging area apenas o arquivo que deve entrar naquele commit:
+:::steps
+1. As duas receitas já têm mudanças. Confira quais são.
 
-```console
-$ git add bolo-de-cenoura.md
-$ git commit -m "Corrige instrução de mistura do bolo"
+   ```console
+   $ git diff
+   ```
 
-$ git add brigadeiro.md
-$ git commit -m "Adiciona pitada de sal ao brigadeiro"
-```
+2. Registre só a correção do bolo.
 
-:::card Confira os arquivos alterados em cada commit
-```console
-$ git log --oneline --stat
-e5f6a7b Adiciona pitada de sal ao brigadeiro
- brigadeiro.md | 1 +
-c3d4e5f Corrige instrução de mistura do bolo
- bolo-de-cenoura.md | 2 +-
-```
+   ```console
+   $ git add bolo-de-cenoura.md
+   $ git commit -m "Corrige instrução de mistura do bolo"
+   ```
+
+3. Agora registre a mudança no brigadeiro. Confira se cada commit altera uma única receita.
+
+   ```console
+   $ git add brigadeiro.md
+   $ git commit -m "Adiciona pitada de sal ao brigadeiro"
+   $ git log --oneline --stat -2
+   ```
 :::
 
 :::::columns
-:::card Verificação
-```console
-$ check.sh 08
-```
+:::card Clique em Verificar
+Cada um dos dois commits altera uma única receita.
 :::
 ::::card Missão extra · add -p
 :::steps

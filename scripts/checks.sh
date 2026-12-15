@@ -3,10 +3,12 @@
 # Cada função verificar_NN roda dentro da pasta do desafio e registra falhas
 # com falhar "o que está errado" "dica". A missão extra usa extra_ok / extra_nao.
 
-FALHAS=()
+FALHAS=()          # "problema\n   💡 dica", para o relatório no terminal
+FALHAS_PROBLEMA=() # as mesmas falhas, separadas, para a saída --json (painel do GitCourse)
+FALHAS_DICA=()
 EXTRA=""
 
-falhar()    { FALHAS+=("$1"$'\n'"   💡 $2"); }
+falhar()    { FALHAS+=("$1"$'\n'"   💡 $2"); FALHAS_PROBLEMA+=("$1"); FALHAS_DICA+=("$2"); }
 extra_ok()  { EXTRA="ok"; }
 extra_nao() { EXTRA="nao"; }
 
@@ -36,7 +38,7 @@ exigir_branch() {
 exigir_sem_merge_pendente() {
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "Há um merge em andamento que não foi concluído." \
-      "Resolva os conflitos, rode git add <arquivo> e depois git commit."
+      "Resolva os conflitos, adicione o arquivo com git add e conclua com git commit --no-edit."
   fi
 }
 
@@ -50,7 +52,7 @@ verificar_00() {
 
   if [[ -z "$nome" ]]; then
     falhar "user.name não está configurado." \
-      'git config --global user.name "<seu nome completo>"'
+      'Copie o comando do passo 1. No terminal, troque SEU NOME pelo seu nome antes de pressionar Enter.'
   elif [[ "${nome,,}" == *"fulano"* || "${nome,,}" == *"seu nome"* || "${nome,,}" == *"beltrano"* || "${nome,,}" == *"sicrano"* ]]; then
     falhar "user.name ainda é um exemplo ('$nome')." \
       "Use o seu nome de verdade: é ele que vai assinar cada commit."
@@ -58,12 +60,12 @@ verificar_00() {
 
   if [[ -z "$email" ]]; then
     falhar "user.email não está configurado." \
-      'git config --global user.email <e-mail da sua conta GitHub>'
-  elif [[ "$email" != *@*.* ]]; then
+      'Copie o comando do passo 2. No terminal, troque SEU EMAIL pelo endereço que vai aparecer nos commits.'
+  elif [[ ! "$email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
     falhar "user.email ('$email') não parece um e-mail." "Confira se digitou o endereço completo."
   elif [[ "${email,,}" == *"fulanodetal"* || "${email,,}" == voce@* || "${email,,}" == *"@exemplo."* ]]; then
     falhar "user.email ainda é um exemplo ('$email')." \
-      "Use o e-mail da sua conta GitHub, senão os commits não aparecem ligados ao seu perfil."
+      "Use um endereço de treino, como ana@curso.test."
   fi
 
   local branch editor
@@ -75,7 +77,7 @@ verificar_00() {
     'git config --global core.editor "code --wait"'
 
   if (( ${#FALHAS[@]} == 0 )); then
-    info "Identidade: $nome <$email>"
+    info "Nome e e-mail configurados no Git do curso."
   fi
 }
 
@@ -126,13 +128,13 @@ verificar_03() {
   (( n >= 2 )) || falhar "A main tem $n commit(s) novo(s); esperava pelo menos 2 vindos da branch." \
     "Faça dois commits na feature/sobremesas antes do merge."
   [[ -z "$(merges_desde "$base")" ]] || falhar "Apareceu um merge commit, mas aqui o merge deveria ser fast-forward." \
-    "Não faça commits na main antes do merge; recomece com reset.sh 03 se precisar."
+    "Não faça commits na main antes do merge; use o botão Recomeçar se precisar."
   if existe_branch feature/sobremesas; then
     g merge-base --is-ancestor feature/sobremesas main || falhar "A feature/sobremesas tem commits que não chegaram na main." \
       "git switch main && git merge feature/sobremesas"
     if (( n >= 2 )) && ! g rev-list "$base..feature/sobremesas" | grep -q .; then
       falhar "Os commits novos foram feitos direto na main; a feature/sobremesas ficou para trás." \
-        "A ideia é commitar na branch e trazer para a main com merge. Recomece com reset.sh 03."
+        "A ideia é commitar na branch e trazer para a main com merge. Use o botão Recomeçar."
     fi
   else
     falhar "A branch feature/sobremesas não existe." "git switch -c feature/sobremesas"
@@ -148,7 +150,7 @@ verificar_04() {
   exigir_branch main
   exigir_sem_merge_pendente
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit na main." \
-    "git merge feature/bebidas (o Git vai abrir o editor para a mensagem; salve e feche)."
+    "git merge --no-edit feature/bebidas"
   existe_no_head bebidas.md || falhar "bebidas.md não está na main." "O merge trouxe a branch inteira?"
   if existe_branch feature/bebidas; then
     falhar "A branch feature/bebidas ainda existe." "Depois do merge, apague com git branch -d feature/bebidas"
@@ -159,12 +161,22 @@ verificar_04() {
 # ---------------------------------------------------------------------------
 # Desafio 5 — Resolva o conflito
 # ---------------------------------------------------------------------------
+exigir_preco_unico() {
+  local receita
+  receita="$(g show HEAD:bolo-de-cenoura.md 2>/dev/null || true)"
+  if [[ "$(grep -c '^Preço sugerido:' <<<"$receita" || true)" != 1 ]] ||
+     ! grep -qE '^Preço sugerido: R\$ [0-9]+,[0-9]{2}$' <<<"$receita"; then
+    falhar "O bolo precisa de uma única linha de preço." \
+      "Deixe só o preço escolhido no formato 'Preço sugerido: R\$ 48,00'. Salve e faça commit da correção."
+  fi
+}
+
 verificar_05() {
   local base tip; base="$(lab_meta_get base)"; tip="$(lab_meta_get tip_ajuste)"
   exigir_branch main
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "O merge ainda não foi concluído." \
-      "Edite bolo-de-cenoura.md, remova os marcadores, git add bolo-de-cenoura.md e git commit."
+      "Edite bolo-de-cenoura.md, remova os marcadores e use git add bolo-de-cenoura.md e git commit --no-edit."
     return
   fi
   local m; m="$(tem_marcadores || true)"
@@ -173,40 +185,61 @@ verificar_05() {
   if ! g merge-base --is-ancestor "$tip" HEAD; then
     falhar "A branch ajuste-preco ainda não foi integrada à main." "git merge ajuste-preco"
   elif [[ -z "$(merges_desde "$base")" ]]; then
-    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, git add e git commit."
+    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, use git add e git commit --no-edit."
   fi
-  if ! g show HEAD:bolo-de-cenoura.md | grep -qE 'Preço sugerido: R\$ [0-9]+,[0-9]{2}$'; then
-    falhar "A linha do preço no bolo ficou estranha." "Deixe uma linha só, no formato 'Preço sugerido: R\$ 48,00'."
-  fi
+  exigir_preco_unico
   exigir_arvore_limpa
 }
 
 # ---------------------------------------------------------------------------
-# Desafios 6 e 7 — na pasta do 06, ligada ao GitHub de verdade
-# ---------------------------------------------------------------------------
-sincronizar_com_github() {
-  if ! g remote get-url origin >/dev/null 2>&1; then
-    falhar "Este repositório ainda não tem um remoto chamado origin." \
-      "Crie um repositório vazio no GitHub e ligue com: git remote add origin https://github.com/<você>/<nome>.git"
+# O gh do curso usa a mesma sessão HTTPS que o Git.
+conta_github() {
+  conta="${GITCOURSE_GITHUB_LOGIN:-}"
+  if [[ -z "$conta" ]]; then conta="$(gh api user --jq .login 2>/dev/null || true)"; fi
+  if [[ ! "$conta" =~ ^[a-zA-Z0-9-]+$ ]]; then
+    falhar "Falta entrar no GitHub." "Clique em Conectar GitHub e autorize no navegador."
     return 1
   fi
-  if ! g fetch -q origin 2>/dev/null; then
-    aviso "Não consegui fazer git fetch no GitHub; comparando com a última origin/main conhecida."
-  fi
-  if ! g rev-parse --verify -q origin/main >/dev/null; then
-    falhar "O GitHub ainda não tem a branch main deste repositório." "git push -u origin main"
+}
+
+sincronizar_com_remoto() {
+  local url
+  url="$(g config --get remote.origin.url || true)"
+  if [[ -z "$url" ]]; then
+    falhar "Este repositório ainda não tem um remoto chamado origin." "No passo 3 do desafio 06, crie o repositório no GitHub e adicione o origin."
     return 1
   fi
-  return 0
+  conta_github || return 1
+  repo="${url#https://github.com/}"
+  repo="${repo%.git}"
+  if [[ "$url" != https://github.com/* || "$repo" != "$conta/"* || ! "$repo" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9._-]+$ ]]; then
+    falhar "Não consegui confirmar o endereço do seu repositório no GitHub." "Confira git remote -v e use o endereço HTTPS da conta @$conta."
+    return 1
+  fi
+  if ! publicado="$(gh api "repos/$repo/branches/main" --jq .commit.sha 2>/dev/null)" || [[ -z "$publicado" ]]; then
+    if ! g rev-parse --verify -q origin/main >/dev/null; then
+      falhar "O remoto ainda não tem a branch main ou está inacessível." "Confira a conexão e rode git push -u origin main."
+    else
+      falhar "Não consegui confirmar a publicação no GitHub." "Confira sua conexão, a conta e o endereço de origin."
+    fi
+    return 1
+  fi
 }
 
 verificar_06() {
   exigir_branch main
-  existe_no_head aprendizados.md || falhar "aprendizados.md não está commitado." \
-    "Crie o arquivo com três coisas que aprendeu, git add aprendizados.md e git commit."
-  sincronizar_com_github || return 0
-  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
-    falhar "A main local e a origin/main são diferentes." "git push (ou git pull, se o GitHub tiver algo que você não tem)."
+  if existe_no_head aprendizado.md && ! existe_no_head aprendizados.md; then
+    falhar "O arquivo está no singular. Use aprendizados.md." \
+      "Renomeie com git mv aprendizado.md aprendizados.md, faça o commit e publique."
+  elif ! existe_no_head aprendizados.md; then
+    falhar "aprendizados.md não está commitado." \
+      "Crie o arquivo com três coisas que aprendeu, git add aprendizados.md e git commit."
+  elif ! g show HEAD:aprendizados.md | grep -q '[^[:space:]]'; then
+    falhar "aprendizados.md está vazio." "Escreva seus três aprendizados, salve, faça commit e publique."
+  fi
+  sincronizar_com_remoto || return 0
+  if [[ "$(g rev-parse HEAD)" != "$publicado" ]]; then
+    falhar "A main local e a origin/main são diferentes." "Confira git status. Use git push se estiver à frente e git pull se estiver atrás."
   fi
   if [[ "$(g rev-parse --abbrev-ref 'main@{upstream}' 2>/dev/null || true)" != "origin/main" ]]; then
     falhar "A main local não está ligada à origin/main (sem upstream)." "git push -u origin main"
@@ -215,10 +248,21 @@ verificar_06() {
 }
 
 verificar_07() {
+  if ! g cat-file -e main:aprendizados.md 2>/dev/null || ! g remote get-url origin >/dev/null 2>&1; then
+    falhar "O desafio 07 continua na pasta do 06." "Conclua o desafio 06 e confira a publicação de aprendizados.md antes de abrir o PR."
+    return
+  fi
   exigir_branch main
-  sincronizar_com_github || return 0
-  if [[ "$(g rev-parse HEAD)" != "$(g rev-parse origin/main)" ]]; then
-    falhar "A main local está diferente da origin/main." "Depois do merge do PR na web: git switch main && git pull"
+  sincronizar_com_remoto || return 0
+  if [[ "$(g rev-parse HEAD)" != "$publicado" ]]; then
+    falhar "A main local está diferente da origin/main." "Volte à main com git switch main e rode git pull."
+  fi
+  local merge
+  if ! merge="$(gh api "repos/$repo/pulls?state=closed&base=main&head=$conta:mais-um-aprendizado" \
+      --jq '[.[] | select(.merged_at != null)][0].merge_commit_sha // ""' 2>/dev/null)"; then
+    falhar "Não consegui consultar o pull request no GitHub." "Confira se a sessão do GitHub está ativa."
+  elif [[ -z "$merge" ]] || ! g merge-base --is-ancestor "$merge" main 2>/dev/null; then
+    falhar "A main local ainda não inclui o pull request." "Confira o merge no GitHub, volte à main e rode git pull."
   fi
   local n; n="$(g rev-list --count HEAD -- aprendizados.md)"
   (( n >= 2 )) || falhar "aprendizados.md tem $n commit(s); esperava pelo menos 2 (o do desafio 6 e o do PR)." \
@@ -228,7 +272,7 @@ verificar_07() {
     local pendentes; pendentes="$(g branch --no-merged main --format='%(refname:short)' || true)"
     if [[ -n "$pendentes" ]]; then
       falhar "A(s) branch(es) $(echo "$pendentes" | tr '\n' ' ') ainda não foram integradas à main." \
-        "Faça o merge do PR no GitHub e depois git pull na main."
+        "Aceite a proposta e rode git pull na main."
     else
       falhar "A(s) branch(es) local(is) $(echo "$outras" | tr '\n' ' ') já foram integradas; apague-as." \
         "git branch -d <nome-da-branch>"
@@ -336,7 +380,7 @@ verificar_11() {
   local base; base="$(lab_meta_get base)"
   if (( $(commits_desde "$base") > 0 )); then
     falhar "Você fez um commit, mas este desafio se resolve sem commit nenhum." \
-      "Recomece com: reset.sh 11"
+      "Use o botão Recomeçar"
     return
   fi
   g diff --quiet HEAD -- bolo-de-cenoura.md || falhar "bolo-de-cenoura.md ainda não voltou ao conteúdo do último commit." \
@@ -344,7 +388,7 @@ verificar_11() {
   g diff --cached --quiet || falhar "Ainda há algo na staging area: $(g diff --cached --name-only | tr '\n' ' ')" \
     "git restore --staged <arquivo>"
   [[ -f notas-pessoais.md ]] || falhar "notas-pessoais.md foi apagado; a ideia era só tirá-lo da staging." \
-    "Recomece com: reset.sh 11"
+    "Use o botão Recomeçar"
 }
 
 # ---------------------------------------------------------------------------
@@ -358,7 +402,7 @@ verificar_12() {
   fi
   if g log --format=%s | grep -q 'pudin'; then
     falhar "A mensagem com erro de digitação (\"pudin\") ainda está no histórico." \
-      "Se ela é o último commit: git commit --amend -m \"Adiciona receita de pudim\". Se não é mais, recomece com reset.sh 12."
+      "Se ela é o último commit: git commit --amend -m \"Adiciona receita de pudim\". Se não é mais, use o botão Recomeçar."
   fi
   g log --format=%s | grep -q 'pudim' || falhar "Não encontrei um commit com a mensagem corrigida (\"pudim\")." \
     "git commit --amend -m \"Adiciona receita de pudim\""
@@ -366,15 +410,15 @@ verificar_12() {
     :
   else
     falhar "O commit que introduziu o bug sumiu do histórico." \
-      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Recomece com reset.sh 12 e use git revert."
+      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Clique em Recomeçar e tente git revert --no-edit com o hash do erro."
   fi
   if g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'colher de sopa de sal'; then
-    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert <hash>."
+    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert --no-edit seguido do hash."
   fi
   g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'manteiga' || falhar "brigadeiro.md não tem mais a manteiga." \
     "O revert deveria devolver a linha original."
   g rev-list "$base..HEAD" --format=%s | grep -qi '^revert' || falhar "Não há um commit de revert no histórico." \
-    "git revert <hash-do-commit-do-bug>"
+    "git revert --no-edit HASH"
   exigir_arvore_limpa
 }
 
@@ -399,7 +443,7 @@ verificar_13() {
       "Na branch feature/sopas, rode git stash pop."
   fi
   [[ -z "$(merges_desde "$base")" ]] || falhar "Apareceu um merge commit, o que não era esperado aqui." \
-    "Recomece com reset.sh 13 se ficou confuso."
+    "Use o botão Recomeçar se ficou confuso."
 }
 
 # ---------------------------------------------------------------------------
@@ -420,7 +464,7 @@ verificar_remoto_comum() {
     local ahead behind
     ahead="$(g rev-list --count origin/main..HEAD)"; behind="$(g rev-list --count HEAD..origin/main)"
     falhar "Sua main e a origin/main não estão iguais (você está $ahead à frente e $behind atrás)." \
-      "Se estiver atrás: git pull. Se estiver à frente: git push."
+      "Se estiver atrás, use git pull --no-edit. Se estiver à frente, use git push."
   fi
   if ! g -C "$bare" log --format=%an "$base..main" | grep -v "$COLEGA_NOME" | grep -q .; then
     falhar "O remoto ainda não tem nenhum commit seu." "Faça commit e git push."
@@ -435,14 +479,88 @@ verificar_15() {
   local base; base="$(lab_meta_get base)"
   local m; m="$(tem_marcadores || true)"
   [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
-    "Edite o arquivo deixando só o conteúdo final, depois git add e git commit."
+    "Edite o arquivo deixando só o conteúdo final. Use git add e git commit --no-edit."
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit integrando a mudança do colega." \
-    "git pull traz o commit do colega; resolva o conflito, git add, git commit e git push."
+    "Use git pull para integrar o commit do colega. Resolva o conflito, faça git add, git commit --no-edit e git push."
+  exigir_preco_unico
+}
+
+# ---------------------------------------------------------------------------
+# Desafio 16 — o fork e o pull request ficam no GitHub
+verificar_16() {
+  if [[ ! -d .git ]]; then
+    falhar "Falta clonar o fork na pasta do desafio." "Crie o fork no GitHub e copie o comando do passo 2."
+    return
+  fi
+  conta_github || return 0
+  local origem turma
+  origem="$(g config --get remote.origin.url || true)"
+  turma="$(g config --get remote.upstream.url || true)"
+  if [[ "${origem%.git}" != "https://github.com/$conta/receitas-de-pizza" ]]; then
+    falhar "O origin precisa apontar para o seu fork. Confira se você clonou o projeto original por engano." \
+      "git remote set-url origin https://github.com/$conta/receitas-de-pizza.git"
+  fi
+  if [[ "${turma%.git}" != "https://github.com/fsilva-alt/receitas-de-pizza" ]]; then
+    falhar "Falta o remoto upstream com o endereço do projeto da turma." \
+      "git remote add upstream https://github.com/fsilva-alt/receitas-de-pizza.git"
+  fi
+  if ! existe_branch minha-pizza; then
+    falhar "A branch minha-pizza não existe." "git switch -c minha-pizza"
+    return
+  fi
+  exigir_branch minha-pizza
+  local base ponta
+  base="$(g merge-base upstream/main minha-pizza 2>/dev/null || true)"
+  if [[ -z "$base" ]]; then falhar "Falta buscar a main da turma." "git fetch upstream"; return; fi
+  ponta="$(g rev-parse minha-pizza)"
+  if ! g merge-base --is-ancestor "$base" "$ponta" ||
+     ! g diff --name-only --diff-filter=A "$base" "$ponta" -- pizza.md | grep -q . ||
+     ! g show minha-pizza:pizza.md | grep -q '[^[:space:]]'; then
+    falhar "A branch minha-pizza precisa incluir a receita em pizza.md." "Salve a receita, adicione pizza.md e faça o commit."
+  fi
+  if [[ "$(g rev-parse --abbrev-ref 'minha-pizza@{upstream}' 2>/dev/null || true)" != "origin/minha-pizza" ]]; then
+    falhar "A branch ainda não está ligada a origin/minha-pizza (sem upstream)." "git push -u origin minha-pizza"
+  elif [[ "$ponta" != "$(gh api "repos/$conta/receitas-de-pizza/branches/minha-pizza" --jq .commit.sha 2>/dev/null || true)" ]]; then
+    falhar "Não consegui confirmar a branch minha-pizza no seu fork." "Confira a conexão e rode git push -u origin minha-pizza."
+  elif ! proposta="$(gh api "repos/fsilva-alt/receitas-de-pizza/pulls?state=all&base=main&head=$conta:minha-pizza" \
+      --jq '[.[] | select(.state == "open" or .merged_at != null)][0].head.sha // ""' 2>/dev/null)"; then
+    falhar "Não consegui consultar o pull request." "Confira a conexão com o GitHub."
+  elif [[ "$ponta" != "$proposta" ]]; then
+    falhar "A turma ainda não recebeu esta versão da receita." "Confira o último push e abra o pull request do passo 7."
+  fi
+  exigir_arvore_limpa
 }
 
 # ---------------------------------------------------------------------------
 # Relatório
 # ---------------------------------------------------------------------------
+
+# json_str TEXTO — imprime TEXTO como string JSON.
+json_str() {
+  local s="$1"
+  s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"; s="${s//$'\t'/\\t}"
+  s="${s//$'\e'/}"
+  printf '"%s"' "$s"
+}
+
+# relatorio_json NN — o mesmo resultado de relatorio, em JSON, para o painel do GitCourse.
+relatorio_json() {
+  local nn="$1" i sep=""
+  printf '{"desafio":%s,"titulo":%s,"ok":%s,"extra":%s,"falhas":[' \
+    "$(json_str "$nn")" "$(json_str "$(lab_nome "$nn")")" \
+    "$( (( ${#FALHAS_PROBLEMA[@]} == 0 )) && echo true || echo false)" "$(json_str "$EXTRA")"
+  for i in "${!FALHAS_PROBLEMA[@]}"; do
+    printf '%s{"problema":%s,"dica":%s}' "$sep" "$(json_str "${FALHAS_PROBLEMA[$i]}")" "$(json_str "${FALHAS_DICA[$i]}")"
+    sep=","
+  done
+  printf '],"mensagens":['
+  sep=""
+  for i in "${!MENSAGENS[@]}"; do printf '%s%s' "$sep" "$(json_str "${MENSAGENS[$i]}")"; sep=","; done
+  printf ']}\n'
+  (( ${#FALHAS_PROBLEMA[@]} == 0 ))
+}
+
 relatorio() {
   local nn="$1"
   local titulo; titulo="Desafio $nn — $(lab_nome "$nn")"

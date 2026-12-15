@@ -1,94 +1,68 @@
 # Guia do professor
 
-Este guia reúne a preparação da aula, o funcionamento dos laboratórios e as soluções para os problemas mais comuns.
+A aula dura três horas, com intervalo depois do 07. Para abrir o roteiro no aplicativo, use **Ajuda → Para quem dá a aula**. O [cronograma](ementa.md) traz os horários de cada atividade.
 
-## Antes do evento
+## Antes da aula
 
-- [ ] Garantir que o repositório `fsilva-alt/devops-git` está público, com o `install.sh` na branch `main` (é dele que o `curl` do instalador lê).
-- [ ] Testar num Codespace em branco novo: rodar o instalador, concluir o login pelo navegador solicitado por ele, abrir um terminal novo e cronometrar os desafios 0 a 15. Conferir o push do desafio 6 e a retomada em outro terminal; a autenticação deve estar pronta antes da aula.
-- [ ] Testar o desafio 16 com uma conta diferente de `fsilva-alt`: conferir acesso público a `fsilva-alt/receitas-de-pizza`, fork, clone, push e abertura do PR. Combinar com os monitores onde os alunos entregarão os links e quem revisará as receitas.
-- [ ] Pedir aos alunos que façam a seção "Antes da aula" do README **pelo menos um dia antes** e parem o Codespace.
-- [ ] Combinar com os monitores: sugestão de 1 monitor para cada 25 pessoas.
-- [ ] Preparar o Zoom: chat liberado, um monitor de olho no chat, salas simultâneas opcionais para atendimento individual.
+Distribua o executável pelo canal da turma ou copie o arquivo para os computadores. Cada aluno usa a própria conta do Windows. O Git, os exemplos, os repositórios e as soluções já vêm no pacote. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub. Se a rede cair, avance para os exercícios locais e retome os três depois.
 
-## Como o ambiente funciona por dentro
+> Abra o GitCourse antes da aula em um computador com Windows 10 ou 11 de 64 bits e cerca de 1,5 GB livres. A primeira abertura pode levar dois minutos. Clique em **Copiar** ao lado de `git --version`, cole no terminal com **Ctrl+V** e pressione **Enter**. Em **Antes de começar**, clique em **Conectar GitHub**, autorize no navegador e confira o nome da conta no curso. Se o Windows bloquear o programa, avise o professor ou a equipe de TI.
 
-| Arquivo | Função |
+Teste a projeção ou o compartilhamento da janela. Ajuste o zoom com **Ctrl++** e **Ctrl+−**. Em telas pequenas, **Ctrl+Alt+G** oculta o grafo. Use um nome de demonstração e um e-mail como `ana@curso.test`.
+
+## Como conduzir a prática
+
+1. Nos primeiros dez minutos, teste o terminal e faça o **00** com a turma. Mostre como copiar e colar um comando por vez e esperar o próximo `$`.
+2. Nos **Slides**, explique o conceito e peça uma previsão. Por exemplo, “Depois do `git add`, o que vai aparecer em `git diff`?”
+3. Anuncie o número do desafio e a hora de voltar. “Vamos ao 03. Façam dois commits na branch de sobremesas. Voltamos em cinco minutos.” Na lista, clique em **03** e depois em **Desafio**.
+4. Projete o desafio e indique o número do passo. A turma vê a sequência completa. **Verificar** salva os arquivos e aponta o que falta. Use **Mostrar dica** antes de abrir **Ver solução**.
+5. Ao final, escolha uma resposta à pergunta do painel para discutir com a turma. Peça que alguém mostre no grafo ou no terminal o que mudou.
+
+**Online**, fixe no chat o número e o horário de volta. Combine mensagens curtas como “03 OK” e “03 ajuda, passo 2”. Peça apenas a mensagem de erro, sem dados pessoais.
+
+**Na sala**, deixe o número no quadro. Peça que levante a mão quem terminou. Se alguém estiver sem computador, forme uma dupla e alterne quem digita a cada desafio.
+
+## Como explicar os remotos
+
+Os desafios 06 e 07 usam um repositório privado na conta do aluno. No 16, a turma abre pull requests públicos em [fsilva-alt/receitas-de-pizza](https://github.com/fsilva-alt/receitas-de-pizza). Para demonstrar o fork, use uma conta diferente da dona do projeto. Os desafios 14 e 15 simulam um colega em repositórios locais.
+
+| Desafio | Demonstração e pergunta |
 |---|---|
-| `install.sh` | Clona o curso em `~/devops-git`, roda o `setup.sh`, autentica com `gh` pelo navegador (ou reutiliza login salvo), configura o Git e coloca `scripts/` no `PATH`. O bloco do curso no bash/zsh também remove tokens de ambiente nos terminais do Codespaces para usar a credencial salva. Idempotente; rodar de novo atualiza o curso |
-| `scripts/setup.sh` | Define `init.defaultBranch`, `core.editor`, `pull.rebase`; gera os labs dos desafios 01–15 em `~/labs` (o 07 usa a pasta do 06). Idempotente: não apaga o que já existe. `--force` regenera tudo |
-| `scripts/labs.sh` | Uma função `gerar_NN` por desafio; commits com autor e data fixos, então os hashes são iguais em todas as máquinas |
-| `scripts/checks.sh` | Uma função `verificar_NN` por desafio; cada falha vem com uma dica |
-| `scripts/check.sh NN` | Roda a verificação. Sai com 0 quando concluído |
-| `scripts/reset.sh NN` | Apaga e regenera **só** o lab NN |
-| `scripts/colega.sh NN` | Clona o bare de `~/labs/.remotos/NN.git` numa pasta temporária, commita como "Colega Invisível" e faz push |
-| `tests/rodar.sh` | Roda `tests/solucoes.sh` num container Ubuntu limpo: resolve todos os desafios locais e confere que a verificação reprova antes e aprova depois |
+| 06 | Abra `aprendizados.md` e confira `git remote -v`. Onde fica o repositório que recebeu os commits? |
+| 07 | No passo 3, mostre o diff antes de aceitar a proposta. Compare o grafo antes e depois de `git pull`. Qual das duas branches mudou primeiro? |
+| 14 e 15 | Clique em **Simular o colega** no passo 2. Por que o primeiro push do 14 falha? Qual linha causou o conflito no 15? |
+| 16 | Mostre a diferença entre o projeto da turma e o fork. Peça que cada aluno explique o destino do push e o da proposta. A atividade termina com a proposta em revisão. |
 
-Cada lab guarda metadados em `.git/lab/` (o hash do commit base, por exemplo), que as verificações usam. O aluno não vê isso no `git log`.
+O 07 usa a pasta do 06. Os demais desafios podem ser feitos em qualquer ordem depois do 00. Se faltar tempo, deixe **09, 13 e 15** para depois. Juntos, eles ocupam 17 minutos.
 
-Os labs ficam **fora** do repositório do curso para evitar repositórios Git aninhados e confusão ao consultar o `git status` do curso.
+## Quando alguém precisa de ajuda
 
-O desafio 16 é criado pelo próprio aluno com `git clone`, em `~/labs/16-contribua-com-um-fork`. Sua verificação é manual; `check.sh` atende os desafios 00–15 e `reset.sh` recria os labs 01–15. O desafio 07 acontece na pasta do 06: `check.sh 07` verifica nessa pasta, e para recomeçá-lo usa-se `reset.sh 06`.
+| O que aconteceu | Como retomar |
+|---|---|
+| Chegou no meio da aula | Faça o 00 e clique no número da turma em **Módulos**. Se a turma estiver no 07, faça o 06 antes ou acompanhe uma dupla até o intervalo. |
+| O terminal sumiu | Clique em **Terminal** no canto inferior direito. |
+| A lista de aulas sumiu | Clique em **Mostrar módulos** no canto superior esquerdo. |
+| O terminal está na pasta errada | Use **Ajuda → Terminal e painéis → Novo terminal na pasta certa**. |
+| Fechou o aplicativo | Reabra o mesmo arquivo na mesma conta. O curso volta ao desafio aberto. Confira `git status` antes de repetir um comando. |
+| O comando terminou sem resposta | Se o `$` voltou, o terminal está livre. Confira o resultado com `git status`. No 00, consulte o nome e o e-mail no último passo. |
+| Apareceu `Author identity unknown` | Faça o 00, clique em **Verificar** e volte ao desafio anterior. |
+| O Git está esperando uma mensagem | Abra a aba `MERGE_MSG` ou `COMMIT_EDITMSG`, salve com **Ctrl+S** e feche com **Ctrl+W**. |
+| Houve conflito ou rejeição | Os conflitos de 05 e 15 e o primeiro push rejeitado de 14 fazem parte da aula. Siga o próximo passo. |
+| O 07 ainda mostra a versão antiga | Confira se a proposta foi aceita. Volte à `main` e rode `git pull` antes de apagar a branch. |
+| A proposta ficou desatualizada | Publique o commit novo com `git push`. Confira o pull request no GitHub. |
+| O clone do 16 diz que a pasta já tem arquivos | Se `mucarela.md` já estiver lá, confira `git remote -v` e continue no passo 3. |
+| Precisa refazer | **Recomeçar** guarda uma cópia e recria o laboratório. **06 e 07 recomeçam juntos**. No 00, basta repetir a configuração. |
 
-## Condução da aula
-
-### Ritmo
-
-- Anuncie cada desafio com o número e o horário de término. Peça que sinalizem no chat com ✅ quando `check.sh NN` aprovar.
-- Quando cerca de 70% sinalizarem, avise que falta 1 minuto e passe ao próximo bloco ao fim desse prazo. Quem ainda estiver fazendo o desafio recebe ajuda de um monitor; quem terminar cedo pode fazer a missão extra.
-- Até o intervalo, a turma faz commits (Desafios 1 e 2), branches e merges (3 a 5) e um pull request (6 e 7). Depois do intervalo vêm os Desafios 8 a 15, sobre staging seletivo, histórico, desfazer mudanças, stash e remotos, e o Desafio 16, um PR para outro projeto.
-- Se houver 5 minutos de atraso ao final do Módulo 6, deixe o **Desafio 9** como tarefa de casa. Se precisar de mais tempo, faça o mesmo com o **Desafio 13** (ao fim do bloco de stash) e o **Desafio 15** (antes do desafio do fork).
-- O login para os **Desafios 6, 7 e 16** acontece no `install.sh`, na preparação antes da aula. Se alguém instalou uma versão antiga, peça que rode o instalador novamente e abra um terminal novo. Para recuperar um acesso que falhou, use a [autenticação do desafio 6](../exercises/06-publique-no-github/README.md#autenticação-no-codespaces).
-- Os **Desafios 6 e 7** são o primeiro contato com o GitHub e vêm logo antes do intervalo. Quem tiver problema de autenticação pode resolvê-lo com um monitor durante o intervalo; os desafios seguintes, do 8 ao 15, não dependem do GitHub.
-- No **Desafio 16**, reforce o destino do PR: `fsilva-alt/receitas-de-pizza:main`, recebendo a branch `minha-pizza` do fork de cada aluno. A entrega é o link do PR aberto; o merge pode acontecer depois da revisão. Cada aluno usa `pizza-SEU-USUARIO.md` para reduzir conflitos entre contribuições.
-
-### Compartilhamento de tela
-
-Mostre o seu próprio Codespace, não slides, sempre que possível. Rode os comandos ao vivo e deixe o `git log --oneline --graph --all` na tela. A extensão Git Graph está instalada e ajuda a visualizar branches e merges, mas ensine o terminal primeiro.
-
-### Editor
-
-O `setup.sh` define `core.editor "code --wait"`. Quando `git merge`, `git revert` ou `git commit` sem `-m` precisarem de uma mensagem, o VS Code abre uma aba para editá-la. Avise **antes do Desafio 4**, o primeiro em que isso acontece: "salve e feche a aba para o Git continuar". Enquanto a aba estiver aberta, o terminal aguarda o editor.
-
-## Problemas comuns
-
-| Sintoma | Causa | Solução |
-|---|---|---|
-| `check.sh: command not found` | Terminal aberto antes de o instalador mexer no `.bashrc`/`.zshrc` | `source ~/.bashrc` (ou `~/.zshrc`), ou abrir um terminal novo; em último caso `bash ~/devops-git/scripts/check.sh NN` |
-| Instalador falhou no `curl` | Sem rede, ou URL digitada errada | Conferir a linha; se persistir, `git clone https://github.com/fsilva-alt/devops-git ~/devops-git && bash ~/devops-git/install.sh` |
-| `Author identity unknown` no commit | Desafio 0 não feito | `git config --global user.name/user.email` |
-| Terminal "travado" após `git merge` | Esperando o editor | Procurar a aba `COMMIT_EDITMSG` no VS Code, salvar e fechar |
-| Vim aberto (`~` nas linhas) | `core.editor` não definido | `Esc`, `:q!`, `Enter`; depois `git config --global core.editor "code --wait"` |
-| `Need to specify how to reconcile divergent branches` | `pull.rebase` não definido | `git config --global pull.rebase false` |
-| Aluno perdido no meio de um desafio | Estado inconsistente | `reset.sh NN` e recomeçar; leva segundos |
-| Pasta do lab sumiu / `No such file or directory` | Rodou `reset.sh` de dentro da pasta | `cd` de novo para a pasta |
-| `push` dos Desafios 6 ou 7 pede senha ou falha com 403 | Token automático do Codespace sem acesso ao repositório, ou URL/conta incorreta | Conferir `git remote -v` e seguir a [autenticação do desafio 6](../exercises/06-publique-no-github/README.md#autenticação-no-codespaces): remover as variáveis do terminal, login pelo navegador e `setup-git`; repetir o push com `-u` para a branch do desafio |
-| `gh auth login` recusa login porque usa `GITHUB_TOKEN` ou `GH_TOKEN` | Terminal antigo ou configuração do instalador não carregada; variável tem prioridade sobre o login salvo | Abrir um terminal novo após instalar; para corrigir no atual, `unset GH_TOKEN GITHUB_TOKEN` antes do login |
-| `main has no upstream branch` após um 403 | O primeiro push com `-u` falhou | Resolver a autenticação e repetir `git push -u origin main` |
-| `check.sh 06` reclama de `aprendizados.md`, mas há `aprendizado.md` | Nome no singular | Seguir a [correção do nome e conteúdo](../exercises/06-publique-no-github/README.md#já-fez-commit-de-aprendizadomd-no-singular): renomear com `git mv`, completar três aprendizados, fazer commit e push |
-| Repositório do Desafio 6 foi criado com README | Aluno marcou "Add a README" ao criar | O push é rejeitado; `git pull --allow-unrelated-histories origin main` e depois `git push -u origin main`, ou criar outro repositório vazio |
-| `push` do Desafio 16 falha com 403 | `origin` aponta para o projeto original ou o token não permite escrita no fork | Conferir `git remote -v`: `origin` deve apontar para a conta do aluno; seguir a autenticação do desafio 6 e repetir `git push -u origin minha-pizza` |
-| PR do Desafio 16 foi aberto no próprio fork | Destino escolhido incorretamente | Abrir o PR no original usando **compare across forks**: base `fsilva-alt/receitas-de-pizza:main`, head `ALUNO/receitas-de-pizza:minha-pizza`; fechar o PR aberto no destino errado |
-| Codespace lento ou não abre | Franquia esgotada ou região sobrecarregada | Verificar em github.com/codespaces; parar Codespaces antigos |
-| Os arquivos não estão no Codespace | Codespace anterior foi **excluído** (não só parado) | Criar outro Codespace; o `setup.sh` recria os labs no estado inicial. O trabalho publicado no GitHub continua disponível lá |
-
-### Diagnóstico de autenticação nos desafios 6, 7 e 16
-
-- `user.name`/`user.email` são a autoria dos commits; `whoami` é o usuário Linux. Confira a conta GitHub ativa com `gh auth status --hostname github.com`.
-- A conta correta no `gh auth status` e até `permissions.push: true` na API do repositório não garantem que o **token em uso** permite aquele push. O token automático pode estar limitado a outro repositório. Só rodar `gh auth setup-git` reutiliza a mesma credencial; faça o `unset` antes do login pelo navegador.
-- O `gh` pode salvar o login em arquivo quando não há `keyring`. Não use a presença dessa palavra como teste de autenticação; confira a conta e o estado do login com `gh auth status`.
-- `working tree clean` só descreve as mudanças locais. Confira o envio bem-sucedido e os arquivos na página do GitHub. Nos desafios 6 e 7, confira também o conteúdo de `aprendizados.md`; no 7, confira o PR como **Merged**.
-- Use o token mascarado de `gh auth status` para diagnóstico. Não peça ao aluno para imprimir variáveis de token. Se uma credencial aparecer no chat ou na tela compartilhada, revogue-a e refaça o login.
-
-## Ajustes fáceis
-
-- **Mudar o tema das receitas:** só `scripts/labs.sh`. As verificações dependem de alguns nomes de arquivo e de trechos (`45,00`, `2 batatas`, `manteiga`); procure em `scripts/checks.sh` antes de trocar.
-- **Adicionar um desafio com verificação automática:** acrescente o nome em `LAB_NOMES` (`scripts/lib.sh`), uma função `gerar_NN` em `labs.sh`, uma `verificar_NN` em `checks.sh`, o enunciado em `exercises/` e um bloco em `tests/solucoes.sh`. Ajuste `ULTIMO_LAB` e, se o desafio usar a pasta de outro (como o 07 usa a do 06), a função `lab_pasta`.
-- **Desafio com conferência manual, como o 16:** mantenha o enunciado, o gabarito, o índice, a ementa e os slides atualizados, com os critérios de entrega no GitHub.
-- **Rodar os testes:** `tests/rodar.sh` (precisa de Docker). Rode sempre que mexer em `labs.sh` ou `checks.sh`.
+Se o problema continuar, abra **Módulos → ⋯ → Diagnóstico do curso**. Confira o relatório em particular com o aluno.
 
 ## Encerramento
 
-1. `check.sh 06` e `check.sh 07` para conferir que o trabalho está no GitHub. No desafio 16, conferir o PR no projeto original e receber o link do aluno.
-2. Parar ou excluir o Codespace. Reforce: **parado ainda consome armazenamento**; excluído não. Os labs são descartáveis.
-3. Próximos passos sugeridos: [Pro Git](https://git-scm.com/book/pt-br/v2) (gratuito, em português), [Learn Git Branching](https://learngitbranching.js.org/?locale=pt_BR) (interativo), e contribuir com outro projeto open source via fork e pull request.
+Peça que os alunos mostrem a receita e o resultado de **Verificar** na própria tela. No 16, a turma pode revisar as receitas em duplas. Quem terminou pode explicar como faria para publicar outra versão.
+
+Cada versão guarda o progresso e o trabalho em pastas próprias. Na versão 1.1.1, por exemplo, os exercícios ficam em `%USERPROFILE%\GitCourse\v1.1.1\labs`. As cinco cópias mais recentes de cada pasta ficam em `%LOCALAPPDATA%\GitCourse\v1.1.1\backups`. Para continuar uma aula, distribua a mesma versão.
+
+## Preparar um computador para outra turma
+
+Use **Ajuda → Apagar dados e reiniciar o curso** apenas se a turma anterior já tiver guardado os arquivos que deseja manter. A confirmação mostra o número da versão. **Apagar e reiniciar** remove os exercícios, as cópias de segurança, o progresso, a configuração do editor, a identidade do Git e a conexão local com o GitHub. O curso abre novamente em **Antes de começar**. O programa preserva as outras versões e os projetos no site do GitHub.
+
+Para revisar a aula sem perder o progresso, feche o aplicativo normalmente e reabra o mesmo executável.

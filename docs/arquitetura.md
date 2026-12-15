@@ -1,0 +1,113 @@
+# Arquitetura do GitCourse
+
+Um IDE de ensino de Git para Windows: o VSCodium completo, com o Git Bash e o GitHub CLI empacotados, e uma extensão que transforma o editor no curso. Tudo cabe num único `GitCourse.exe`, sem instalação nem direitos de administrador.
+
+```text
+GitCourse.exe  (C#, .NET Framework 4.x do Windows)
+  │  extrai o pacote embutido (zip) na primeira abertura, com trava, verificação de SHA-256,
+  │  rejeição de caminhos fora do destino e renomeação atômica
+  ▼
+%LOCALAPPDATA%\GitCourse\packages\<versão>\          substituível a cada versão
+  editor\                    VSCodium (zip oficial, sem pasta data)
+    resources\app\extensions\gitcourse\   ← extensão do curso, embutida
+  tools\git\                 Portable Git (Git Bash)
+  tools\gh\                  GitHub CLI
+  tools\bin\                 code, gh, git-credential-gitcourse, gitcourse-broker
+  course\                    chapters, scripts, styles, course.yml, gabarito
+  profile-defaults\settings.json
+%LOCALAPPDATA%\GitCourse\v<versão>\profile\   --user-data-dir, --extensions-dir, gitconfig do curso, gh
+%LOCALAPPDATA%\GitCourse\v<versão>\progress\  progress.json
+%LOCALAPPDATA%\GitCourse\v<versão>\auth\      session.json (sem segredos), broker
+%USERPROFILE%\GitCourse\v<versão>\labs\       arquivos, histórico e remotos locais do aluno
+```
+
+## Botões da janela
+
+O botão **Terminal** usa a barra de status do editor. Ele mostra a sessão atual do Git Bash ou cria outra na pasta do desafio se a anterior foi encerrada. **Mostrar módulos** aparece na barra de título quando a lista fica oculta.
+
+O build incorpora `runtime/workbench.css` ao CSS da cópia do VSCodium incluída no curso. O script confere a integridade do arquivo original e registra o SHA-256 do CSS final no manifesto. Ao atualizar o VSCodium, confira a posição dos dois botões com a barra lateral oculta e com o terminal fechado.
+
+## Dados de cada versão
+
+O launcher usa a versão declarada no pacote para separar os arquivos e as configurações. O mesmo executável reutiliza o perfil, o cofre de credenciais, o histórico do terminal e as pastas de trabalho. Cada lançamento tem uma pasta de programas própria. A opção `--reset-runtime` extrai novamente os programas sem alterar o perfil.
+
+A restauração completa exige confirmação no aplicativo. A extensão encerra a sessão e grava um pedido exclusivo daquela execução. Após a saída do editor, o launcher confere a identificação das pastas, recria o perfil e abre o curso. As pastas de outras versões ficam intactas.
+
+## A extensão
+
+| Arquivo | Papel |
+|---|---|
+| `extension.js` | ativação: ambiente dos terminais, configurações, broker, views, comandos |
+| `src/controller.js` | módulo ativo, modos aula/desafio, Verificar, Ver solução, Recomeçar, colega, GitHub |
+| `src/course.js`, `src/markdown.js` | leitura dos capítulos, divisão em slides, Markdown no dialeto do coursekit |
+| `src/views/moduleCards.js` + `src/views/moduleModel.js` + `media/modules.*` | "Módulos" (webview): chave claro/escuro, progresso, conexão com o GitHub e um cartão por desafio, agrupados por parte |
+| `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
+| `src/views/fileTree.js` | "Arquivos": só a pasta do laboratório ativo, com ícones e decorações do Git |
+| `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
+| `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
+| `src/terminal.js` | Git Bash (login shell) na pasta do laboratório |
+| `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |
+| `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé) |
+
+### Ao escolher um módulo
+
+1. gera o laboratório com `setup.sh NN` se a pasta ainda não existir ou estiver vazia
+2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca
+3. aponta "Arquivos" e o grafo para a pasta do laboratório;
+4. abre um Git Bash com `cwd` nessa pasta;
+5. aplica o layout (aula: slides + grafo; desafio: editor + painel do desafio + grafo) com `vscode.setEditorLayout`;
+6. mostra o grafo se o módulo pedir (o aluno pode alternar).
+
+### Verificação
+
+O botão **Verificar** salva os arquivos e roda `check.sh --json NN` no Git Bash empacotado. As verificações são as mesmas do terminal (`scripts/checks.sh`): olham o estado real do repositório (topologia, refs, conteúdo), nunca o histórico de comandos, e podem atualizar referências remotas via `fetch`. O progresso é salvo pela extensão quando o aluno usa **Verificar**. O resultado aparece no painel, com cada problema e a dica correspondente.
+
+### Grafo
+
+`git log --all --date-order` (sem o stash), `for-each-ref` e `status --porcelain=v2`, sempre com `GIT_OPTIONAL_LOCKS=0` para não disputar o `index.lock` com o aluno. O layout em raias (`src/git/lanes.js`) é uma função pura, testada. Atualiza quando um comando termina no terminal (shell integration), quando algo muda na pasta ou no `.git`, quando a janela volta ao foco e após as ações do curso, com debounce. Mostra HEAD, branches, remotos e tags, destaca refs que se moveram e commits novos, e explica o commit clicado (pais, merge, HEAD).
+
+## Decisões em relação ao plano
+
+O plano de implementação foi seguido nos componentes e nos fluxos. Onde a implementação diverge, o motivo foi testado:
+
+| Plano | Implementação | Por quê |
+|---|---|---|
+| Launcher em Rust | Launcher em **C# 5**, compilado pelo `csc.exe` do .NET Framework 4.x | O compilador e o runtime fazem parte do Windows 10/11: o build não instala nada, e o executável roda sem dependências. Embutir 350 MB como recurso compila em ~1 s e o hash do pacote leva ~0,5 s. |
+| Zstandard/LZMA | Deflate (zip) | É o que o .NET Framework lê sem bibliotecas extras; a extração é paralela (até 6 leitores). |
+| Extensão em TypeScript | JavaScript com `// @ts-check`, sem etapa de build | A extensão é copiada como está; os testes rodam no Node do próprio VSCodium. |
+| Extensão instalada como VSIX no perfil | Extensão **embutida** em `resources/app/extensions` | Carrega sempre, sem passo de instalação, e é atualizada junto com o runtime. |
+| Trocar a pasta do workspace a cada módulo | O workspace é a pasta `labs`; as views do curso seguem o laboratório ativo | Trocar a primeira pasta do workspace reinicia o host de extensões (recarregaria a janela a cada módulo). Assim a troca é instantânea, sem junctions nem pasta "current". |
+| Explorer nativo na barra lateral | View "Arquivos" do curso (o Explorer continua no Ctrl+Shift+E) | Views de extensão entram no fim do Explorer; a view própria fica logo abaixo de "Módulos" e mostra só o laboratório ativo. |
+| Validadores declarativos em YAML | Biblioteca de verificações em bash já existente (`checks.sh`), com saída JSON | As verificações e os 100+ cenários de teste já existiam; rodam iguais no botão e no terminal. |
+| Laboratórios por versão | `%USERPROFILE%\GitCourse\v<versão>\labs` | Arquivos fora da pasta dos programas, separados por versão. |
+| Backend para revogar tokens | Prazo de 24 h aplicado no cliente; backend documentado como próximo passo | Ver [autenticação no GitHub](autenticacao-github.md). |
+| neo Git Graph opcional | Não empacotado | O grafo do curso cobre os desafios; empacotar outra extensão exige revisar versão e licença. |
+
+### Isolamento do Git
+
+- `GIT_CONFIG_GLOBAL` aponta para o gitconfig do curso: `git config --global` funciona como ensinado, sem tocar o `~/.gitconfig` do computador.
+- `GIT_CONFIG_NOSYSTEM=1` ignora o gitconfig do Portable Git, que ligaria o gerenciador de credenciais do Windows; os poucos padrões úteis dele (`core.fscache`, `core.symlinks`, `help.format`) vêm por `GIT_CONFIG_COUNT`, junto com `core.autocrlf=false` (os labs e as verificações usam LF) e o ajudante de credenciais do curso para `https://github.com`. Nenhum valor é vazio, porque o PowerShell e o .NET descartam variáveis vazias.
+- O launcher define essas variáveis para o VSCodium inteiro; a extensão as repete para os terminais (`environmentVariableCollection`) e para os scripts.
+- `VSCODE_PORTABLE` aponta para o perfil do curso: o `argv.json` e os temporários do editor também ficam lá, e nada é escrito em `~/.vscode-oss`.
+
+## Build e testes
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build\build.ps1          # tudo: stage, testes, pacote, exe
+powershell -ExecutionPolicy Bypass -File build\build.ps1 -Stage -Test
+powershell -ExecutionPolicy Bypass -File build\dev.ps1            # app com o conteúdo do repositório
+powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.0.0-win-x64.exe
+```
+
+- `build\toolchain.lock.json` fixa versão, URL e SHA-256 de cada componente; o build recusa um arquivo que não confere.
+- `tests\solucoes.sh` (via `tests\rodar.ps1`): 100+ cenários dos laboratórios, no Git Bash empacotado, em pastas temporárias.
+- `extension\test\*.test.js`: Markdown e slides de todos os capítulos, raias do grafo, leitura de repositórios reais, sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker.
+- `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
+- `.github/workflows/release-windows.yml`: o mesmo build num runner Windows a cada push na `main` e em pull requests; quando uma release é publicada no GitHub, usa a tag como versão (`v1.2.0` → `1.2.0`) e anexa o executável e o `.sha256` à release.
+
+## Próximos passos
+
+- Assinar o executável (`GITCOURSE_SIGN_PFX`) para evitar o aviso do SmartScreen.
+- Backend opcional para revogar tokens no prazo.
+- Comparação "esperado × atual" no grafo para alguns desafios.
+- Pacote de idioma pt-BR da interface do VSCodium e build ARM64.

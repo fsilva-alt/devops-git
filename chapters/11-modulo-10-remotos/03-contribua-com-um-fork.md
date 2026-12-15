@@ -1,0 +1,102 @@
+---
+duration: 15
+exercise: "16"
+id: 16-pizzaria
+question: "Onde você publicou a branch? Quem pode aceitar a receita no projeto original?"
+folder: 16-pizzaria
+github: true
+requiresInternet: true
+graph: false
+---
+
+# Contribua com um fork
+
+{.lead}
+A turma tem um livro de pizzas. Você vai propor uma receita nova sem alterar a versão que os colegas usam.
+
+::::columns
+:::card Projeto da turma
+É o original. Já tem uma receita de muçarela. Quem mantém o projeto decide o que entra na `main`.
+:::
+:::card Seu fork
+É uma cópia do projeto em que você pode publicar suas próprias branches. Essa cópia fica na sua conta do GitHub.
+:::
+::::
+
+<p class="eyebrow">Conceito</p>
+
+## Qual é a diferença entre fork e clone?
+
+**Criar um fork** dá a você uma cópia independente do projeto. No GitHub, essa cópia fica na sua conta. Depois do fork, confira se o endereço começa com seu nome de usuário.
+
+**Clonar** traz o histórico do fork para a pasta onde você vai trabalhar.
+
+:::note Por que ter duas cópias?
+Você pode publicar no seu fork mesmo sem permissão de escrita no projeto original. Quando a receita estiver pronta, abra uma proposta para a turma.
+:::
+
+<p class="eyebrow">Comandos</p>
+
+## Para onde vai cada mudança?
+
+| Nome | Aponta para | O que você faz |
+| --- | --- | --- |
+| `origin` | Seu fork | Publica sua branch com `push` |
+| `upstream` | Projeto da turma | Busca novidades com `fetch` |
+
+O **clone** cadastra o `origin`. Você cadastra o `upstream` e confere os dois endereços com `git remote -v`.
+
+O destino da proposta é a `main` da turma. O envio deixa a receita disponível para revisão e preserva a versão atual do livro.
+
+<p class="eyebrow">Tarefa · 15 min</p>
+
+## O desafio
+
+:::steps
+1. Abra [o projeto da turma no GitHub](https://github.com/fsilva-alt/receitas-de-pizza). Clique em **Fork**, escolha sua conta e clique em **Create fork**. Mantenha o nome `receitas-de-pizza`. Se já tem esse fork, use o mesmo.
+
+2. Clone o fork. O ponto no fim indica a pasta atual. Se `mucarela.md` já aparece em **Arquivos**, pule para o próximo passo.
+
+   ```console
+   $ git clone https://github.com/SEU-USUARIO/receitas-de-pizza.git .
+   ```
+
+3. Cadastre o projeto original como `upstream`. Busque as branches e confira os dois endereços.
+
+   ```console
+   $ git remote add upstream https://github.com/fsilva-alt/receitas-de-pizza.git
+   $ git fetch upstream
+   $ git remote -v
+   ```
+
+4. Crie uma branch. Se já publicou essa branch em outra tentativa, use `git switch minha-pizza` para continuar. Em **Arquivos**, abra `mucarela.md` para ver como a turma organiza as receitas.
+
+   ```console
+   $ git switch -c minha-pizza
+   ```
+
+5. Use **Ctrl+N** para criar `pizza.md`. Escreva o nome da pizza, os ingredientes e o modo de preparo. Salve e confira a receita.
+
+   ```console
+   $ git add pizza.md
+   $ git diff --staged
+   ```
+
+6. Seu fork é público. Confira o conteúdo e o e-mail do commit antes de publicar a branch.
+
+   ```console
+   $ git commit -m "Adiciona minha receita de pizza"
+   $ git push -u origin minha-pizza
+   ```
+
+7. Confira a receita com o primeiro comando. O segundo abre um pull request **público** no projeto da turma. Se o PR já estiver aberto, o push atualiza a proposta.
+
+   ```console
+   $ git diff upstream/main...HEAD -- pizza.md
+   $ gh pr create --repo fsilva-alt/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title "Minha receita de pizza" --body "Receita da aula de Git."
+   ```
+:::
+
+:::card Clique em Verificar
+A proposta contém o último commit do seu fork. Mostre a mudança ao professor. O exercício termina antes da aprovação.
+:::

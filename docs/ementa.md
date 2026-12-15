@@ -1,26 +1,24 @@
-# Ementa — Curso de Git no GitHub Codespaces
+# Ementa — Curso de Git (GitCourse)
 
 | Item | Definição |
 |---|---|
-| Formato | Aula síncrona via Zoom, com prática no Codespace individual de cada pessoa |
+| Formato | Aula ao vivo, online ou presencial, com prática no GitCourse, um editor com aulas, terminal Git Bash e grafo do Git, num único executável para Windows |
 | Duração | 3 horas |
 | Turma | Cerca de 100 pessoas |
 | Público | Iniciantes, sem experiência prévia com Git |
-| Pré-requisitos | Conta GitHub pessoal e navegador atualizado |
-| Preparação | Criar um Codespace em branco e executar o comando de instalação antes do dia da aula |
+| Pré-requisitos | Windows 10 ou 11 (64 bits), cerca de 1,5 GB livres em disco. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub |
+| Preparação | Baixar o `GitCourse.exe` e abri-lo uma vez antes do dia da aula (a primeira abertura prepara o curso em 1 a 2 minutos) |
 
 ## Objetivos de aprendizagem
 
-Ao final, a pessoa deverá ser capaz de:
+Ao final da aula, cada aluno terá praticado como
 
-- explicar as três áreas do Git: diretório de trabalho, staging area e repositório;
-- criar commits bem delimitados, com mensagens claras;
-- trabalhar com branches e resolver conflitos de merge;
-- publicar um repositório no GitHub e abrir um pull request;
-- investigar o histórico de um projeto;
-- desfazer mudanças com segurança, antes e depois do commit;
-- sincronizar com um repositório remoto que outras pessoas também atualizam;
-- contribuir com outro projeto usando fork, clone e PR para o repositório original.
+- escolher o que entra em cada commit e escrever mensagens claras
+- trabalhar em branches e resolver conflitos de merge
+- publicar uma branch e revisar um pull request no GitHub
+- investigar o histórico e desfazer mudanças
+- sincronizar o trabalho com o de um colega
+- contribuir com uma receita por meio de um fork.
 
 ## Conteúdo por módulo
 
@@ -32,7 +30,7 @@ Até o intervalo, a aula cobre commit, branch, merge e pull request. Depois do i
 | 2. Registrando mudanças | `add`, `commit`, `diff`, `diff --staged`, `log`; o que é uma boa mensagem de commit |
 | 3. Branches | Branch como ponteiro; `HEAD`; `switch`; merge fast-forward e de três vias; `branch -d` |
 | 4. Conflitos | Por que acontecem; marcadores; resolução; `merge --abort` |
-| 5. Pull requests | Local e remoto; `origin`; `remote add`; `push -u` e upstream; branch, push, pull request, merge na web, `pull` |
+| 5. Pull requests | Local e remoto; `origin`; `remote add`; `push -u` e upstream; branch, push, pull request, merge no remoto, `pull` |
 | 6. Staging seletivo | Commits pequenos e coesos; `add -p`; `.gitignore`; `rm --cached` |
 | 7. Histórico | `log --oneline --graph`, `show`, `blame`, `log -S`, `log --author`, `log -- arquivo` |
 | 8. Desfazendo | `restore`, `restore --staged`, `commit --amend`, `revert`; por que não reescrever o histórico compartilhado |
@@ -43,7 +41,7 @@ Até o intervalo, a aula cobre commit, branch, merge e pull request. Depois do i
 
 | Horário | Bloco | Conteúdo |
 |---|---|---|
-| 0:00–0:10 | Abertura | Logística do Zoom, abrir o Codespace, **Desafio 0** (identidade) guiado |
+| 0:00–0:10 | Abertura | Teste com `git --version`, sinais de ajuda, **Desafio 00** (identidade) guiado |
 | 0:10–0:18 | Módulo 1 | Controle de versão, commits como snapshots, as três áreas, `init`, `status` |
 | 0:18–0:24 | **Desafio 1** | Meu primeiro repositório |
 | 0:24–0:30 | Módulo 2 | `add`, `commit`, `diff`, `diff --staged`, `log`, boas mensagens |
@@ -53,8 +51,8 @@ Até o intervalo, a aula cobre commit, branch, merge e pull request. Depois do i
 | 0:48–0:54 | **Desafio 4** | Caminhos que divergem |
 | 0:54–0:59 | Módulo 4 | Conflitos: por que acontecem, marcadores, resolução, `merge --abort` |
 | 0:59–1:06 | **Desafio 5** | Resolva o conflito |
-| 1:06–1:11 | Módulo 5 | Local e remoto, `origin`, `push -u`, pull request, merge na web, `pull` |
-| 1:11–1:16 | **Desafio 6** | Publique no GitHub |
+| 1:06–1:11 | Módulo 5 | Local e remoto, `origin`, `push -u`, pull request, merge no remoto, `pull` |
+| 1:11–1:16 | **Desafio 6** | Seu primeiro push |
 | 1:16–1:23 | **Desafio 7** | Seu primeiro pull request |
 | 1:23–1:33 | Intervalo | |
 | 1:33–1:37 | Módulo 6 | Commits pequenos e coesos, `.gitignore` |
@@ -71,7 +69,7 @@ Até o intervalo, a aula cobre commit, branch, merge e pull request. Depois do i
 | 2:27–2:33 | **Desafio 14** | O colega invisível |
 | 2:33–2:40 | **Desafio 15** ⏱ | Conflito com o colega |
 | 2:40–2:55 | **Desafio 16** | Contribua com um fork |
-| 2:55–3:00 | Encerramento | Salvar o trabalho, parar ou excluir o Codespace, próximos passos |
+| 2:55–3:00 | Encerramento | Revisar as propostas de receita em duplas |
 
 ### Distribuição do tempo
 
@@ -86,11 +84,11 @@ Até o intervalo, a aula cobre commit, branch, merge e pull request. Depois do i
 
 ### Folga de tempo
 
-O cronograma ocupa as 3 horas previstas. Se houver atraso, os desafios **9, 13 e 15** (⏱) podem ficar como tarefa para depois da aula, liberando até 17 minutos.
+O cronograma completo ocupa as 3 horas previstas. Para uma primeira turma, reserve tempo para perguntas e retomadas. Se houver atraso, os desafios **9, 13 e 15** (⏱) podem ficar como tarefa para depois da aula, liberando até 17 minutos.
 
 ## Os 17 desafios
 
-Os desafios 1 a 15 ficam em `~/labs/NN-nome/`, cada um com seu próprio histórico Git. A exceção é o desafio 7, que usa a mesma pasta do 6, cujo conteúdo foi publicado em um novo repositório na conta GitHub do aluno. No desafio 0, o aluno configura sua identidade global no Git. No desafio 16, o aluno faz um fork de `fsilva-alt/receitas-de-pizza` e o clona em `~/labs/16-contribua-com-um-fork`; a conferência é manual pelo PR no projeto original. Os enunciados completos estão em `exercises/`.
+O curso abre o terminal na pasta de cada desafio. O **00** configura a autoria. O **07** usa a pasta do **06**. O curso confere os desafios 06, 07 e 16 no GitHub. Nos desafios 14 e 15, o colega e o remoto ficam no próprio computador.
 
 | # | Desafio | Tempo | Estado inicial | Tarefa | Verificação |
 |---|---|---:|---|---|---|
@@ -100,8 +98,8 @@ Os desafios 1 a 15 ficam em `~/labs/NN-nome/`, cada um com seu próprio históri
 | 3 | Branch de funcionalidade | 5 | `main` com 2 commits | `switch -c`, 2 commits, voltar, merge fast-forward | `main` tem os commits, sem merge commit |
 | 4 | Caminhos que divergem | 6 | `main` e `feature/bebidas` divergiram | Merge de três vias, `log --graph --all`, `branch -d` | Existe merge commit, branch removida |
 | 5 | Resolva o conflito | 7 | `main` e `ajuste-preco` mudam a mesma linha | Merge, resolver, `add`, `commit`; extra: `merge --abort` | Sem marcadores, merge concluído |
-| 6 | Publique no GitHub | 5 | Repositório local sem remoto | Criar `aprendizados.md`, commit, criar repositório vazio no GitHub, `remote add`, `push -u` | `HEAD` = `origin/main`, upstream definido |
-| 7 | Seu primeiro pull request | 7 | Mesma pasta, já ligada ao GitHub | Branch, `push -u`, PR, merge na web, `pull`, `branch -d` | `main` sincronizada, branch apagada |
+| 6 | Seu primeiro push | 5 | Repositório local sem remoto | Criar `aprendizados.md`, commit, `remote add`, `push -u` | `HEAD` = `origin/main`, upstream definido |
+| 7 | Seu primeiro pull request | 7 | Mesma pasta, já ligada ao remoto do 06 | Branch, `push -u`, PR, merge no remoto, `pull`, `branch -d` | `main` sincronizada, branch apagada |
 | 8 | Commit cirúrgico | 5 | 2 arquivos modificados, sem relação | Um commit por arquivo | Cada commit toca 1 arquivo; extra: `add -p` |
 | 9 | Ignorando o que não importa ⏱ | 5 | `*.log`, `build/`, `.env` soltos | Criar e commitar `.gitignore`, `check-ignore -v` | Tudo ignorado; extra: `rm --cached` de log rastreado |
 | 10 | Detetive do histórico | 6 | 12 commits de 4 autores | Responder 3 perguntas em `respostas.txt` | Respostas conferem |
@@ -110,4 +108,4 @@ Os desafios 1 a 15 ficam em `~/labs/NN-nome/`, cada um com seu próprio históri
 | 13 | Guardando para depois ⏱ | 5 | Trabalho pela metade + urgência na `main` | `stash`, corrigir na `main`, `stash pop` | Correção na `main`, trabalho recuperado, stash vazio |
 | 14 | O colega invisível | 6 | Clone de um bare local | Commit, `colega.sh 14`, push rejeitado, `pull`, `push` | Remoto tem os dois commits |
 | 15 | Conflito com o colega ⏱ | 7 | Mesmo cenário, mesma linha | `fetch`, `log main..origin/main`, `pull`, resolver, `push` | Remoto atualizado, sem marcadores |
-| 16 | Contribua com um fork | 15 | Repositório público `fsilva-alt/receitas-de-pizza` | Fork, clone, `upstream`, receita em uma branch, push no fork e PR para o original | Manual: remotos corretos, branch publicada e PR com a receita para a `main` do original |
+| 16 | Contribua com um fork | 15 | Livro de pizzas da turma | Criar fork, clonar, configurar `upstream`, publicar a receita e enviar a proposta | O projeto da turma recebeu a versão publicada da receita |

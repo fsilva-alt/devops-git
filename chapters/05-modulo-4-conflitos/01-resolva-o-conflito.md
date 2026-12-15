@@ -1,33 +1,22 @@
 ---
 duration: 7
+exercise: "05"
+question: "Quem decidiu qual preço ficou na receita? Como você explicaria essa escolha?"
+folder: 05-resolva-o-conflito
+open: [bolo-de-cenoura.md]
+graph: true
 ---
 
 # Resolva o conflito
 
 {.lead}
-Resolver um conflito de merge: ler os marcadores, escolher o conteúdo final e concluir o merge.
+Duas pessoas mudaram o preço do mesmo bolo. Escolha o preço final e conclua o merge.
 
 `git merge <branch>` `git status` `git add` `git commit` `git merge --abort`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/05-resolva-o-conflito
-```
-
+:::card Ponto de partida
 Você está na `main`. A `main` e a branch `ajuste-preco` mudaram **a mesma linha** de `bolo-de-cenoura.md` (o preço), cada uma para um valor diferente.
 :::
-:::card Ficha
-`⏱ tempo`
-: 7 min
-
-`módulo`
-: Módulo 4 · Conflitos
-
-`verificação`
-: `check.sh 05`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -88,7 +77,7 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -99,7 +88,7 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 | `git commit` | conclui o merge (mensagem já preenchida) |
 | `git merge --abort` | desiste e volta ao estado anterior |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Branching e merging básicos](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Ramifica%c3%a7%c3%a3o-Branching-e-Mesclagem-Merging-B%c3%a1sicas)<small>fast-forward, três vias, conflitos</small>
 - [GitHub Docs · Resolver conflito na linha de comando](https://docs.github.com/pt/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/resolving-a-merge-conflict-using-the-command-line)
@@ -127,14 +116,14 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 
 3. Abra `bolo-de-cenoura.md` e **escolha o preço final**. No trecho em conflito, deixe uma única linha de preço e remova os marcadores.
 
-4. Marque o arquivo como resolvido e conclua o merge. O editor abre com a mensagem pronta; salve e feche:
+4. Marque o arquivo como resolvido e conclua o merge. Use `--no-edit` para aceitar a mensagem sugerida.
 
    ```console
    $ git add bolo-de-cenoura.md
-   $ git commit
+   $ git commit --no-edit
    ```
 
-5. Confira: merge commit no gráfico, status limpo.
+5. Localize o commit de merge no grafo e veja se ficou alguma mudança pendente.
 
    ```console
    $ git log --oneline --graph
@@ -143,22 +132,9 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 05
-```
-
-Aprova sem marcadores e com o merge concluído.
+:::card Clique em Verificar
+O merge terminou com uma única linha de preço e sem marcadores de conflito.
 :::
 :::card Missão extra · cancelar o merge
-```console
-$ reset.sh 05
-$ cd ~/labs/05-resolva-o-conflito
-$ git merge ajuste-preco      # conflito de novo
-$ git merge --abort           # volta ao estado anterior ao merge
-$ git status                  # limpo
-```
-
-Depois resolva de novo para concluir o desafio.
+Se quiser repetir a prática, clique em **Recomeçar**. Depois de `git merge ajuste-preco`, use `git merge --abort` e confira o `git status`. Resolva o conflito de novo e clique em **Verificar**.
 :::
-::::

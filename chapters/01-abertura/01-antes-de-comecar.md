@@ -1,8 +1,26 @@
 ---
-duration: 8
+duration: 7
+graph: false
 ---
 
 # Antes de começar
+
+## Teste o terminal
+
+{.lead}
+O Git já vem com o curso.
+
+Clique em **Copiar**. No terminal, cole com **Ctrl+V** e pressione **Enter**.
+
+```console
+$ git --version
+```
+
+Se aparecer **git version** e um número, está tudo pronto.
+
+<div id="github-start" class="github-start" aria-live="polite"></div>
+
+<div class="welcome-actions"><button type="button" class="btn" data-act="first">Abrir desafio 00 →</button></div>
 
 <p class="eyebrow">Introdução</p>
 
@@ -114,7 +132,7 @@ Tarefas, prazos e prioridades são organizados em ferramentas como issues e quad
 
 <p class="eyebrow">Introdução</p>
 
-## Git não é GitHub
+## Git e GitHub
 
 <div class="flow"><div class="node hi"><b>Git</b><small>programa · roda no seu terminal · 2005 · software livre</small></div><div class="arr"><span class="a">⇄</span>push / pull</div><div class="node"><b>GitHub</b><small>site · hospeda repositórios Git · 2008 · empresa (Microsoft)</small></div></div>
 
@@ -128,14 +146,10 @@ Tarefas, prazos e prioridades são organizados em ferramentas como issues e quad
 : GitLab, Bitbucket, Gitea e Codeberg também hospedam repositórios Git. Os comandos Git continuam os mesmos ao trocar de serviço.
 
 :::note
-**Nesta aula**, os desafios 1 a 5 usam o Git localmente no Codespace. No 6, você publica um repositório no GitHub; no 7, abre um pull request. Do 8 ao 15, você volta a praticar no Codespace.
+Conecte sua conta do GitHub para os desafios **06**, **07** e **16**. Nos dois primeiros, você publica uma branch e abre um pull request em um repositório privado. No **16**, você contribui com um fork público.
 :::
 
-:::note
-**Codespace** é um VS Code com terminal Linux rodando num servidor do GitHub. Serve para não instalar nada; o Git que você usa lá é o mesmo do seu computador.
-:::
-
-:::card Para ler depois
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Sobre controle de versão](https://git-scm.com/book/pt-br/v2/Primeiros-Passos-Sobre-Controle-de-Vers%c3%a3o)<small>git-scm.com/book · pt-br</small>
 - [Pro Git · Uma breve história do Git](https://git-scm.com/book/pt-br/v2/Primeiros-Passos-Uma-Breve-Hist%c3%b3ria-do-Git)<small>2005, kernel Linux, BitKeeper</small>

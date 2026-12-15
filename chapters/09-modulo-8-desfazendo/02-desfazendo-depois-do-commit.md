@@ -1,33 +1,22 @@
 ---
 duration: 6
+exercise: "12"
+question: "Por que o commit com o erro ainda aparece depois de git revert?"
+folder: 12-desfazendo-depois-do-commit
+open: [brigadeiro.md]
+graph: true
 ---
 
 # Desfazendo depois do commit
 
 {.lead}
-Corrigir o último commit com **--amend** e desfazer um commit antigo com **revert**, que cria um commit novo em vez de apagar o histórico.
+Corrija uma mensagem de commit e desfaça uma mudança antiga na receita do brigadeiro.
 
 `git commit --amend -m` `git revert <hash>` `git show HEAD`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/12-desfazendo-depois-do-commit
-```
-
+:::card Ponto de partida
 O **último** commit tem "pudin" em vez de "pudim" na mensagem. Um commit **antigo**, "Ajusta ingredientes do brigadeiro", trocou a manteiga por sal, e outros commits vieram depois.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 8 · Desfazendo
-
-`verificação`
-: `check.sh 12`
-:::
-::::
 
 <p class="eyebrow">Conceito · reescrever o último commit</p>
 
@@ -82,12 +71,12 @@ O commit que você quer desfazer **continua** no histórico. O revert acrescenta
 :::
 
 :::note
-`git revert` abre o VS Code com a mensagem pronta. **Salve e feche a aba** para concluir o commit; enquanto ela estiver aberta, o terminal aguarda o editor.
+Com `--no-edit`, o Git usa a mensagem sugerida para o revert.
 :::
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -98,7 +87,7 @@ O commit que você quer desfazer **continua** no histórico. O revert acrescenta
 | `git revert --abort` | desiste de um revert com conflito |
 | `git show HEAD` | o último commit em detalhe |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Desfazendo coisas](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Desfazendo-Coisas)<small>amend, unstage, descartar mudanças</small>
 - [Pro Git · Reescrevendo o histórico](https://git-scm.com/book/pt-br/v2/Ferramentas-do-Git-Reescrevendo-o-Hist%c3%b3rico)<small>por que amend é reescrita</small>
@@ -118,11 +107,10 @@ O commit que você quer desfazer **continua** no histórico. O revert acrescenta
    $ git log --oneline
    ```
 
-2. Ache o hash do commit do sal e desfaça-o. O editor abre com a mensagem pronta; salve e feche:
+2. Localize “Ajusta ingredientes do brigadeiro” na lista. Anote o hash no início da linha. Cole o comando no terminal, substitua `HASH` pelo valor que encontrou e pressione **Enter**.
 
    ```console
-   $ git log --oneline
-   $ git revert <hash-do-commit-do-sal>
+   $ git revert --no-edit HASH
    ```
 
 3. Confira: o brigadeiro voltou a ter manteiga, o commit do sal continua lá, e há um commit novo desfazendo-o.
@@ -133,16 +121,14 @@ O commit que você quer desfazer **continua** no histórico. O revert acrescenta
    ```
 :::
 
-:::card Verificação
-```console
-$ check.sh 12
-```
+:::card Clique em Verificar
+O histórico mostra “pudim” e um novo commit de revert. O brigadeiro voltou a levar manteiga.
 :::
 
 :::warning Faça o amend primeiro.
-Se fizer o revert antes, o amend alterará a mensagem dele, e o erro "pudin" permanecerá. Nesse caso, use `reset.sh 12` para recomeçar.
+Se fizer o revert antes, o amend alterará a mensagem dele, e o erro "pudin" permanecerá. Nesse caso, clique em **Recomeçar**.
 :::
 
 :::card Missão extra
-Confira as alterações do revert com `git show HEAD`. Depois use `git revert HEAD` para desfazer o próprio revert e repita `git revert HEAD` para voltar ao resultado anterior.
+Confira as alterações do revert com `git show HEAD`. Depois use `git revert --no-edit HEAD` para desfazer o próprio revert e repita `git revert --no-edit HEAD` para voltar ao resultado anterior.
 :::

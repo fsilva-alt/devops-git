@@ -1,33 +1,22 @@
 ---
 duration: 5
+exercise: "11"
+question: "Qual comando preservou o conteúdo no disco e qual descartou a edição?"
+folder: 11-desfazendo-antes-do-commit
+open: [bolo-de-cenoura.md]
+graph: true
 ---
 
 # Desfazendo antes do commit
 
 {.lead}
-Recuperar o conteúdo de um arquivo alterado por engano e tirar outro arquivo da staging area, **sem criar um commit**.
+Descarte uma edição feita por engano e tire um arquivo da lista do próximo commit sem apagar seu conteúdo.
 
 `git restore <arquivo>` `git restore --staged <arquivo>`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/11-desfazendo-antes-do-commit
-```
-
+:::card Ponto de partida
 Há duas alterações feitas por engano: `bolo-de-cenoura.md` foi sobrescrito com três linhas de "ops" no diretório de trabalho, e `notas-pessoais.md`, com a senha do Wi-Fi, foi adicionado à staging area.
 :::
-:::card Ficha
-`⏱ tempo`
-: 5 min
-
-`módulo`
-: Módulo 8 · Desfazendo
-
-`verificação`
-: `check.sh 11`
-:::
-::::
 
 <p class="eyebrow">Conceito · restore</p>
 
@@ -52,7 +41,7 @@ Na internet você vai encontrar as formas antigas: `git checkout -- arquivo` e `
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -62,7 +51,7 @@ Na internet você vai encontrar as formas antigas: `git checkout -- arquivo` e `
 | `git restore --source=<hash> <arquivo>` | traz a versão de um commit específico |
 | `git restore .` | descarta tudo (cuidado) |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Desfazendo coisas](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Desfazendo-Coisas)<small>amend, unstage, descartar mudanças</small>
 - [Referência · git restore](https://git-scm.com/docs/git-restore/pt_BR)<small>--staged, --source</small>
@@ -98,10 +87,8 @@ Na internet você vai encontrar as formas antigas: `git checkout -- arquivo` e `
 4. **Não faça commit.** O desafio termina com a árvore igual ao último commit, mais o arquivo de notas não rastreado.
 :::
 
-:::card Verificação
-```console
-$ check.sh 11
-```
+:::card Clique em Verificar
+A staging está vazia. O bolo voltou ao original e as notas continuam na pasta.
 :::
 
 :::note Leia as sugestões do `git status`.

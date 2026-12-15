@@ -1,0 +1,28 @@
+#!/bin/bash
+# GitHub CLI do curso: usa o login do GitCourse (válido por até 24 h depois de conectar).
+# O token é pedido à extensão a cada execução e só existe no ambiente deste processo gh;
+# nada fica salvo no GH_CONFIG_DIR.
+real="${GITCOURSE_GH_EXE:-}"
+if [ -z "$real" ] || [ ! -x "$real" ]; then
+  echo "gh: GitHub CLI do curso não encontrado (GITCOURSE_GH_EXE)." >&2
+  exit 127
+fi
+
+case "${1:-} ${2:-}" in
+  "auth login"*|"auth logout"*|"auth refresh"*|"auth setup-git"*|"auth token"*|"auth switch"*)
+    echo "No GitCourse, a conta do GitHub é conectada pelo painel do curso: botão Conectar GitHub." >&2
+    echo "A conexão vale por 24 horas e pode ser desfeita no botão Desconectar." >&2
+    exit 4
+    ;;
+esac
+
+if token="$(gitcourse-broker v1/gh-token 2>/tmp/gitcourse-gh-$$)"; then
+  rm -f /tmp/gitcourse-gh-$$
+  GH_TOKEN="$token" exec "$real" "$@"
+fi
+motivo="$(cat /tmp/gitcourse-gh-$$ 2>/dev/null)"; rm -f /tmp/gitcourse-gh-$$
+case "${1:-}" in
+  ""|help|--help|-h|version|--version|completion) exec "$real" "$@" ;;
+esac
+echo "GitCourse: ${motivo:-conecte sua conta do GitHub no painel do curso.}" >&2
+exit 4

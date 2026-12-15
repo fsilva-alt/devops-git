@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Geradores dos laboratórios 01 a 15. Carregado por setup.sh e reset.sh.
 # Cada função gerar_NN cria a pasta do desafio já no estado inicial descrito
-# em exercises/NN-nome/README.md. O desafio 07 usa a pasta do 06 e não tem gerador.
+# no capítulo do desafio (chapters/). O desafio 07 usa a pasta do 06 e não tem gerador;
+# a pasta do 16 nasce do git clone do aluno.
 
 # ---------------------------------------------------------------------------
 # Conteúdo das receitas (o "projeto" que os alunos versionam)
@@ -487,6 +488,9 @@ popular_15() {
 gerar_14() { criar_remoto 14; }
 gerar_15() { criar_remoto 15; }
 
+# O aluno clona o fork do GitHub na pasta vazia.
+gerar_16() { mkdir -p "$(lab_dir 16)"; }
+
 # ---------------------------------------------------------------------------
 # gerar_lab NN — gera o desafio NN (apaga o que existir)
 # ---------------------------------------------------------------------------
@@ -494,8 +498,9 @@ gerar_lab() {
   local nn="$1"
   local dir; dir="$(lab_dir "$nn")"
   mkdir -p "$LABS_DIR"
-  cd "$LABS_DIR"    # o diretório atual pode ser justamente o que vai ser apagado
-  rm -rf "$dir"
+  cd "$LABS_DIR"    # o diretório atual pode ser justamente o que vai ser esvaziado
+  # Esvazia em vez de apagar: no Windows a pasta pode estar aberta no editor.
+  esvaziar_pasta "$dir"
   if (( 10#$nn == 14 || 10#$nn == 15 )); then rm -rf "$(lab_remoto "$nn")"; fi
   "gerar_$nn"
 }

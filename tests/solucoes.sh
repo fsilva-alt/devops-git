@@ -6,18 +6,29 @@
 #   errado -> o aluno fez algo plausível, mas incorreto: deve reprovar com a dica certa;
 #   certo  -> a solução do gabarito: deve aprovar (e reconhecer a missão extra, quando há).
 #
-# Roda dentro do container de tests/Dockerfile (veja tests/rodar.sh), que imita um
-# Codespace em branco: a primeira etapa é o próprio install.sh, apontado para uma
-# cópia da árvore de trabalho atual. Também funciona em qualquer máquina com git,
-# desde que HOME seja descartável (o instalador escreve em ~/devops-git, ~/labs,
-# ~/.bashrc e ~/.zshrc). Os desafios 06 e 07 usam um bare local no papel do GitHub.
+# Roda no Git Bash do Windows, de preferência o mesmo empacotado no GitCourse.exe
+# (veja tests/rodar.ps1). Tudo acontece em pastas temporárias: o GIT_CONFIG_GLOBAL e o
+# LABS_DIR apontam para lá, então a configuração do Git e os labs reais ficam intactos.
+# Os desafios 06, 07 e 16 usam repositórios bare locais no papel do GitHub.
 
 set -euo pipefail
 
 FONTE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # o repositório em desenvolvimento
-export GIT_EDITOR=true          # o aluno usa "code --wait"; aqui só fechamos o editor
+export GIT_EDITOR=false         # qualquer espera pelo editor interromperia a prática guiada
 export LANG=C.UTF-8
-unset LABS_DIR                  # o instalador decide (~/labs)
+
+# Ambiente isolado, igual ao que o GitCourse monta para o aluno.
+TESTE_DIR="$(mktemp -d)"
+trap 'cd /; rm -rf "$TESTE_DIR"' EXIT
+export LABS_DIR="$TESTE_DIR/GitCourse/labs"
+export GIT_CONFIG_GLOBAL="$TESTE_DIR/profile/gitconfig"
+mkdir -p "$(dirname "$GIT_CONFIG_GLOBAL")"
+: > "$GIT_CONFIG_GLOBAL"
+export GIT_CONFIG_NOSYSTEM=1     # sem o gitconfig do Portable Git (e o gerenciador de credenciais dele)
+export GIT_CONFIG_COUNT=3
+export GIT_CONFIG_KEY_0=core.autocrlf GIT_CONFIG_VALUE_0=false
+export GIT_CONFIG_KEY_1=core.fscache GIT_CONFIG_VALUE_1=true
+export GIT_CONFIG_KEY_2=core.symlinks GIT_CONFIG_VALUE_2=false
 
 if [[ -t 1 ]]; then C_VERDE=$'\e[32m'; C_VERM=$'\e[31m'; C_NEG=$'\e[1m'; C_FIM=$'\e[0m'; else C_VERDE=""; C_VERM=""; C_NEG=""; C_FIM=""; fi
 ok()   { printf '%s\n' "${C_VERDE}✅${C_FIM} $*"; }
@@ -57,137 +68,50 @@ aprova() {
 recomeca() { reset.sh "$1" >/dev/null; cd "$(lab_dir "$1")"; }
 
 # ---------------------------------------------------------------------------
-passo "Instalador (install.sh) num ambiente em branco"
-rm -rf "$HOME/labs" "$HOME/devops-git"
-git config --global --unset-all user.name  2>/dev/null || true
-git config --global --unset-all user.email 2>/dev/null || true
-sed -i '/# >>> curso de git >>>/,/# <<< curso de git <<</d' "$HOME/.bashrc" "$HOME/.zshrc" 2>/dev/null || true
-
-# O "GitHub" de onde o curl baixaria: uma cópia commitada da árvore de trabalho atual
-ORIGEM="$(mktemp -d)/devops-git"
-mkdir -p "$ORIGEM"
-cp -r "$FONTE_DIR"/. "$ORIGEM"
-rm -rf "$ORIGEM/.git"
-git -C "$ORIGEM" init -q -b main
-git -C "$ORIGEM" -c user.name=dev -c user.email=dev@exemplo.com add -A
-git -C "$ORIGEM" -c user.name=dev -c user.email=dev@exemplo.com commit -q -m "Versão em teste"
-
-# Simula o gh sem rede ou credenciais reais; falha se receber tokens do ambiente.
-export MOCK_GH_DIR="$(mktemp -d)"
-mkdir -p "$MOCK_GH_DIR/bin"
-cat > "$MOCK_GH_DIR/bin/gh" <<'GH'
-#!/bin/sh
-[ -z "${GH_TOKEN:-}" ] && [ -z "${GITHUB_TOKEN:-}" ] || exit 90
-printf '%s\n' "$*" >> "$MOCK_GH_DIR/chamadas"
-case "$*" in
-  'auth status --active --hostname github.com')
-    [ -f "$MOCK_GH_DIR/login" ] || exit 1
-    printf 'Conta ativa: aluna-teste (credencial salva em arquivo)\n'
-    ;;
-  'auth login --hostname github.com --git-protocol https --web')
-    [ -t 0 ] || exit 91
-    [ "${MOCK_GH_FALHAR_LOGIN:-0}" = 0 ] || exit 1
-    touch "$MOCK_GH_DIR/login"
-    ;;
-  'auth setup-git --hostname github.com')
-    [ -f "$MOCK_GH_DIR/login" ] || exit 92
-    ;;
-  *) exit 93 ;;
+passo "Preparação (setup.sh) num perfil em branco"
+CURSO_DIR="$FONTE_DIR"
+# Use the real Git transport with local bare repositories. Only mock gh api.
+mkdir -p "$TESTE_DIR/bin"
+export PATH="$TESTE_DIR/bin:$CURSO_DIR/tests:$CURSO_DIR/scripts:$PATH"
+cat > "$TESTE_DIR/bin/gh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+[[ "$1" == api ]] || exit 2
+case "$2" in
+  user) echo aluna ;;
+  repos/aluna/gitcurso/branches/main) git --git-dir=../.remotos/06.git rev-parse -q --verify main ;;
+  "repos/aluna/gitcurso/pulls?state=closed&base=main&head=aluna:mais-um-aprendizado")
+    git --git-dir=../.remotos/06.git rev-parse -q --verify 'main^2' >/dev/null && git --git-dir=../.remotos/06.git rev-parse main || : ;;
+  repos/aluna/receitas-de-pizza/branches/minha-pizza) git --git-dir=../.remotos/16/aluno/pizzas.git rev-parse --verify minha-pizza ;;
+  "repos/fsilva-alt/receitas-de-pizza/pulls?state=all&base=main&head=aluna:minha-pizza")
+    git --git-dir=../.remotos/16/turma/pizzas.git rev-parse -q --verify refs/propostas/minha-pizza || : ;;
+  *) exit 2 ;;
 esac
-GH
-chmod +x "$MOCK_GH_DIR/bin/gh"
-export PATH="$MOCK_GH_DIR/bin:$PATH"
-export GH_TOKEN=token-gh-simulado GITHUB_TOKEN=token-codespaces-simulado CODESPACES=true
-# O script dá ao login um terminal, como o sh -c executado pelo aluno.
-instalar_com_terminal() {
-  CURSO_REPO="$ORIGEM" script -qec 'sh "$CURSO_REPO/install.sh"' /dev/null </dev/null
-}
+EOF
+chmod +x "$TESTE_DIR/bin/gh"
+unset GITCOURSE_GITHUB_LOGIN
+export GIT_ALLOW_PROTOCOL=file
+git config --global url."../.remotos/06.git".insteadOf https://github.com/aluna/gitcurso.git
+git config --global url."../.remotos/16/aluno/pizzas.git".insteadOf https://github.com/aluna/receitas-de-pizza.git
+git config --global url."../.remotos/16/turma/pizzas.git".insteadOf https://github.com/fsilva-alt/receitas-de-pizza.git
 
-cd /tmp   # o instalador tem de funcionar de qualquer pasta (ele faz cd $HOME)
-saida="$(instalar_com_terminal 2>&1)" \
-  && conta_ok "install.sh roda com sh (POSIX) e termina sem erro" \
-  || { conta_falha "install.sh falhou"; printf '%s\n' "$saida"; exit 1; }
-grep -q 'instalado com sucesso' <<<"$saida" && conta_ok "install.sh mostra a mensagem de sucesso" \
-  || conta_falha "install.sh não mostrou a mensagem de sucesso"
-grep -q 'check.sh 00' <<<"$saida" && conta_ok "install.sh indica o primeiro desafio" \
-  || conta_falha "install.sh não indicou o próximo passo"
-[[ -x "$HOME/devops-git/scripts/check.sh" ]] && conta_ok "curso clonado em ~/devops-git" \
-  || conta_falha "~/devops-git/scripts/check.sh não existe"
-[[ -d "$HOME/labs/01-meu-primeiro-repositorio" && -d "$HOME/labs/06-publique-no-github" \
-   && -d "$HOME/labs/15-conflito-com-o-colega" ]] \
-  && conta_ok "laboratórios gerados em ~/labs" || conta_falha "laboratórios não foram gerados em ~/labs"
-[[ ! -e "$HOME/labs/07-seu-primeiro-pull-request" ]] && conta_ok "desafio 07 não tem pasta própria (usa a do 06)" \
+setup.sh 03 >/dev/null && [[ -d "$LABS_DIR/03-branch-de-funcionalidade/.git" && ! -e "$LABS_DIR/02-registrando-mudancas" ]] \
+  && conta_ok "setup.sh NN gera só o laboratório pedido" || conta_falha "setup.sh 03 não gerou só o lab 03"
+saida="$(setup.sh 2>&1)" && grep -q '14 laboratório(s) gerado(s), 1 mantido(s)' <<<"$saida" \
+  && conta_ok "setup.sh gera os laboratórios que faltam" || { conta_falha "setup.sh falhou"; printf '%s\n' "$saida"; exit 1; }
+[[ -d "$LABS_DIR/01-meu-primeiro-repositorio" && -d "$LABS_DIR/06-primeiro-push" \
+   && -d "$LABS_DIR/15-conflito-com-o-colega" ]] \
+  && conta_ok "laboratórios gerados em LABS_DIR" || conta_falha "laboratórios não foram gerados em LABS_DIR"
+[[ ! -e "$LABS_DIR/07-seu-primeiro-pull-request" ]] && conta_ok "desafio 07 não tem pasta própria (usa a do 06)" \
   || conta_falha "setup.sh gerou uma pasta para o desafio 07"
-grep -q 'devops-git/scripts' "$HOME/.bashrc" && conta_ok "PATH adicionado ao ~/.bashrc" \
-  || conta_falha "PATH não foi adicionado ao ~/.bashrc"
-grep -q 'devops-git/scripts' "$HOME/.zshrc" && conta_ok "PATH adicionado ao ~/.zshrc" \
-  || conta_falha "PATH não foi adicionado ao ~/.zshrc"
-bash -ic 'command -v check.sh' >/dev/null 2>&1 && conta_ok "check.sh disponível num shell novo" \
-  || conta_falha "check.sh não está no PATH de um shell novo"
-[[ "$(git config --global pull.rebase)" == "false" ]] && conta_ok "setup.sh define pull.rebase=false" \
+[[ -d "$LABS_DIR/16-pizzaria" && ! -e "$LABS_DIR/16-pizzaria/.git" ]] && conta_ok "16 começa vazio" || conta_falha "16 deve começar vazio"
+[[ "$(git config --global pull.rebase)" == "false" ]] && conta_ok "setup.sh define pull.rebase=false no GIT_CONFIG_GLOBAL" \
   || conta_falha "setup.sh não definiu pull.rebase"
-[[ -f "$MOCK_GH_DIR/login" ]] && grep -q '^auth setup-git' "$MOCK_GH_DIR/chamadas" \
-  && conta_ok "install.sh autentica sem os tokens automáticos e configura o Git" \
-  || conta_falha "install.sh não concluiu login e setup-git"
-bash -ic 'test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"' >/dev/null 2>&1 \
-  && conta_ok "novo bash no Codespaces usa o login salvo" || conta_falha "bash manteve os tokens automáticos"
-zsh -ic 'test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"' >/dev/null 2>&1 \
-  && conta_ok "novo zsh no Codespaces usa o login salvo" || conta_falha "zsh manteve os tokens automáticos"
-CODESPACES=false bash -ic 'test "$GH_TOKEN" = token-gh-simulado && test "$GITHUB_TOKEN" = token-codespaces-simulado' >/dev/null 2>&1 \
-  && conta_ok "fora do Codespaces, variáveis de autenticação são preservadas" \
-  || conta_falha "bloco do curso removeu tokens fora do Codespaces"
+[[ "$(git config --global core.editor)" == "code --wait" ]] && conta_ok "setup.sh define core.editor" \
+  || conta_falha "setup.sh não definiu core.editor"
+[[ -z "$(git -C "$LABS_DIR/03-branch-de-funcionalidade" ls-files --eol | grep -v 'i/lf' || true)" ]] \
+  && conta_ok "laboratórios versionam com fim de linha LF" || conta_falha "há arquivos com CRLF no índice do lab 03"
 
-# Simula o bloco de uma instalação antiga; o update deve acrescentar autenticação.
-sed -i '/^if .*CODESPACES.*unset GH_TOKEN GITHUB_TOKEN/d' "$HOME/.bashrc"
-printf '\n# configuração pessoal preservada\n' >> "$HOME/.bashrc"
-
-# Rodar de novo: reutiliza o login salvo em arquivo, sem terminal ou novo login.
-touch "$HOME/labs/01-meu-primeiro-repositorio/marca"
-saida="$(CURSO_REPO="$ORIGEM" sh "$ORIGEM/install.sh" </dev/null 2>&1)" && grep -q 'Atualizando' <<<"$saida" \
-  && conta_ok "install.sh rodado de novo atualiza em vez de clonar" || conta_falha "segunda execução do install.sh"
-[[ -f "$HOME/labs/01-meu-primeiro-repositorio/marca" ]] && conta_ok "segunda execução preserva os labs" \
-  || conta_falha "segunda execução apagou os labs"
-(( $(grep -c '# >>> curso de git >>>' "$HOME/.bashrc") == 1 )) && conta_ok "PATH não duplicado no ~/.bashrc" \
-  || conta_falha "bloco do PATH duplicado no ~/.bashrc"
-(( $(grep -c '^auth login' "$MOCK_GH_DIR/chamadas") == 1 )) \
-  && conta_ok "reinstalação reutiliza login sem depender de keyring" || conta_falha "reinstalação pediu outro login"
-(( $(grep -c 'unset GH_TOKEN GITHUB_TOKEN' "$HOME/.zshrc") == 1 )) \
-  && conta_ok "autenticação não duplicada no ~/.zshrc" || conta_falha "autenticação duplicada no ~/.zshrc"
-bash -ic 'test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}"' >/dev/null 2>&1 \
-  && grep -q '^# configuração pessoal preservada$' "$HOME/.bashrc" \
-  && conta_ok "instalação antiga recebe autenticação preservando configuração pessoal" \
-  || conta_falha "atualização do bloco antigo falhou"
-
-# Login indisponível não pode resultar em uma falsa mensagem de sucesso.
-rm "$MOCK_GH_DIR/login"
-if saida="$(CURSO_REPO="$ORIGEM" sh "$ORIGEM/install.sh" </dev/null 2>&1)"; then
-  conta_falha "instalação sem login nem terminal deveria falhar"
-elif grep -q 'terminal interativo' <<<"$saida" && ! grep -q 'instalado com sucesso' <<<"$saida"; then
-  conta_ok "sem terminal e sem login salvo, instalador explica como continuar"
-else
-  conta_falha "instalador falhou sem explicar a falta de terminal"
-fi
-if saida="$(MOCK_GH_FALHAR_LOGIN=1 instalar_com_terminal 2>&1)"; then
-  conta_falha "instalador aprovou login que falhou"
-elif grep -q 'login no GitHub não foi concluído' <<<"$saida" && ! grep -q 'instalado com sucesso' <<<"$saida"; then
-  conta_ok "falha no login não mostra sucesso e orienta repetir instalação"
-else
-  conta_falha "falha de login sem diagnóstico correto"
-fi
-chamadas_antes="$(wc -l < "$MOCK_GH_DIR/chamadas")"
-saida="$(CURSO_AUTH_GITHUB=0 CURSO_REPO="$ORIGEM" sh "$ORIGEM/install.sh" </dev/null 2>&1)" \
-  && [[ "$(wc -l < "$MOCK_GH_DIR/chamadas")" == "$chamadas_antes" ]] \
-  && grep -q 'autenticação pulada' <<<"$saida" \
-  && conta_ok "CURSO_AUTH_GITHUB=0 permite testes locais sem chamar gh" \
-  || conta_falha "opção de pular autenticação falhou"
-saida="$(instalar_com_terminal 2>&1)" && [[ -f "$HOME/labs/01-meu-primeiro-repositorio/marca" ]] \
-  && conta_ok "repetir instalação recupera o login e preserva os laboratórios" \
-  || conta_falha "instalador não recuperou o login"
-rm -f "$HOME/labs/01-meu-primeiro-repositorio/marca"
-
-# Daqui em diante, tudo usa a instalação feita pelo aluno
-CURSO_DIR="$HOME/devops-git"
-export PATH="$CURSO_DIR/scripts:$PATH"
 source "$CURSO_DIR/scripts/lib.sh"   # LABS_DIR, lab_dir, cores
 
 # ---------------------------------------------------------------------------
@@ -202,6 +126,8 @@ reprova 00 "errado (placeholder genérico)" "ainda é um exemplo"
 git config --global user.name "Aluna Teste"
 git config --global user.email "aluna-sem-arroba"
 reprova 00 "errado (e-mail inválido)" "não parece um e-mail"
+git config --global user.email "nome aluno@dominio.com"
+reprova 00 "errado (espaço no e-mail)" "não parece um e-mail"
 git config --global user.email aluna.teste@gmail.com
 aprova 00 certo
 
@@ -264,13 +190,13 @@ aprova 03 certo
 passo "Desafio 04 — Caminhos que divergem"
 reprova 04 vazio "Não há merge commit"
 cd "$(lab_dir 04)"
-git merge -q feature/bebidas
+git merge -q --no-edit feature/bebidas
 reprova 04 "errado (não apagou a branch)" "ainda existe"
 recomeca 04
 git branch -q -D feature/bebidas
 reprova 04 "errado (apagou a branch sem merge)" "bebidas.md não está na main"
 recomeca 04
-git merge -q feature/bebidas
+git merge -q --no-edit feature/bebidas
 git branch -d -q feature/bebidas
 aprova 04 certo
 
@@ -294,23 +220,36 @@ git show ajuste-preco:bolo-de-cenoura.md > bolo-de-cenoura.md   # decide ficar c
 git add bolo-de-cenoura.md
 git commit -q --no-edit
 aprova 05 certo
+printf '\nPreço sugerido: R$ 52,00\n' >> bolo-de-cenoura.md
+git commit -qam "Mantém por engano os dois preços"
+reprova 05 "errado (dois preços sem marcadores)" "uma única linha"
 
 # ---------------------------------------------------------------------------
 passo "Desafios 06 e 07 — com um bare local no papel do GitHub"
-SIM="$(mktemp -d)"
-git init -q --bare -b main "$SIM/github.git"   # "New repository", vazio
 cd "$(lab_dir 06)"
 
 reprova 06 vazio "aprendizados.md não está commitado"
+reprova 07 "entrou direto antes de publicar" "Conclua o desafio 06"
+touch aprendizado.md
+git add aprendizado.md && git commit -q -m "Escreve o nome no singular"
+reprova 06 "nome no singular" "git mv aprendizado.md aprendizados.md"
+git mv aprendizado.md aprendizados.md
+git commit -qm "Corrige apenas o nome"
+reprova 06 "arquivo vazio" "aprendizados.md está vazio"
+recomeca 06
 printf '# Aprendizados\n\n- staging area\n- commits pequenos\n- branches\n' > aprendizados.md
 git add aprendizados.md && git commit -q -m "Adiciona meus aprendizados do curso"
 reprova 06 "errado (commit, sem remoto)" "não tem um remoto chamado origin"
-git remote add origin "$SIM/github.git"
+git init -q --bare -b main ../.remotos/06.git
+git remote add origin https://github.com/aluna/gitcurso.git
 reprova 06 "errado (remoto ligado, sem push)" "ainda não tem a branch main"
 git push -q origin main                        # esqueceu o -u
 reprova 06 "errado (push sem -u)" "sem upstream"
 git push -q -u origin main
 aprova 06 certo
+git remote set-url origin ../.remotos/indisponivel.git
+reprova 06 "sem rede com origin/main em cache" "Não consegui confirmar"
+git remote set-url origin https://github.com/aluna/gitcurso.git
 
 reprova 07 vazio "esperava pelo menos 2"
 git switch -q -c mais-um-aprendizado
@@ -319,10 +258,11 @@ git commit -q -am "Adiciona um quarto aprendizado"
 git push -q -u origin mais-um-aprendizado 2>/dev/null
 git switch -q main
 reprova 07 "errado (PR ainda não foi feito o merge)" "ainda não foram integradas"
-# "Merge pull request" feito na web: simulado com outro clone
-git clone -q "$SIM/github.git" "$SIM/web"
-git -C "$SIM/web" merge -q --no-ff -m "Merge pull request #1 from aluno/mais-um-aprendizado" origin/mais-um-aprendizado
-git -C "$SIM/web" push -q origin main
+proposta.sh 07 revisar > "$LABS_DIR/previa"
+grep -q '^+- pull requests' "$LABS_DIR/previa" && conta_ok "prévia do diff do 07" || conta_falha "prévia 07"
+read -r base ponta < "$LABS_DIR/previa"
+proposta.sh 07 integrar "$base" "$base" 2>/dev/null && conta_falha "aceitou revisão antiga" || conta_ok "recusa revisão desatualizada"
+proposta.sh 07 integrar "$base" "$ponta"
 reprova 07 "errado (merge na web, sem pull local)" "está diferente da origin/main"
 git pull -q
 reprova 07 "errado (não apagou a branch local)" "apague-as"
@@ -464,7 +404,7 @@ colega.sh 14 | grep -q 'já publicou' && conta_ok "14 colega.sh é idempotente" 
   || conta_falha "14 colega.sh publicou duas vezes"
 git push -q 2>/dev/null && conta_falha "14: o push deveria ter sido rejeitado"
 reprova 14 "errado (push rejeitado, sem pull)" "1 à frente e 1 atrás"
-git pull -q                                    # pull.rebase=false vindo do setup.sh
+git pull -q --no-edit                          # pull.rebase=false vindo do setup.sh
 reprova 14 "errado (pull sem push)" "à frente"
 git push -q
 aprova 14 certo
@@ -502,7 +442,7 @@ cd "$(lab_dir 15)"
 check.sh >/dev/null && conta_ok "check.sh sem argumento detecta o desafio pela pasta" \
   || conta_falha "check.sh sem argumento não detectou o desafio"
 cd "$CURSO_DIR"
-setup.sh | grep -q '0 laboratório(s) gerado(s), 14 mantido(s)' && conta_ok "setup.sh é idempotente" \
+setup.sh | grep -q '0 laboratório(s) gerado(s), 15 mantido(s)' && conta_ok "setup.sh é idempotente" \
   || conta_falha "setup.sh regenerou labs existentes"
 check.sh 15 >/dev/null && conta_ok "setup.sh não apagou o trabalho" || conta_falha "setup.sh apagou o trabalho"
 check.sh 99 >/dev/null 2>&1 && conta_falha "check.sh 99 deveria falhar" || conta_ok "check.sh rejeita número inválido"
@@ -516,6 +456,71 @@ else
 fi
 check.sh 07 >/dev/null && conta_ok "reset.sh 07 recusado não apagou a pasta do 06" \
   || conta_falha "reset.sh 07 mexeu na pasta do desafio 06"
+
+check.sh --json 15 | grep -q '"ok":true' && conta_ok "check.sh --json informa a aprovação em JSON" \
+  || conta_falha "check.sh --json não informou ok=true"
+recomeca 03
+saida="$(check.sh --json 03 || true)"
+grep -q '"ok":false' <<<"$saida" && grep -q '"dica":"git switch -c feature/sobremesas"' <<<"$saida" \
+  && conta_ok "check.sh --json traz cada problema com a sua dica" \
+  || { conta_falha "check.sh --json não trouxe problema e dica"; printf '%s\n' "$saida"; }
+( cd "$(lab_dir 11)" && sleep 4 ) &
+sleep 1
+reset.sh 11 >/dev/null 2>&1 && [[ -f "$(lab_dir 11)/notas-pessoais.md" ]] \
+  && conta_ok "reset.sh funciona com um terminal aberto dentro da pasta (Windows)" \
+  || conta_falha "reset.sh falhou com um processo usando a pasta"
+wait
+
+# ---------------------------------------------------------------------------
+passo "Desafio 16 — fork e proposta locais"
+cd "$(lab_dir 16)"
+reprova 16 vazio "Falta clonar"
+mkdir -p ../.remotos/16/turma
+(
+  git init -q -b main ../.remotos/16/modelo
+  cd ../.remotos/16/modelo
+  echo "# Pizza de muçarela" > mucarela.md
+  git add mucarela.md && git commit -qm "Receita inicial"
+  git clone -q --bare . ../turma/pizzas.git
+)
+proposta.sh 16 fork
+proposta.sh 16 fork
+setup.sh 16 >/dev/null
+git clone -q https://github.com/aluna/receitas-de-pizza.git .
+[[ "$(git remote get-url origin)" -ef ../.remotos/16/aluno/pizzas.git ]] && conta_ok "clone aponta para o fork" || conta_falha "endereço do fork após clone"
+fork_real="$(git config --get remote.origin.url)"
+git remote set-url origin ../.remotos/16/turma/pizzas.git
+reprova 16 "errado (clonou o projeto original)" "projeto original"
+git remote set-url origin "$fork_real"
+reprova 16 "errado (sem upstream)" "Falta o remoto upstream"
+git remote add upstream https://github.com/fsilva-alt/receitas-de-pizza.git
+git fetch -q upstream
+reprova 16 "errado (sem a branch)" "minha-pizza não existe"
+git switch -q -c minha-pizza
+echo '# Pizza' > outra.md
+git add outra.md && git commit -qm "Erra o nome"
+reprova 16 "nome errado" "pizza.md"
+git mv outra.md pizza.md
+git commit -q -m "Adiciona minha receita de pizza"
+reprova 16 "errado (commit sem push)" "sem upstream"
+proposta.sh 16 revisar 2>/dev/null && conta_falha "revisou sem push" || conta_ok "recusa revisão sem push"
+git push -q -u origin minha-pizza 2>/dev/null
+reprova 16 "sem proposta" "ainda não recebeu"
+proposta.sh 16 revisar > "$LABS_DIR/previa"
+read -r base ponta < "$LABS_DIR/previa"
+proposta.sh 16 enviar "$base" "$ponta"
+aprova 16 certo
+[[ "$(git --git-dir=../.remotos/16/turma/pizzas.git rev-parse main)" == "$base" ]] && conta_ok "a proposta não muda a main" || conta_falha "main alterada"
+echo 'Molho' >> pizza.md
+git commit -qam "Mais um ingrediente"
+git push -q 2>/dev/null
+reprova 16 "proposta desatualizada" "ainda não recebeu"
+git --git-dir=../.remotos/16/aluno/pizzas.git branch -D minha-pizza >/dev/null
+reprova 16 "branch removida do fork" "Não consegui confirmar a branch"
+recomeca 16
+reprova 16 "recomeço" "Falta clonar"
+recomeca 06
+[[ -f ../.remotos/06.git/refs/heads/main ]] && conta_ok "recomeçar 06 preserva o remoto" || conta_falha "remoto de 06 alterado"
 
 # ---------------------------------------------------------------------------
 passo "Resultado"

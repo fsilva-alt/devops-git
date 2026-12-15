@@ -1,0 +1,90 @@
+# Gera o GitCourse.exe num runner Windows: baixa os componentes fixados (com SHA-256),
+# roda os testes da extensão e dos laboratórios, empacota, compila o launcher e faz um
+# teste de fumaça com o executável.
+#
+# - Push na main, pull request ou "Run workflow": o executável fica como artefato da execução.
+# - Release publicada (Releases → Draft a new release → Publish release): o build usa a tag da
+#   release como versão (v1.2.0 → 1.2.0) e anexa o .exe e o .sha256 à própria release.
+#
+# Assinatura opcional: defina os segredos SIGN_PFX_BASE64 (o .pfx em base64) e SIGN_PASSWORD.
+name: GitCourse para Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # anexar os arquivos à release
+    env:
+      SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Versão
+        shell: powershell
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = ''
+          if ($env:TAG) {
+            $version = $env:TAG -replace '^v', ''
+            if ($version -notmatch '^[0-9A-Za-z.\-+]+$') { throw "Tag inválida para versão: $env:TAG (use algo como v1.2.0)" }
+          }
+          "GITCOURSE_BUILD_VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          if ($version) { Write-Host "Versão da release: $version" } else { Write-Host 'Versão de extension/package.json' }
+
+      - name: Cache dos componentes (VSCodium, Portable Git, gh)
+        uses: actions/cache@v4
+        with:
+          path: build/.cache
+          key: toolchain-${{ hashFiles('build/toolchain.lock.json') }}
+
+      - name: Certificado de assinatura
+        if: ${{ env.SIGN_PFX_BASE64 != '' }}
+        shell: powershell
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+          "GITCOURSE_SIGN_PFX=$pfx" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          "GITCOURSE_SIGNTOOL=$($signtool.FullName)" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Build, testes e pacote
+        shell: powershell
+        env:
+          GITCOURSE_SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
+        run: ./build/build.ps1 -Version $env:GITCOURSE_BUILD_VERSION
+
+      - name: Teste de fumaça do GitCourse.exe
+        shell: powershell
+        run: ./build/smoke-test.ps1 -Exe (Get-ChildItem dist/*.exe | Select-Object -First 1).FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GitCourse-win-x64
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Anexar à release
+        if: github.event_name == 'release'
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+        run: gh release upload $env:TAG (Get-ChildItem dist/*).FullName --clobber --repo $env:REPO

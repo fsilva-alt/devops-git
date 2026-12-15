@@ -1,0 +1,38 @@
+{
+  "_comment": "Versões fixadas dos componentes empacotados no GitCourse.exe. Para atualizar: build/update-toolchain.ps1, revise as notas de versão e rode os testes.",
+  "target": "win32-x64",
+  "components": {
+    "vscodium": {
+      "version": "1.143.17232",
+      "file": "VSCodium-win32-x64-1.143.17232.zip",
+      "url": "https://github.com/VSCodium/vscodium/releases/download/1.143.17232/VSCodium-win32-x64-1.143.17232.zip",
+      "sha256": "a1090868af8ac0ac04c22d79fdd02246fa115a78daf38a741d8db06df1753c1d",
+      "license": "MIT",
+      "source": "https://github.com/VSCodium/vscodium"
+    },
+    "portablegit": {
+      "version": "2.56.0.windows.4",
+      "file": "PortableGit-2.56.0.4-64-bit.7z.exe",
+      "url": "https://github.com/git-for-windows/git/releases/download/v2.56.0.windows.4/PortableGit-2.56.0.4-64-bit.7z.exe",
+      "sha256": "b1f3e52216e2ed6882d1bebfd4d3fdf319bec40d2edbbf9fd26ec4fd3fce7ed1",
+      "license": "GPL-2.0 (Git) and others; see tools/git/LICENSE.txt",
+      "source": "https://github.com/git-for-windows/git"
+    },
+    "gh": {
+      "version": "2.103.3",
+      "file": "gh_2.103.3_windows_amd64.zip",
+      "url": "https://github.com/cli/cli/releases/download/v2.103.3/gh_2.103.3_windows_amd64.zip",
+      "sha256": "98d0cfa794721665d7973dd728c78aff7bd836d58f10f6d7a03568eccb0a22e0",
+      "license": "MIT",
+      "source": "https://github.com/cli/cli"
+    }
+  },
+  "vendored": {
+    "markdown-it": { "version": "14.1.0", "license": "MIT", "path": "extension/vendor/markdown-it.min.js" },
+    "markdown-it-container": { "version": "4.0.0", "license": "MIT", "path": "extension/vendor/markdown-it-container.min.js" },
+    "markdown-it-deflist": { "version": "4.0.0", "license": "MIT", "path": "extension/vendor/markdown-it-deflist.min.js" },
+    "js-yaml": { "version": "4.1.0", "license": "MIT", "path": "extension/vendor/js-yaml.min.js" }
+  },
+  "keepLocales": ["en-US", "pt-BR", "pt-PT", "es"],
+  "launcherCompiler": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe"
+}

@@ -1,33 +1,22 @@
 ---
 duration: 6
+exercise: "02"
+question: "Por que uma mudança some de git diff depois de git add?"
+folder: 02-registrando-mudancas
+open: [bolo-de-cenoura.md]
+graph: true
 ---
 
 # Registrando mudanças
 
 {.lead}
-Praticar o ciclo **editar → diff → add → diff --staged → commit** e escrever mensagens que expliquem a mudança.
+Edite uma receita e compare as mudanças antes e depois de usar `git add`. Qual delas vai entrar no próximo commit?
 
 `git diff` `git add` `git diff --staged` `git commit -m` `git log --oneline`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/02-registrando-mudancas
-```
-
+:::card Ponto de partida
 Um repositório com um único commit e as três receitas.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 2 · Registrando mudanças
-
-`verificação`
-: `check.sh 02`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -91,7 +80,7 @@ a91b2c3 Adiciona canela ao bolo de cenoura
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -102,7 +91,7 @@ a91b2c3 Adiciona canela ao bolo de cenoura
 | `git log --oneline` | um commit por linha: hash curto + mensagem |
 | `git log -p / --stat` | com o diff completo / com o resumo por arquivo |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Gravando alterações no repositório](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Gravando-Altera%c3%a7%c3%b5es-no-Reposit%c3%b3rio)<small>status, add, diff, commit, .gitignore, rm</small>
 - [Pro Git · Visualizando o histórico de commits](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Visualizando-o-Hist%c3%b3rico-de-Commits)<small>log e seus filtros</small>
@@ -116,7 +105,7 @@ a91b2c3 Adiciona canela ao bolo de cenoura
 ## O desafio
 
 :::steps
-1. Abra uma receita no editor e mude algo (um ingrediente, uma quantidade, um passo). Veja a diferença:
+1. No editor, acrescente canela aos ingredientes de `bolo-de-cenoura.md`. Confira a mudança no terminal.
 
    ```console
    $ git diff
@@ -136,7 +125,7 @@ a91b2c3 Adiciona canela ao bolo de cenoura
    $ git commit -m "Adiciona canela ao bolo de cenoura"
    ```
 
-4. Repita até ter **três commits novos**, cada um com mensagem diferente e descritiva. Depois:
+4. Faça mais duas edições no bolo, uma de cada vez. Para cada edição, repita os passos 1 a 3 e escreva uma **mensagem diferente**. Confira os três commits novos.
 
    ```console
    $ git log --oneline
@@ -144,12 +133,8 @@ a91b2c3 Adiciona canela ao bolo de cenoura
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 02
-```
-
-Aprova com ≥ 4 commits, mensagens distintas e árvore limpa.
+:::card Clique em Verificar
+O histórico tem pelo menos quatro commits com mensagens diferentes. A árvore está limpa.
 :::
 :::card Missão extra
 `git log -p` mostra o diff de cada commit; `git log --stat` resume quais arquivos e quantas linhas.

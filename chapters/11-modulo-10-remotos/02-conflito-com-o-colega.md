@@ -1,33 +1,24 @@
 ---
 duration: 7
+exercise: "15"
+question: "Qual comando permitiu examinar o trabalho do colega antes de integrar?"
+optional: true
+folder: 15-conflito-com-o-colega
+open: [bolo-de-cenoura.md]
+graph: true
+colleague: true
 ---
 
 # Conflito com o colega
 
 {.lead}
-Consultar as mudanças do remoto com **fetch** antes de integrá-las e resolver um conflito entre a sua alteração e a de um colega.
+Você e o colega editaram o mesmo preço. Compare as versões e combine as mudanças antes de publicar.
 
 `git fetch` `git log main..origin/main` `git diff main origin/main` `git pull` `git push`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/15-conflito-com-o-colega
-```
-
+:::card Ponto de partida
 Clone de outro repositório bare com as três receitas. Você e o colega vão mexer na **mesma linha**.
 :::
-:::card Ficha
-`⏱ tempo`
-: 7 min · <span class="badge amber">pode ficar para depois da aula</span>
-
-`módulo`
-: Módulo 10 · Remotos
-
-`verificação`
-: `check.sh 15`
-:::
-::::
 
 <p class="eyebrow">Conceito · fetch e ranges</p>
 
@@ -55,7 +46,7 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -66,7 +57,7 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
 | `git pull` | fetch + merge (pode dar conflito) |
 | `git push` | publica, se for fast-forward no remoto |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Seleção de revisão](https://git-scm.com/book/pt-br/v2/Ferramentas-do-Git-Sele%c3%a7%c3%a3o-de-Revis%c3%a3o)<small>ranges: A..B, HEAD\~, hashes</small>
 - [Referência · gitrevisions](https://git-scm.com/docs/gitrevisions/pt_BR)<small>A..B, HEAD\~1, origin/main</small>
@@ -86,11 +77,9 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
    $ git commit -am "Atualiza preço do bolo para R$ 50,00"
    ```
 
-2. O colega muda a mesma linha para outro valor e publica:
+2. Simule uma edição do colega na mesma linha. Ele vai publicar outro preço. Aguarde a confirmação.
 
-   ```console
-   $ colega.sh 15
-   ```
+   <button type="button" class="btn" data-act="colleague" id="colleague-btn">Simular o colega</button>
 
 3. Baixe as mudanças e examine o histórico e o diff antes de integrar:
 
@@ -107,11 +96,11 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
    $ git pull
    ```
 
-   edite bolo-de-cenoura.md
+   Edite `bolo-de-cenoura.md` antes de executar os próximos comandos.
 
    ```console
    $ git add bolo-de-cenoura.md
-   $ git commit
+   $ git commit --no-edit
    ```
 
 5. Publique a versão reconciliada:
@@ -122,18 +111,10 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 15
-```
-
-Aprova com o remoto atualizado e sem marcadores.
+:::card Clique em Verificar
+O remoto recebeu o merge sem marcadores de conflito.
 :::
 :::card Missão extra
-Como você explicaria ao colega a escolha do preço final? Registre a decisão na mensagem do merge commit com `git commit --amend` logo após o merge, **antes** do push. Confira com `git log -1`.
+Explique ao colega a escolha do preço final e mostre no grafo como os dois históricos se juntaram.
 :::
 ::::
-
-:::warning ⏱ Pode ficar para depois da aula.
-Se houver atraso, deixe este desafio como tarefa de casa e passe ao desafio 16.
-:::

@@ -1,0 +1,13 @@
+#!/bin/bash
+# "code" no terminal do curso: abre arquivos no editor do GitCourse (VSCodium).
+# É o editor do Git (core.editor = "code --wait"), então "git commit" sem -m, "git merge"
+# e "git revert" abrem a mensagem numa aba: salve e feche a aba para o Git continuar.
+#
+# No terminal integrado, o VSCodium define VSCODE_IPC_HOOK_CLI e a CLI abre os arquivos
+# na própria janela do curso.
+cli="${GITCOURSE_EDITOR_CLI:-}"
+if [ -z "$cli" ] || [ ! -e "$cli" ]; then
+  echo "code: editor do GitCourse não encontrado (GITCOURSE_EDITOR_CLI)." >&2
+  exit 127
+fi
+exec "$cli" "$@"

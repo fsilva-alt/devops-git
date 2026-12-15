@@ -1,0 +1,108 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const os = require('os');
+const Module = require('module');
+
+test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aula aberta', async () => {
+  const { Progress } = require('../src/progress');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-lab-'));
+  const course = { modules: [
+    { id: 'intro' }, { id: '00', exercise: '00' },
+    ...['03', '06', '07'].map((n) => ({ id: n, exercise: n, generated: true, folder: n === '03' ? '03-lab' : '06-lab' })),
+  ] };
+  const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
+  const progress = new Progress(path.join(home, 'state.json'), 'test');
+  const runs = [];
+  let choice, detail;
+  const vscode = { window: {
+    showWarningMessage: async (_, opts) => { detail = opts.detail; return choice; },
+    showInformationMessage: () => {},
+  } };
+  const orig = Module._load;
+  const file = require.resolve('../src/controller');
+  delete require.cache[file];
+  let Controller;
+  try {
+    Module._load = function (id, ...args) {
+      if (id === 'vscode') return vscode;
+      if (id === './shell') return { runScript: async (_, script, args) => { runs.push([script, ...args]); return { code: 0 }; } };
+      return orig.call(this, id, ...args);
+    };
+    Controller = require(file).Controller;
+  } finally { Module._load = orig; delete require.cache[file]; }
+  try {
+    const c = new Controller({ paths, course, progress, log() {} });
+    c.moduleCards = { refresh() {} };
+    c.activeId = '03';
+    c.closeFileTabs = async () => true;
+    for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2, lastOpenedAt: 'aberto' });
+    fs.mkdirSync(path.join(paths.labs, '06-lab'), { recursive: true });
+    fs.writeFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'receitas');
+    await c.reset('07');
+    assert.match(detail, /06 e 07/);
+    assert.deepStrictEqual(runs, []);
+    assert.strictEqual(progress.get('07').exerciseStatus, 'completed');
+    choice = 'Recomeçar';
+    await c.reset('07');
+    assert.deepStrictEqual(runs, [['reset.sh', '06']]);
+    const [backup] = fs.readdirSync(paths.backups);
+    assert.strictEqual(fs.readFileSync(path.join(paths.backups, backup, 'notas.md'), 'utf8'), 'receitas');
+    for (const id of ['06', '07']) assert.strictEqual(progress.get(id).exerciseStatus, 'not-started');
+    await c.reset('00');
+    assert.strictEqual(progress.get('00').currentSlide, 0);
+    assert.strictEqual(progress.get('intro').currentSlide, 2);
+    assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
+    assert.strictEqual(c.activeId, '03');
+  } finally {
+    progress.save();
+    fs.rmSync(home, { recursive: true });
+  }
+});
+
+test('a restauração exige confirmação e o editor não apaga os arquivos enquanto estão abertos', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-reset-'));
+  let choice;
+  const actions = [];
+  const vscode = {
+    window: {
+      showWarningMessage: async (title, opts) => {
+        assert.ok(opts.modal && title.includes('1.1.0') && opts.detail.includes('cópias de segurança'));
+        return choice;
+      },
+      showErrorMessage: (error) => { throw new Error(error); },
+    },
+    commands: { executeCommand: async (cmd) => {
+      actions.push(cmd);
+      assert.strictEqual(fs.readFileSync(c.resetRequest, 'utf8'), '1.1.0');
+      c.disposing = true;
+    } },
+  };
+  const orig = Module._load;
+  let Controller;
+  try {
+    Module._load = function (id, ...args) {
+      return id === 'vscode' ? vscode : orig.call(this, id, ...args);
+    };
+    Controller = require('../src/controller').Controller;
+  } finally { Module._load = orig; }
+  const session = { cancel() {}, async disconnect() { actions.push('disconnect'); } };
+  const c = new Controller({ paths: { home, version: '1.1.0' }, session });
+  c.resetRequest = path.join(home, '.reset-test');
+  c.saveWork = async () => true;
+  const file = path.join(home,'rascunho');
+  fs.writeFileSync(file,'bolo');
+  await c.factoryReset();
+  assert.deepStrictEqual(actions, []);
+  assert.ok(!fs.existsSync(c.resetRequest));
+  choice = 'Apagar e reiniciar';
+  c.saveWork = async () => false;
+  await c.factoryReset();
+  assert.deepStrictEqual(actions, []);
+  c.saveWork = async () => true;
+  await c.factoryReset();
+  assert.deepStrictEqual(actions, ['disconnect', 'workbench.action.quit']);
+  assert.strictEqual(fs.readFileSync(file,'utf8'),'bolo');
+  fs.rmSync(home, { recursive:true });
+});

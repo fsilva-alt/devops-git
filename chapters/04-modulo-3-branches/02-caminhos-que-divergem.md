@@ -1,33 +1,22 @@
 ---
 duration: 6
+exercise: "04"
+question: "Como você reconhece um merge de três vias no grafo?"
+folder: 04-caminhos-que-divergem
+open: [brigadeiro.md]
+graph: true
 ---
 
 # Caminhos que divergem
 
 {.lead}
-Fazer um merge de **três vias**: quando as duas branches receberam commits depois de se separarem, o Git precisa criar um *merge commit* para juntá-las.
+Você e um colega trabalharam em branches diferentes. Descubra o que o Git faz quando as duas têm commits novos.
 
 `git log --oneline --graph --all` `git merge <branch>` `git branch -d <branch>`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/04-caminhos-que-divergem
-```
-
+:::card Ponto de partida
 Você está na `main`. `feature/bebidas` tem dois commits que a `main` não tem; a `main` tem um que a branch não tem.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 3 · Branches
-
-`verificação`
-: `check.sh 04`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -44,7 +33,7 @@ O Git compara o que cada branch alterou desde a base comum. Mudanças em trechos
 :::
 
 :::note
-**O merge commit** é um commit normal com **dois pais**. A mensagem vem pronta ("Merge branch 'feature/bebidas'"). Quando o editor abrir, salve e feche.
+**O merge commit** é um commit normal com **dois pais**. A mensagem vem pronta ("Merge branch 'feature/bebidas'"). Use `--no-edit` para aceitar essa mensagem.
 :::
 
 <p class="eyebrow">Conceito · limpeza e --no-ff</p>
@@ -71,7 +60,7 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -82,7 +71,7 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
 | `git branch --merged` | quais branches já estão na atual |
 | `git log --oneline --graph --all` | o desenho |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Branching e merging básicos](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Ramifica%c3%a7%c3%a3o-Branching-e-Mesclagem-Merging-B%c3%a1sicas)<small>fast-forward, três vias, conflitos</small>
 - [Pro Git · Gerenciamento de branches](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Gerenciamento-de-Branches)<small>branch -d, --merged</small>
@@ -102,10 +91,10 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
    $ git log --oneline --graph --all
    ```
 
-2. Faça o merge. O Git abre o editor com a mensagem sugerida para o commit de merge. **Salve e feche** para concluir:
+2. Faça o merge com `--no-edit` para aceitar a mensagem sugerida.
 
    ```console
-   $ git merge feature/bebidas
+   $ git merge --no-edit feature/bebidas
    ```
 
 3. O merge commit tem dois pais:
@@ -122,18 +111,14 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
    ```
 :::
 
-:::card Verificação
-```console
-$ check.sh 04
-```
-
-Aprova com merge commit presente e branch removida.
+:::card Clique em Verificar
+No grafo, o commit de merge tem dois pais. A branch `feature/bebidas` saiu da lista.
 :::
 
 :::note Terminal "travado" depois do merge?
-Está esperando o editor. Procure a aba `COMMIT_EDITMSG` no VS Code, salve e feche.
+Se você omitiu `--no-edit`, selecione a aba `MERGE_MSG` ou `COMMIT_EDITMSG`. Salve com **Ctrl+S** e feche a aba com **Ctrl+W**.
 :::
 
 :::card Missão extra
-`reset.sh 03` e refaça o desafio 3 com `git merge --no-ff feature/sobremesas`. Compare os gráficos.
+Compare o grafo com o do desafio 03. Quantos pais tem o commit no topo de cada grafo?
 :::

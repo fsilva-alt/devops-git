@@ -1,0 +1,36 @@
+#!/bin/bash
+# Pede algo ao broker local da extensão do curso (só 127.0.0.1, com segredo por sessão).
+#
+#   gitcourse-broker <caminho>     ex.: gitcourse-broker v1/git-credential
+#
+# Imprime a resposta e sai com 0 (HTTP 200), 3 (sem sessão GitHub válida) ou 2 (broker fora do ar).
+# O endereço e o segredo ficam no arquivo GITCOURSE_BROKER_FILE, que a extensão escreve ao
+# iniciar e apaga ao fechar. O segredo vai pela entrada padrão do curl, não pela linha de comando.
+arquivo="${GITCOURSE_BROKER_FILE:-}"
+porta=""; segredo=""
+if [ -n "$arquivo" ] && [ -f "$arquivo" ]; then
+  while IFS='=' read -r chave valor; do
+    valor="${valor%$'\r'}"
+    case "$chave" in
+      port) porta="$valor" ;;
+      token) segredo="$valor" ;;
+    esac
+  done < "$arquivo"
+fi
+if [ -z "$porta" ] || [ -z "$segredo" ]; then
+  echo "O GitCourse não está aberto: use o terminal do curso, dentro do GitCourse." >&2
+  exit 2
+fi
+resposta="$(printf 'Authorization: Bearer %s\n' "$segredo" \
+  | curl -sS --max-time 10 --noproxy 127.0.0.1 -H @- -w '\n%{http_code}' "http://127.0.0.1:$porta/$1" 2>/dev/null)" || {
+  echo "Não consegui falar com o GitCourse (o painel do curso está aberto?)." >&2
+  exit 2
+}
+codigo="${resposta##*$'\n'}"
+corpo="${resposta%$'\n'*}"
+if [ "$codigo" = 200 ]; then
+  printf '%s\n' "$corpo"
+  exit 0
+fi
+printf '%s\n' "$corpo" >&2
+exit 3

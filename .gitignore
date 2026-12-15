@@ -1,3 +1,16 @@
-# Página gerada pelo coursekit e caches (gere de novo com ./build.sh)
+# Saídas do build (gere de novo com build\build.ps1)
 dist/
-.cache/
+build/.cache/
+build/.stage/
+build/.stage-*/
+build/.out/
+build/.dev-home/
+
+# Dependências locais da extensão (o build já exclui do pacote)
+extension/node_modules/
+
+# Arquivos do sistema e de editores
+Thumbs.db
+desktop.ini
+.vscode/
+*.log

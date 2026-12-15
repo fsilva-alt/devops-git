@@ -1,17 +1,15 @@
 # Gabarito
 
-Sequência de comandos que resolve cada desafio. Serve para o professor, para os monitores e para quem quiser conferir depois da aula. A versão executável dos desafios 0 a 15, usada pelos testes, está em `tests/solucoes.sh`. O desafio 16 tem conferência manual no GitHub.
-
-Todos os desafios de 1 a 15 começam com `cd ~/labs/NN-nome`. A exceção é o 7, que continua na pasta do 6.
+Em cada desafio, **Ver solução** mostra só a seção correspondente. Confira onde você parou antes de repetir um comando. O terminal já abre na pasta certa. Os desafios 06 e 07 usam a mesma pasta.
 
 ## Desafio 0 — Configure sua identidade
 
 ```bash
-git config --global user.name "<seu nome de verdade>"
-git config --global user.email <e-mail da sua conta GitHub>
+git config --global user.name "SEU NOME"
+git config --global user.email "SEU EMAIL"
 ```
 
-A verificação recusa nomes e e-mails de exemplo (`Fulano`, `Seu Nome`, `voce@…`, `@exemplo.*`). Substitua-os pelo nome e e-mail do aluno antes de executar os comandos.
+A verificação recusa nomes e e-mails de exemplo (`Fulano`, `Seu Nome`, `voce@…`, `@exemplo.*`). Substitua-os pelos seus dados antes de executar os comandos. No GitCourse, o `--global` grava no gitconfig do curso, aberto no editor durante o desafio.
 
 ## Desafio 1 — Meu primeiro repositório
 
@@ -31,7 +29,12 @@ git diff
 git add bolo-de-cenoura.md
 git diff --staged
 git commit -m "Adiciona canela ao bolo"
-# mais duas edições com commits e mensagens diferentes
+echo "- Sirva quente" >> pao-de-queijo.md
+git add pao-de-queijo.md
+git commit -m "Adiciona sugestão de serviço ao pão de queijo"
+echo "- Use leite condensado de boa qualidade" >> brigadeiro.md
+git add brigadeiro.md
+git commit -m "Inclui dica para o brigadeiro"
 git log --oneline
 ```
 
@@ -50,7 +53,7 @@ git merge feature/sobremesas                        # Fast-forward
 ## Desafio 4 — Caminhos que divergem
 
 ```bash
-git merge feature/bebidas                           # salve e feche o editor
+git merge --no-edit feature/bebidas
 git log --oneline --graph --all
 git branch -d feature/bebidas
 ```
@@ -61,51 +64,51 @@ git branch -d feature/bebidas
 git merge ajuste-preco                              # CONFLICT
 # edite bolo-de-cenoura.md: deixe uma linha "Preço sugerido: R$ 48,00" (ou o valor escolhido)
 git add bolo-de-cenoura.md
-git commit                                          # salve e feche o editor
+git commit --no-edit
 ```
 
-Missão extra: `reset.sh 05`, `cd` de volta, `git merge ajuste-preco`, `git merge --abort`.
+Missão extra: use **Recomeçar** no 05 e depois `git merge ajuste-preco`, `git merge --abort`.
 
-## Desafio 6 — Publique no GitHub
+## Desafio 6 — Seu primeiro push
 
-O `install.sh` já prepara a autenticação pelo GitHub CLI. Use um terminal novo após instalar. No GitHub, clique em **+ → New repository** e dê ao repositório o nome `livro-de-receitas`. Deixe as opções de README, .gitignore e licença desmarcadas e clique em **Create repository**. Depois, no terminal:
+Use **Ctrl+N** para criar `aprendizados.md`. Escreva três coisas que você aprendeu, salve o arquivo e publique a lista.
 
 ```bash
-cd ~/labs/06-publique-no-github
-code aprendizados.md
-# escreva três aprendizados e salve; o nome é no plural
 git add aprendizados.md
-git diff --staged
-git commit -m "Adiciona meus aprendizados do curso"
-git remote add origin https://github.com/<usuario>/livro-de-receitas.git
+git commit -m "Registra três aprendizados"
+gh repo create SEU-USUARIO/REPO-DO-CURSO --private
+git remote add origin https://github.com/SEU-USUARIO/REPO-DO-CURSO.git
 git push -u origin main
-check.sh 06
+git status
 ```
-
-Se houver 403, confira a URL, siga a [recuperação da autenticação](../exercises/06-publique-no-github/README.md#autenticação-no-codespaces) e repita `git push -u origin main`. Um push rejeitado não configura o upstream. Se o aluno já commitou `aprendizado.md`, no singular, siga a [correção do nome e conteúdo](../exercises/06-publique-no-github/README.md#já-fez-commit-de-aprendizadomd-no-singular).
 
 ## Desafio 7 — Seu primeiro pull request
 
-Na mesma pasta do desafio 6, depois de `check.sh 06` aprovar, reutilizando o login preparado pelo instalador.
+```bash
+git switch -c mais-um-aprendizado
+```
+
+Acrescente uma linha à lista e salve.
 
 ```bash
-cd ~/labs/06-publique-no-github
-git switch -c mais-um-aprendizado
-code aprendizados.md
-# acrescente o quarto aprendizado e salve
 git add aprendizados.md
-git diff --staged
-git commit -m "Adiciona um quarto aprendizado"
+git commit -m "Acrescenta mais um aprendizado"
 git push -u origin mais-um-aprendizado
-# no próprio repositório: base main, compare mais-um-aprendizado; revise o diff
-# Create pull request → Create a merge commit → Merge pull request → Confirm merge
+```
+
+Abra o PR e confira o que mudou. Só faça o merge se a alteração estiver certa.
+
+```bash
+gh pr create --base main --head mais-um-aprendizado --title "Mais um aprendizado" --body "Acrescenta uma linha à lista."
+gh pr diff mais-um-aprendizado
+gh pr merge mais-um-aprendizado --merge
+```
+
+```bash
 git switch main
 git pull
 git branch -d mais-um-aprendizado
-check.sh 07
 ```
-
-Confira o PR como **Merged** no GitHub. Em caso de 403, refaça a autenticação e repita o push da branch `mais-um-aprendizado` antes de abrir o PR.
 
 ## Desafio 8 — Commit cirúrgico
 
@@ -142,7 +145,7 @@ git commit -m "Para de rastrear antigo.log"
 | Commit que criou o pão caseiro | hash de "Adiciona receita de pão caseiro" | `git log --oneline -- pao-caseiro.md` (o mais antigo) |
 | Porções depois de "Ajusta porções" | **12** | `git log --oneline` e `git show <hash>` |
 
-Os hashes são determinísticos (autores e datas fixos); confira com `git log --oneline` no seu Codespace.
+Os hashes são determinísticos (autores e datas fixos); confira com `git log --oneline` no seu laboratório.
 
 ## Desafio 11 — Desfazendo antes do commit
 
@@ -156,10 +159,10 @@ git restore --staged notas-pessoais.md
 ```bash
 git commit --amend -m "Adiciona receita de pudim"
 git log --oneline                                   # ache "Ajusta ingredientes do brigadeiro"
-git revert <hash>                                   # salve e feche o editor
+git revert --no-edit HASH
 ```
 
-Se o aluno fez o revert **antes** do amend, acabou alterando a mensagem do revert, e o erro "pudin" permaneceu. Nesse caso, use `reset.sh 12` para recomeçar.
+Se o aluno fez o revert **antes** do amend, acabou alterando a mensagem do revert, e o erro "pudin" permaneceu. Nesse caso, use **Recomeçar** no desafio 12.
 
 ## Desafio 13 — Guardando para depois
 
@@ -179,7 +182,7 @@ echo "- Quinta: mousse de maracujá" >> cardapio.md
 git commit -am "Adiciona a quinta ao cardápio"
 colega.sh 14
 git push                                            # rejected
-git pull                                            # merge; salve e feche o editor
+git pull --no-edit
 git push
 ```
 
@@ -194,50 +197,32 @@ git log --oneline main..origin/main
 git pull                                            # CONFLICT
 # edite bolo-de-cenoura.md deixando uma linha de preço
 git add bolo-de-cenoura.md
-git commit
+git commit --no-edit
 git push
 ```
 
 ## Desafio 16 — Contribua com um fork
 
-Use uma conta diferente de `fsilva-alt` para testar o fork. O login já foi preparado pelo instalador, mesmo que o aluno tenha pulado os desafios 6 e 7.
-
-No GitHub, abra [fsilva-alt/receitas-de-pizza](https://github.com/fsilva-alt/receitas-de-pizza), clique em **Fork**, selecione sua conta como **Owner**, mantenha o nome e clique em **Create fork**. Depois, no terminal, substitua `seu-usuario` pelo usuário do aluno:
+No GitHub, faça um fork de [fsilva-alt/receitas-de-pizza](https://github.com/fsilva-alt/receitas-de-pizza). Se já clonou o projeto, pule o primeiro comando.
 
 ```bash
-USUARIO=seu-usuario
-mkdir -p ~/labs
-git clone "https://github.com/$USUARIO/receitas-de-pizza.git" ~/labs/16-contribua-com-um-fork
-cd ~/labs/16-contribua-com-um-fork
+git clone https://github.com/SEU-USUARIO/receitas-de-pizza.git .
 git remote add upstream https://github.com/fsilva-alt/receitas-de-pizza.git
 git fetch upstream
-git switch main
-git merge --ff-only upstream/main
-git remote -v
 git switch -c minha-pizza
-code "pizza-$USUARIO.md"
-# escreva e salve uma receita com título, ingredientes e modo de preparo
-git add "pizza-$USUARIO.md"
+```
+
+Use **Ctrl+N** para criar `pizza.md`. Escreva uma receita como a de `mucarela.md` e salve.
+
+```bash
+git add pizza.md
 git diff --staged
 git commit -m "Adiciona minha receita de pizza"
 git push -u origin minha-pizza
-git status
 ```
 
-Se o push retornar 403, confira se `origin` aponta para o fork do aluno, refaça a autenticação e repita `git push -u origin minha-pizza`. O clone de um repositório público pode funcionar mesmo sem permissão para publicar.
-
-No repositório original, abra **Pull requests → New pull request → compare across forks**. Confira:
-
-- **base repository:** `fsilva-alt/receitas-de-pizza`; **base:** `main`;
-- **head repository:** `SEU-USUARIO/receitas-de-pizza`; **compare:** `minha-pizza`.
-
-Revise o diff e crie o PR com título e descrição da receita. A conferência manual verifica os remotos, a branch publicada, o arquivo na aba **Files changed** e o destino do PR. O aluno entrega o link do PR aberto; o responsável pelo projeto faz a revisão e decide sobre o merge.
-
-Missão extra, depois do merge:
+Confira a receita. Para abrir um PR público no projeto da turma, rode o comando abaixo.
 
 ```bash
-git switch main
-git fetch upstream
-git merge --ff-only upstream/main
-git push origin main
+gh pr create --repo fsilva-alt/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title "Minha receita de pizza" --body "Receita da aula de Git."
 ```

@@ -1,31 +1,21 @@
-# Git no Codespaces: o curso do repositório devops-git, escrito em Markdown e
-# renderizado com o coursekit (../coursekit). Todas as opções estão documentadas em
-# coursekit/templates/starter/course.yml.
+# Configuração do curso, lida pelo GitCourse ao abrir (extension/src/course.js).
+# Cada subpasta de chapters/ é uma parte (título em _part.yml) e cada arquivo .md dentro
+# dela é um módulo: a front matter diz qual desafio, pasta e arquivos ele usa, e o texto
+# vira os slides. Veja docs/autoria.md.
 
-title: Git no Codespaces
-subtitle: "Slides do curso de Git no GitHub Codespaces: 16 desafios, conceitos, diagramas e links de documentação."
-description: |
-  Curso de Git para iniciantes, com 3 horas de aula ao vivo pelo Zoom e prática no Codespace individual de cada pessoa. Você faz os exercícios pelo navegador, sem instalar nada no computador. Escolha um desafio para abrir os slides.
-
-  - Ordem da aula: 0 → 15, com intervalo depois do 7.
-  - Enunciados, gabarito e guia do professor: [github.com/fsilva-alt/devops-git](https://github.com/fsilva-alt/devops-git)
-  - Leitura sugerida: [Pro Git (pt-br)](https://git-scm.com/book/pt-br/v2)
-updated: auto            # data do capítulo editado mais recentemente
+title: Curso de Git
+subtitle: "17 desafios para praticar Git e GitHub com a turma."
+version: 1.1.1
 language: pt-BR
 
-accent: "#0b7285"         # cor do curso no modo claro
-accent_dark: "#3ed6e4"    # e no modo escuro
-
-numbering: none          # sem números: o da ficha de cada desafio é o que vale (check.sh NN)
-transition: none
-highlight: true
-line_numbers: false
-typographer: false       # mantém aspas e traços exatamente como foram escritos
-
-# Cada subpasta de chapters/ é um módulo (título em _part.yml) e cada arquivo .md dentro
-# dela é um capítulo: o conteúdo de um desafio, que termina com o próprio desafio.
+accent: "#0b7285"         # cor do curso nos temas claros
+accent_dark: "#3ed6e4"    # e nos temas escuros
 
 styles:
-  - styles/custom.css
+  - styles/custom.css     # diagramas dos slides (.flow, .gwrap, svg.graph …)
 
-slug: devops-git         # chave do progresso salvo (o CI gera o curso em outra pasta)
+# O Git Credential Manager já vem no pacote. Um aplicativo OAuth próprio é opcional.
+github:
+  client_id: ""           # Client ID de um OAuth App (ou GitHub App) com Device Flow ligado
+  scope: repo             # o desafio 06 usa um repositório privado
+  session_hours: 24       # a conexão termina 24 h depois do primeiro login

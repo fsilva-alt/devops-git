@@ -1,33 +1,22 @@
 ---
 duration: 6
+exercise: "10"
+question: "Quando você usaria git blame em vez de git log?"
+folder: 10-detetive-do-historico
+open: [respostas.txt]
+graph: true
 ---
 
 # Detetive do histórico
 
 {.lead}
-Usar o histórico para responder perguntas sobre o projeto: **quem** mudou **o quê**, **quando** e **por quê**.
+Investigue o histórico das receitas para descobrir quem mudou um ingrediente e em qual commit.
 
 `git log --oneline` `git log -- arquivo` `git show <hash>` `git blame` `git log -S"texto"` `git log --author`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/10-detetive-do-historico
-```
-
+:::card Ponto de partida
 O repositório tem 12 commits feitos por quatro pessoas: Ana, Bruno, Carla e Diego.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 7 · Histórico
-
-`verificação`
-: `check.sh 10`
-:::
-::::
 
 <p class="eyebrow">Conceito · git show</p>
 
@@ -62,7 +51,7 @@ Observe a autoria (Author), a data (Date), a mensagem e as alterações (diff). 
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -73,7 +62,7 @@ Observe a autoria (Author), a data (Date), a mensagem e as alterações (diff). 
 | `git log --since="2 weeks"` | filtros por data; também --until, --grep |
 | `git blame -L 4,4 arquivo.md` | blame só de um intervalo de linhas |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Visualizando o histórico de commits](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Visualizando-o-Hist%c3%b3rico-de-Commits)<small>log e seus filtros</small>
 - [Pro Git · Pesquisando (grep, log -S)](https://git-scm.com/book/pt-br/v2/Ferramentas-do-Git-Pesquisando-Searching)<small>log -S, log -G, log -L</small>
@@ -87,26 +76,30 @@ Observe a autoria (Author), a data (Date), a mensagem e as alterações (diff). 
 ## O desafio
 
 {.lead}
-Abra `respostas.txt` e preencha as três linhas que começam com `R:`. Não precisa commitar.
+Preencha as três linhas que começam com `R:` em `respostas.txt`. Basta salvar o arquivo.
 
 :::steps
-1. **Quem alterou o preço sugerido do bolo de cenoura?** (nome da pessoa)<br><span class="up">pista</span> `git blame bolo-de-cenoura.md` ou `git log -S"45,00"`
-2. **Em qual commit a receita de pão caseiro entrou?** (hash curto, 7 caracteres)<br><span class="up">pista</span> `git log --oneline -- pao-caseiro.md` (o mais antigo da lista)
-3. **Quantas porções o bolo passou a render depois do commit "Ajusta porções"?**<br><span class="up">pista</span> `git log --oneline` para achar o hash, depois `git show`
+1. **Quem alterou o preço do bolo de cenoura?** Procure a linha do preço e anote o nome de quem fez a mudança.
+
+   ```console
+   $ git blame bolo-de-cenoura.md
+   ```
+
+2. **Em qual commit a receita de pão caseiro entrou no livro?** Copie os sete primeiros caracteres do hash do commit mais antigo da lista.
+
+   ```console
+   $ git log --oneline -- pao-caseiro.md
+   ```
+
+3. **Quantas porções o bolo passou a render?** No commit “Ajusta porções”, procure a linha que começa com `+` e anote a quantidade.
+
+   ```console
+   $ git log -1 -p --grep="Ajusta porções"
+   ```
 :::
 
-:::card Verificação
-```console
-$ check.sh 10
-```
-:::
-
-:::details Gabarito: clique para revelar (não projete)
-| # | Resposta |
-| --- | --- |
-| `1` | **Carla Mendes**, commit "Pequenos ajustes" |
-| `2` | hash de "Adiciona receita de pão caseiro" (determinístico; confira com `git log --oneline`) |
-| `3` | **12** porções |
+:::card Clique em Verificar
+As três linhas `R:` estão preenchidas em `respostas.txt`. Deixe o arquivo sem commit.
 :::
 
 :::card Missão extra

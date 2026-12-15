@@ -1,57 +1,53 @@
 ---
 duration: 3
+exercise: "00"
+question: "Como o Git identifica quem fez um commit?"
+openGitConfig: true
+graph: false
 ---
 
 # Configure sua identidade
 
 {.lead}
-Configurar o **nome e o e-mail** usados para identificar a autoria dos seus commits. O Git precisa desses dados para criar um commit.
+Escolha o nome e o e-mail que vão aparecer nos seus commits. Esses dados ficam no perfil do curso.
 
 `git config --global user.name` `git config --global user.email` `git config --list --show-origin`
 
-::::columns
-:::card Onde
-Em **qualquer pasta**. A configuração é global: vale para todos os repositórios deste Codespace.
+:::card Ponto de partida
+O arquivo de configuração abre ao lado do desafio. A cada comando, confira o que mudou nele.
 :::
-:::card Ficha
-`⏱ tempo`
-: 3 min
-
-`módulo`
-: Abertura · feito junto com o professor
-
-`verificação`
-: `check.sh 00`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
 ## Três níveis de configuração
 
-<div class="flow vert"><div class="node dim"><b>--system</b><small>/etc/gitconfig · todos os usuários da máquina · quase nunca (precisa de sudo)</small></div><div class="arr"><span class="a">↓</span>o mais específico tem prioridade</div><div class="node hi"><b>--global</b><small>~/.gitconfig · todos os repositórios do seu usuário · <strong>o que vamos usar</strong></small></div><div class="arr"><span class="a">↓</span></div><div class="node"><b>--local</b><small>.git/config · só aquele repositório · outra identidade num projeto (e-mail do trabalho)</small></div></div>
+<div class="flow vert"><div class="node dim"><b>--system</b><small>gitconfig da instalação do Git · todos os usuários da máquina · quase nunca (precisa de administrador)</small></div><div class="arr"><span class="a">↓</span>o mais específico tem prioridade</div><div class="node hi"><b>--global</b><small>~/.gitconfig · todos os repositórios do seu usuário · <strong>o que vamos usar</strong></small></div><div class="arr"><span class="a">↓</span></div><div class="node"><b>--local</b><small>.git/config · só aquele repositório · outra identidade num projeto (e-mail do trabalho)</small></div></div>
 
 ::::columns
 :::card Ver de onde veio cada valor
 ```console
 $ git config --list --show-origin
-file:/home/user/.gitconfig  user.name=Ana Lima
-file:/home/user/.gitconfig  user.email=ana@exemplo.pt
-file:.git/config            core.bare=false
+file:C:/Users/ana/.gitconfig  user.name=Ana Lima
+file:C:/Users/ana/.gitconfig  user.email=ana@exemplo.pt
+file:.git/config              core.bare=false
 ```
 :::
-:::card O instalador já deixou pronto
+:::card O GitCourse já deixou pronto
 | Config | Para quê |
 | --- | --- |
 | `init.defaultBranch=main` | repositórios novos começam na branch `main` |
-| `core.editor=code --wait` | quando o Git precisa de uma mensagem, abre o VS Code em vez do Vim |
+| `core.editor=code --wait` | quando o Git precisa de uma mensagem, abre o editor do curso em vez do Vim |
 | `pull.rebase=false` | `git pull` integra com um merge, como vamos aprender |
 :::
 ::::
 
+:::note No GitCourse, o --global é do curso.
+O curso aponta a variável `GIT_CONFIG_GLOBAL` para um arquivo próprio, no perfil do GitCourse: o `--global` funciona como no seu `~/.gitconfig`, mas não altera o Git que você usa fora do curso.
+:::
+
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -61,7 +57,7 @@ file:.git/config            core.bare=false
 | `git config --list --show-origin` | lista tudo, com o arquivo de origem |
 | `git config --local --unset <chave>` | remove uma chave do repositório |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Configuração inicial do Git](https://git-scm.com/book/pt-br/v2/Primeiros-Passos-Configura%c3%a7%c3%a3o-inicial-do-Git)<small>identidade, editor, níveis</small>
 - [Referência · git config](https://git-scm.com/docs/git-config/pt_BR)<small>manual, pt-BR</small>
@@ -73,43 +69,30 @@ file:.git/config            core.bare=false
 ## O desafio
 
 :::steps
-1. Nome (o seu, não o do exemplo):
+1. Copie o comando e cole no terminal. Troque `SEU NOME` pelo seu nome, mantenha as aspas e pressione **Enter**.
 
    ```console
-   $ git config --global user.name "Fulano de Tal"
+   $ git config --global user.name "SEU NOME"
    ```
 
-2. E-mail (**o mesmo da conta GitHub**, para os commits aparecerem no seu perfil):
+2. Substitua `SEU EMAIL` pelo seu e-mail. Para publicar sem expor seu endereço pessoal, use o e-mail `noreply` do GitHub. Para praticar, você pode usar um endereço como `ana@curso.test`.
 
    ```console
-   $ git config --global user.email fulanodetal@exemplo.pt
+   $ git config --global user.email "SEU EMAIL"
    ```
 
-3. Confira o que ficou gravado:
+3. Confira os dois valores. É normal os comandos anteriores terminarem sem mostrar nada.
 
    ```console
-   $ git config --global --list
+   $ git config --global user.name
+   $ git config --global user.email
    ```
 :::
 
-:::warning A verificação recusa valores de exemplo:
-`Fulano de Tal`, `Seu Nome`, `voce@…`, `@exemplo.*`. Substitua esses valores pelos seus dados antes de executar os comandos.
+:::card Clique em Verificar
+Nome e e-mail do curso configurados. Se errar, repita só o comando que quer corrigir.
 :::
 
-::::columns
-:::card Verificação
-```console
-$ check.sh 00
-```
-
-Se errar o nome ou o e-mail, rode o comando de novo com o valor correto para substituir o anterior.
+:::note Identidade e login
+O nome e o e-mail identificam seus commits. Para entrar na conta, clique em **Conectar GitHub** em **Antes de começar**.
 :::
-:::card Missão extra · prioridade do --local
-```console
-$ git config --local user.email outro@exemplo.com
-$ git config user.email          # sem nível: o que vale aqui
-$ git config --global user.email # continua o seu
-$ git config --local --unset user.email
-```
-:::
-::::

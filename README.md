@@ -1,109 +1,103 @@
-# Curso de Git no GitHub Codespaces
+# GitCourse · aula prática de Git
 
-Curso de Git para iniciantes, com 3 horas de aula ao vivo pelo Zoom e prática no Codespace individual de cada pessoa. Você faz os exercícios pelo navegador, sem instalar nada no computador.
+Em três horas, você vai criar um livro de receitas, registrar mudanças, trabalhar em branches e resolver conflitos. O professor conduz a aula **online ou presencialmente**. Um único executável traz o editor, o Git Bash, as aulas, os repositórios e as soluções. **Os desafios 06, 07 e 16 precisam de internet e de uma conta no GitHub. Os outros 14 funcionam sem internet.**
 
-> **Para alunos:** comece pela seção [Antes da aula](#antes-da-aula). No dia do curso, siga a [Sequência da aula](#sequência-da-aula).
-> **Para professores e monitores:** consulte o [guia do professor](docs/guia-do-professor.md).
+**A aula já começou?** Na lista de módulos, clique no número anunciado e depois em **Desafio**. Se for seu primeiro acesso, faça o **00** antes do primeiro commit.
 
-## O que você vai aprender
-
-- as três áreas do Git: diretório de trabalho, staging area e repositório;
-- fazer commits pequenos, com mensagens claras;
-- trabalhar com branches, fazer merge e resolver conflitos;
-- publicar um repositório no GitHub e abrir um pull request;
-- investigar o histórico: quem mudou o quê, quando e por quê;
-- desfazer mudanças com segurança, antes e depois do commit;
-- sincronizar com um remoto que outras pessoas também atualizam;
-- fazer um fork, cloná-lo e contribuir com o projeto original por pull request.
-
-A ementa completa, com cronograma, está em [docs/ementa.md](docs/ementa.md).
+[Guia do professor](docs/guia-do-professor.md) · [Cronograma](docs/ementa.md) · [Desenvolvimento](#desenvolvimento)
 
 ## Antes da aula
 
-Prepare o ambiente **pelo menos um dia antes** para ter tempo de resolver eventuais problemas de acesso.
+1. Em um computador com **Windows 10 ou 11 de 64 bits** e cerca de **1,5 GB livres**, baixe o `GitCourse-<versão>-win-x64.exe` pelo link do professor. Ele já inclui o Git. O botão **Code** deste repositório baixa o código-fonte.
+2. Abra o executável de preferência na véspera. A primeira abertura pode levar de 1 a 2 minutos. Se o Windows bloquear a execução, confira o arquivo com o professor ou a equipe de TI.
+3. Em **Antes de começar**, clique em **Copiar** ao lado de `git --version`. Cole no terminal com **Ctrl+V** e pressione **Enter**. Deve aparecer `git version` e um número.
+4. Clique em **Conectar GitHub**, entre na sua conta no navegador e autorize o Git Credential Manager. Volte ao curso e confira se aparece seu usuário. Durante a sessão, `git push` e `git pull` usam a conexão HTTPS sem pedir senha.
 
-1. Tenha uma conta no [GitHub](https://github.com) e esteja logado.
-2. Crie um Codespace em branco: acesse [github.com/codespaces](https://github.com/codespaces) e clique em **New codespace** com o template **Blank**, ou vá direto em [codespaces/new](https://github.com/codespaces/new). A primeira criação leva de 1 a 3 minutos.
-3. Quando o VS Code abrir no navegador, cole no terminal e pressione Enter:
+Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o e-mail só no perfil do aplicativo. Você pode usar um endereço de treino, como `ana@curso.test`.
 
-   ```bash
-   sh -c "$(curl -fsSL https://raw.githubusercontent.com/fsilva-alt/devops-git/main/install.sh)"
-   ```
+## Durante a aula
 
-   O instalador baixa o curso para `~/devops-git`, monta os laboratórios em `~/labs` e prepara a autenticação para publicar nos desafios 6, 7 e 16. Se ainda não houver um login válido salvo, ele mostra um código e abre o navegador: autorize o **GitHub CLI com a conta que usará no curso**. Se o navegador não abrir, acesse `https://github.com/login/device` e informe o código exibido. Ao terminar, aparece **"Curso de Git instalado com sucesso!"**.
-
-   Se o login for interrompido, rode o instalador novamente; ele preserva seus laboratórios e reutiliza um login salvo válido.
-
-4. Abra um terminal novo (ou rode `source ~/.bashrc` no bash / `source ~/.zshrc` no zsh) para carregar os comandos e a autenticação. No Codespaces, o bloco do curso nesses arquivos remove `GH_TOKEN` e `GITHUB_TOKEN` do terminal, permitindo usar o login salvo em vez do token automático limitado. Teste:
-
-   ```bash
-   check.sh 00
-   ```
-
-   O comando pode avisar que faltam seu nome e e-mail. Nesse caso, a verificação está funcionando; você vai configurar esses dados na aula.
-
-5. Pare o Codespace para poupar as horas de uso da sua franquia gratuita: em [github.com/codespaces](https://github.com/codespaces), **⋯ → Stop codespace**. No dia da aula, abra-o novamente; os arquivos continuam salvos.
-
-## Como o ambiente funciona
-
-| Caminho | Conteúdo |
+| Quando o professor pedir | O que fazer |
 |---|---|
-| `~/devops-git/` | Este repositório: enunciados, scripts e documentos |
-| `~/devops-git/exercises/NN-nome/README.md` | O enunciado de cada desafio |
-| `~/labs/NN-nome/` | Um repositório Git independente para cada desafio de 1 a 15 (o 7 continua na pasta do 6) |
-| `~/labs/16-contribua-com-um-fork/` | Clone do seu fork, criado por você no desafio 16 |
+| Acompanhar a explicação | Escolha o cartão em **Módulos**. Se aparecer a prática, clique em **Slides**. Use os botões **Anterior** e **Próximo**. |
+| Praticar | Clique em **Desafio** para ver todos os passos e em **← Slides** para voltar à aula. |
+| Editar | Use a aba do arquivo ou a lista **Arquivos**. **Ctrl+N** cria um arquivo. O editor salva enquanto você digita. |
+| Rodar um comando | Clique em **Copiar**, cole no terminal com **Ctrl+V** e pressione **Enter**. Se digitar, omita o `$`. |
+| Conferir | Clique em **Verificar** ou pressione **Ctrl+Alt+Enter**. Use **Mostrar dica** para o ponto que falta. **Ver solução** mostra a resposta completa. |
+| Sinalizar | Escreva **03 OK** no chat ou levante a mão. Para pedir ajuda, informe o número, o passo e a mensagem, por exemplo **03 · passo 2 · arquivo não encontrado**. |
 
-Comandos disponíveis no terminal:
+## Se você se perder
 
-| Comando | Função |
-|---|---|
-| `check.sh NN` | Verifica os desafios 00 a 15 e responde ✅ ou uma dica |
-| `reset.sh NN` | Recria um laboratório de 01 a 15 do zero e apaga o trabalho feito **apenas nesse laboratório**; para recomeçar o 07, use `reset.sh 06` |
-| `colega.sh NN` | Simula um colega publicando no remoto (desafios 14 e 15) |
-| `setup.sh` | Gera os laboratórios que ainda não existem; o instalador já rodou isso |
-
-Dentro da pasta de um laboratório gerado pelo instalador, `check.sh` e `reset.sh` funcionam sem o número. A exceção é o desafio 7, feito na pasta do 6: use `check.sh 07`. O desafio 16 tem verificação manual pelo PR no GitHub. Para ler um enunciado no editor: `code ~/devops-git/exercises/10-detetive-do-historico/README.md`.
+- **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão, mesmo quando é diferente do número do módulo. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
+- **Fechei a janela.** Abra o mesmo executável na mesma conta do Windows. O curso retoma a aula ou o desafio que estava na tela. Se já iniciou o repositório, use `git status` para ver onde parou.
+- **Fechei o terminal.** Clique em **Terminal** no canto inferior direito. Se o terminal estava só escondido, o comando em andamento continua lá.
+- **A lista de módulos sumiu.** Clique em **Mostrar módulos** no canto superior esquerdo.
+- **Mudei de pasta.** Em **Ajuda → Terminal e painéis**, clique em **Novo terminal na pasta certa**.
+- **Preciso refazer.** Use **Recomeçar** na prática. O aplicativo guarda uma cópia antes de recriar a pasta. **06 e 07 recomeçam juntos**. Para o 00, repita o comando que precisa corrigir.
 
 ## Sequência da aula
 
 | # | Desafio | Tema |
 |---|---|---|
-| [0](exercises/00-configure-sua-identidade/README.md) | Configure sua identidade | `git config` |
-| [1](exercises/01-meu-primeiro-repositorio/README.md) | Meu primeiro repositório | `init`, `status`, `add`, `commit` |
-| [2](exercises/02-registrando-mudancas/README.md) | Registrando mudanças | `diff`, `diff --staged`, `log` |
-| [3](exercises/03-branch-de-funcionalidade/README.md) | Branch de funcionalidade | `switch -c`, merge fast-forward |
-| [4](exercises/04-caminhos-que-divergem/README.md) | Caminhos que divergem | merge de três vias, `branch -d` |
-| [5](exercises/05-resolva-o-conflito/README.md) | Resolva o conflito | marcadores, `merge --abort` |
-| [6](exercises/06-publique-no-github/README.md) | Publique no GitHub | `remote add`, `push -u` para o GitHub |
-| [7](exercises/07-seu-primeiro-pull-request/README.md) | Seu primeiro pull request | branch, PR, merge na web, `pull` |
-| [8](exercises/08-commit-cirurgico/README.md) | Commit cirúrgico | staging seletivo, `add -p` |
-| [9](exercises/09-ignorando-o-que-nao-importa/README.md) | Ignorando o que não importa ⏱ | `.gitignore`, `check-ignore`, `rm --cached` |
-| [10](exercises/10-detetive-do-historico/README.md) | Detetive do histórico | `log`, `show`, `blame`, `log -S` |
-| [11](exercises/11-desfazendo-antes-do-commit/README.md) | Desfazendo antes do commit | `restore`, `restore --staged` |
-| [12](exercises/12-desfazendo-depois-do-commit/README.md) | Desfazendo depois do commit | `commit --amend`, `revert` |
-| [13](exercises/13-guardando-para-depois/README.md) | Guardando para depois ⏱ | `stash` |
-| [14](exercises/14-o-colega-invisivel/README.md) | O colega invisível | `push` rejeitado, `pull` |
-| [15](exercises/15-conflito-com-o-colega/README.md) | Conflito com o colega ⏱ | `fetch`, `main..origin/main` |
-| [16](exercises/16-contribua-com-um-fork/README.md) | Contribua com um fork | fork, `clone`, `origin`/`upstream`, PR para o projeto original |
+| [00](chapters/01-abertura/02-configure-sua-identidade.md) | Configure sua identidade | `git config` |
+| [01](chapters/02-modulo-1-fundamentos/01-meu-primeiro-repositorio.md) | Meu primeiro repositório | `init`, `status`, `add`, `commit` |
+| [02](chapters/03-modulo-2-registrando-mudancas/01-registrando-mudancas.md) | Registrando mudanças | `diff`, `diff --staged`, `log` |
+| [03](chapters/04-modulo-3-branches/01-branch-de-funcionalidade.md) | Branch de funcionalidade | `switch -c`, merge fast-forward |
+| [04](chapters/04-modulo-3-branches/02-caminhos-que-divergem.md) | Caminhos que divergem | merge de três vias, `branch -d` |
+| [05](chapters/05-modulo-4-conflitos/01-resolva-o-conflito.md) | Resolva o conflito | marcadores, `merge --abort` |
+| [06](chapters/06-modulo-5-pull-requests/01-publique-no-github.md) | Seu primeiro push | `remote add`, `push -u` para o GitHub |
+| [07](chapters/06-modulo-5-pull-requests/02-seu-primeiro-pull-request.md) | Seu primeiro pull request | branch, revisão, merge no remoto, `pull` |
+| [08](chapters/07-modulo-6-staging-seletivo/01-commit-cirurgico.md) | Commit cirúrgico | staging seletivo, `add -p` |
+| [09](chapters/07-modulo-6-staging-seletivo/02-ignorando-o-que-nao-importa.md) | Ignorando o que não importa ⏱ | `.gitignore`, `check-ignore`, `rm --cached` |
+| [10](chapters/08-modulo-7-historico/01-detetive-do-historico.md) | Detetive do histórico | `log`, `show`, `blame`, `log -S` |
+| [11](chapters/09-modulo-8-desfazendo/01-desfazendo-antes-do-commit.md) | Desfazendo antes do commit | `restore`, `restore --staged` |
+| [12](chapters/09-modulo-8-desfazendo/02-desfazendo-depois-do-commit.md) | Desfazendo depois do commit | `commit --amend`, `revert` |
+| [13](chapters/10-modulo-9-stash/01-guardando-para-depois.md) | Guardando para depois ⏱ | `stash` |
+| [14](chapters/11-modulo-10-remotos/01-o-colega-invisivel.md) | O colega invisível | `push` rejeitado, `pull` |
+| [15](chapters/11-modulo-10-remotos/02-conflito-com-o-colega.md) | Conflito com o colega ⏱ | `fetch`, `main..origin/main` |
+| [16](chapters/11-modulo-10-remotos/03-contribua-com-um-fork.md) | Contribua com um fork | fork, `clone`, `origin`/`upstream`, PR para o projeto original |
 
-O intervalo acontece depois do desafio 7. ⏱ indica os desafios que podem ficar como tarefa para depois da aula, caso haja atraso.
+O intervalo vem depois do desafio 07. Os desafios marcados com ⏱ podem ficar para depois da aula.
 
 ## Ao final da aula
 
-1. Confira que seu trabalho está publicado: `check.sh 06` e `check.sh 07`. No desafio 16, compartilhe o link do PR em `fsilva-alt/receitas-de-pizza` com o professor ou monitor.
-2. **Pare ou exclua o Codespace.** Um Codespace parado continua ocupando armazenamento da franquia gratuita; um excluído não. Os laboratórios são descartáveis: o instalador recria tudo em outro Codespace a qualquer momento.
-3. O repositório `livro-de-receitas` que você publicou no desafio 6 continua na sua conta do GitHub, com o `aprendizados.md`, para revisar depois.
+Nos desafios 06 e 07, você trabalha em um repositório privado na sua conta. No 16, o fork e o pull request são públicos. Confira o conteúdo e o e-mail dos commits antes de publicar. Mostre o link do PR ao professor.
 
-## Para desenvolver o curso
+## Salvar, retomar ou começar do zero
 
-Os laboratórios são gerados por `scripts/labs.sh` e verificados por `scripts/checks.sh`. A suíte de testes em `tests/` roda em um container Ubuntu limpo e precisa de Docker. Ela executa o `install.sh` como um aluno faria, simula o GitHub CLI para testar login, reutilização de credenciais e novos terminais sem acessar contas reais, e confere, para os desafios 0 a 15, se `check.sh` reprova o estado vazio, dá a dica correspondente a cada resposta errada e aprova a solução do gabarito. O desafio 16 é conferido manualmente no GitHub. Para rodar:
+Ao fechar, o GitCourse guarda a aula ou o desafio, os arquivos e as verificações. Abra o mesmo executável na mesma conta do Windows para continuar. Em **Ajuda → Onde meu trabalho fica salvo?**, clique em **Abrir pasta dos exercícios**.
 
-```bash
-tests/rodar.sh
+Cada versão começa com um perfil e uma pasta próprios. Por exemplo, os arquivos da versão 1.1.1 ficam em `%USERPROFILE%\GitCourse\v1.1.1\labs`. Para rever uma aula anterior, abra o executável daquela versão. O login no GitHub vale por até 24 horas e fica salvo nesta versão.
+
+- Para refazer um exercício, clique na seta circular ao lado do título e confirme em **Recomeçar**. O curso guarda uma cópia local e preserva as publicações no GitHub.
+- Para apagar tudo desta versão, abra **Ajuda → Apagar dados e reiniciar o curso**. Confira o número da versão e confirme em **Apagar e reiniciar**. O aplicativo reabre no início. **Essa opção apaga também as cópias de segurança**, as configurações e a sessão local do GitHub. Se quiser guardar algo, copie os arquivos para outra pasta antes de confirmar.
+
+## Desenvolvimento
+
+O build só precisa do Windows 10/11 e do PowerShell que vem com ele: baixa os componentes fixados em [build/toolchain.lock.json](build/toolchain.lock.json) (conferindo o SHA-256), roda os testes e compila o launcher com o compilador C# do .NET Framework, que faz parte do Windows.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build\build.ps1                # gera dist\GitCourse-<versão>-win-x64.exe
+powershell -ExecutionPolicy Bypass -File build\build.ps1 -Stage -Test   # só monta o runtime e testa
+powershell -ExecutionPolicy Bypass -File build\dev.ps1                  # abre o app com o conteúdo do repositório
+powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.1.1-win-x64.exe -Restart
 ```
 
-Em instalações automatizadas para testes locais, `CURSO_AUTH_GITHUB=0` pula a autenticação e dispensa o `gh`. Na instalação normal, o GitHub CLI é obrigatório (já vem no Codespaces); um primeiro login precisa de terminal interativo.
+| Pasta | Conteúdo |
+|---|---|
+| `chapters/` | slides e enunciados, um arquivo por desafio ([autoria](docs/autoria.md)) |
+| `scripts/` | geradores dos laboratórios (`labs.sh`) e verificações (`checks.sh`), em bash |
+| `docs/gabarito.md` | a resposta de cada desafio (o botão **Ver solução**) |
+| `extension/` | a extensão do VSCodium: módulos, slides, grafo, verificação, GitHub |
+| `launcher/` | o `GitCourse.exe` |
+| `runtime/bin/` | `code`, `gh` e o ajudante de credenciais do terminal do curso |
+| `build/` | build, modo de desenvolvimento e teste de fumaça |
+| `tests/` | cenários dos laboratórios (`tests\rodar.ps1`) |
+
+Os testes dos laboratórios conferem as respostas para exercícios vazios, incompletos e resolvidos. Os testes da extensão cobrem os slides de todos os capítulos, o grafo, a sessão do GitHub e o broker de credenciais. Para entender como o login funciona, consulte [autenticação no GitHub](docs/autenticacao-github.md).
+
+O CI ([.github/workflows/release-windows.yml](.github/workflows/release-windows.yml)) faz o mesmo build num runner Windows a cada push na `main` e em pull requests (o executável fica como artefato). Para lançar uma versão, publique uma release no GitHub com uma tag como `v1.2.0`: o CI gera o `GitCourse-1.2.0-win-x64.exe` e o `.sha256` e os anexa à release.
 
 ## Licença
 
-[MIT](LICENSE).
+[MIT](LICENSE). Os componentes de terceiros (VSCodium, Git for Windows, GitHub CLI e bibliotecas JavaScript) mantêm as próprias licenças; os avisos vão em `LICENSES\` dentro do pacote.

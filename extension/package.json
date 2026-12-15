@@ -1,0 +1,160 @@
+{
+  "name": "gitcourse",
+  "displayName": "Curso de Git",
+  "description": "Aulas, desafios, verificação e grafo do Git dentro do editor.",
+  "publisher": "gitcourse",
+  "version": "1.1.1",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "*"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gitcourse",
+          "title": "Curso de Git",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "gitcourse": [
+        {
+          "type": "webview",
+          "id": "gitcourse.modules",
+          "name": "Módulos",
+          "icon": "media/icon.svg"
+        },
+        {
+          "id": "gitcourse.files",
+          "name": "Arquivos",
+          "icon": "$(files)"
+        }
+      ]
+    },
+    "commands": [
+      { "command": "gitcourse.openDashboard", "title": "Abrir o curso", "category": "Curso de Git" },
+      { "command": "gitcourse.openModule", "title": "Escolher módulo…", "category": "Curso de Git", "icon": "$(list-selection)" },
+      { "command": "gitcourse.nextSlide", "title": "Próximo slide", "category": "Curso de Git" },
+      { "command": "gitcourse.previousSlide", "title": "Slide anterior", "category": "Curso de Git" },
+      { "command": "gitcourse.startExercise", "title": "Começar o desafio", "category": "Curso de Git" },
+      { "command": "gitcourse.backToLesson", "title": "Voltar à aula", "category": "Curso de Git" },
+      { "command": "gitcourse.checkExercise", "title": "Verificar o desafio", "category": "Curso de Git", "icon": "$(check)" },
+      { "command": "gitcourse.showHint", "title": "Ver solução", "category": "Curso de Git", "icon": "$(lightbulb)" },
+      { "command": "gitcourse.resetExercise", "title": "Recomeçar o desafio…", "category": "Curso de Git", "icon": "$(discard)" },
+      { "command": "gitcourse.simulateColleague", "title": "Simular o colega", "category": "Curso de Git" },
+      { "command": "gitcourse.toggleGraph", "title": "Mostrar/ocultar o grafo do Git", "category": "Curso de Git", "icon": "$(git-merge)" },
+      { "command": "gitcourse.connectGitHub", "title": "Conectar GitHub", "category": "Curso de Git", "icon": "$(github)" },
+      { "command": "gitcourse.disconnectGitHub", "title": "Desconectar GitHub", "category": "Curso de Git", "icon": "$(debug-disconnect)" },
+      { "command": "gitcourse.cancelGitHub", "title": "Cancelar a conexão com o GitHub", "category": "Curso de Git" },
+      { "command": "gitcourse.factoryReset", "title": "Apagar dados e reiniciar o curso…", "category": "Curso de Git" },
+      { "command": "gitcourse.resetLayout", "title": "Restaurar o layout do curso", "category": "Curso de Git", "icon": "$(layout)" },
+      { "command": "gitcourse.toggleTheme", "title": "Alternar tema claro/escuro", "category": "Curso de Git", "icon": "$(color-mode)" },
+      { "command": "gitcourse.showModules", "title": "☰ Mostrar módulos", "category": "Curso de Git" },
+      { "command": "gitcourse.newFile", "title": "+ Novo arquivo", "category": "Curso de Git" },
+      { "command": "gitcourse.zoomOut", "title": "Diminuir o zoom", "category": "Curso de Git", "icon": "$(zoom-out)" },
+      { "command": "gitcourse.zoomIn", "title": "Aumentar o zoom", "category": "Curso de Git", "icon": "$(zoom-in)" },
+      { "command": "gitcourse.toggleGraphPosition", "title": "Grafo ao lado ou abaixo do conteúdo", "category": "Curso de Git", "icon": "$(layout)" },
+      { "command": "gitcourse.keepOpen", "title": "Manter aberto", "category": "Curso de Git" },
+      { "command": "gitcourse.showTerminal", "title": "Mostrar terminal", "category": "Curso de Git" },
+      { "command": "gitcourse.newTerminal", "title": "Novo terminal na pasta do desafio", "category": "Curso de Git", "icon": "$(terminal)" },
+      { "command": "gitcourse.openLabFolder", "title": "Abrir a pasta no Explorador do Windows", "category": "Curso de Git", "icon": "$(folder-opened)" },
+      { "command": "gitcourse.diagnostics", "title": "Diagnóstico do curso", "category": "Curso de Git", "icon": "$(pulse)" },
+      { "command": "gitcourse.showLog", "title": "Mostrar o registro do curso", "category": "Curso de Git" },
+      { "command": "gitcourse.files.open", "title": "Abrir", "category": "Curso de Git" },
+      { "command": "gitcourse.files.refresh", "title": "Atualizar", "category": "Curso de Git", "icon": "$(refresh)" },
+      { "command": "gitcourse.files.newFile", "title": "Novo arquivo…", "category": "Curso de Git", "icon": "$(new-file)" },
+      { "command": "gitcourse.files.newFolder", "title": "Nova pasta…", "category": "Curso de Git", "icon": "$(new-folder)" },
+      { "command": "gitcourse.files.rename", "title": "Renomear…", "category": "Curso de Git" },
+      { "command": "gitcourse.files.delete", "title": "Apagar…", "category": "Curso de Git" },
+      { "command": "gitcourse.files.reveal", "title": "Mostrar no Explorador do Windows", "category": "Curso de Git" },
+      { "command": "gitcourse.files.openInTerminal", "title": "Abrir terminal aqui", "category": "Curso de Git" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "gitcourse.connectGitHub", "when": "view == gitcourse.modules && gitcourse.github != connected && gitcourse.github != unconfigured", "group": "navigation@1" },
+        { "command": "gitcourse.toggleGraph", "when": "view == gitcourse.modules", "group": "navigation@2" },
+        { "command": "gitcourse.resetLayout", "when": "view == gitcourse.modules", "group": "navigation@3" },
+        { "command": "gitcourse.disconnectGitHub", "when": "view == gitcourse.modules && gitcourse.github == connected", "group": "2_github" },
+        { "command": "gitcourse.factoryReset", "when": "view == gitcourse.modules && gitcourse.canFactoryReset", "group": "9_reset" },
+        { "command": "gitcourse.diagnostics", "when": "view == gitcourse.modules", "group": "3_help@1" },
+        { "command": "gitcourse.showLog", "when": "view == gitcourse.modules", "group": "3_help@2" },
+        { "command": "gitcourse.files.newFile", "when": "view == gitcourse.files && gitcourse.hasLab", "group": "navigation@1" },
+        { "command": "gitcourse.files.newFolder", "when": "view == gitcourse.files && gitcourse.hasLab", "group": "navigation@2" },
+        { "command": "gitcourse.openLabFolder", "when": "view == gitcourse.files", "group": "navigation@4" },
+        { "command": "gitcourse.files.refresh", "when": "view == gitcourse.files", "group": "navigation@5" }
+      ],
+      "editor/title": [
+        { "command": "gitcourse.showModules", "when": "!sideBarVisible || activeViewlet != 'workbench.view.extension.gitcourse'", "group": "navigation@-40" },
+        { "command": "gitcourse.newFile", "group": "navigation@-30" },
+        { "command": "gitcourse.zoomOut", "group": "navigation@-20" },
+        { "command": "gitcourse.zoomIn", "group": "navigation@-10" }
+      ],
+      "webview/context": [
+        { "command": "gitcourse.resetExercise", "when": "gitcourseCard == 'module.lab'", "group": "1_lab@1" },
+        { "command": "gitcourse.openLabFolder", "when": "gitcourseCard =~ /^module\\.(lab|clone)$/", "group": "1_lab@2" }
+      ],
+      "view/item/context": [
+        { "command": "gitcourse.files.newFile", "when": "view == gitcourse.files && viewItem == folder", "group": "1_new@1" },
+        { "command": "gitcourse.files.newFolder", "when": "view == gitcourse.files && viewItem == folder", "group": "1_new@2" },
+        { "command": "gitcourse.files.rename", "when": "view == gitcourse.files", "group": "2_edit@1" },
+        { "command": "gitcourse.files.delete", "when": "view == gitcourse.files", "group": "2_edit@2" },
+        { "command": "gitcourse.files.openInTerminal", "when": "view == gitcourse.files", "group": "3_open@1" },
+        { "command": "gitcourse.files.reveal", "when": "view == gitcourse.files", "group": "3_open@2" }
+      ],
+      "commandPalette": [
+        { "command": "gitcourse.factoryReset", "when": "gitcourse.canFactoryReset" },
+        { "command": "gitcourse.files.open", "when": "false" },
+        { "command": "gitcourse.files.rename", "when": "false" },
+        { "command": "gitcourse.files.delete", "when": "false" },
+        { "command": "gitcourse.files.reveal", "when": "false" },
+        { "command": "gitcourse.files.openInTerminal", "when": "false" },
+        { "command": "gitcourse.keepOpen", "when": "false" },
+        { "command": "gitcourse.connectGitHub", "when": "gitcourse.github != unconfigured && gitcourse.github != connected" },
+        { "command": "gitcourse.cancelGitHub", "when": "gitcourse.github == authorizing" },
+        { "command": "gitcourse.disconnectGitHub", "when": "gitcourse.github == connected" }
+      ]
+    },
+    "keybindings": [
+      { "command": "gitcourse.checkExercise", "key": "ctrl+alt+enter", "when": "gitcourse.mode == exercise" },
+      { "command": "gitcourse.toggleGraph", "key": "ctrl+alt+g" },
+      { "command": "gitcourse.newFile", "key": "ctrl+n" },
+      { "command": "workbench.action.zoomIn", "key": "ctrl+=" },
+      { "command": "workbench.action.zoomIn", "key": "ctrl+shift+=" },
+      { "command": "workbench.action.zoomIn", "key": "ctrl+numpad_add" },
+      { "command": "workbench.action.zoomOut", "key": "ctrl+-" },
+      { "command": "workbench.action.zoomOut", "key": "ctrl+shift+-" },
+      { "command": "workbench.action.zoomOut", "key": "ctrl+numpad_subtract" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+w" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+f4" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+k w" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+k ctrl+w" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+k u" },
+      { "command": "gitcourse.keepOpen", "key": "ctrl+k ctrl+shift+w" }
+    ],
+    "configuration": {
+      "title": "Curso de Git",
+      "properties": {
+        "gitcourse.graph.position": {
+          "type": "string",
+          "enum": ["side", "below"],
+          "enumItemLabels": ["Ao lado", "Abaixo"],
+          "enumDescriptions": ["O grafo fica à direita do conteúdo (slides ou editor e desafio).", "O grafo fica embaixo do conteúdo."],
+          "default": "side",
+          "description": "Onde o grafo do Git aparece."
+        }
+      }
+    }
+  }
+}

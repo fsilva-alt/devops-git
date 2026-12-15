@@ -1,33 +1,22 @@
 ---
 duration: 5
+exercise: "03"
+question: "O que aconteceu com a main durante o fast-forward?"
+folder: 03-branch-de-funcionalidade
+open: [README.md]
+graph: true
 ---
 
 # Branch de funcionalidade
 
 {.lead}
-Trabalhar numa branch separada, ver que a `main` não é afetada, e integrar com um merge **fast-forward**.
+Crie uma branch para as sobremesas. Quando as receitas estiverem prontas, junte o trabalho à `main`.
 
 `git switch -c <branch>` `git branch` `git switch main` `git merge <branch>` `git log --oneline --graph`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/03-branch-de-funcionalidade
-```
-
+:::card Ponto de partida
 Dois commits na `main`. Veja com `git log --oneline` e `git branch`.
 :::
-:::card Ficha
-`⏱ tempo`
-: 5 min
-
-`módulo`
-: Módulo 3 · Branches
-
-`verificação`
-: `check.sh 03`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -76,7 +65,7 @@ A `main` não recebeu nenhum commit enquanto isso, então a história da branch 
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -86,7 +75,7 @@ A `main` não recebeu nenhum commit enquanto isso, então a história da branch 
 | `git merge <branch>` | integra a branch indicada na atual |
 | `git log --oneline --graph --all --decorate` | o desenho com todos os ponteiros |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Branches em poucas palavras](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Branches-em-Poucas-Palavras)<small>branch = ponteiro, HEAD</small>
 - [Pro Git · Branching e merging básicos](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Ramifica%c3%a7%c3%a3o-Branching-e-Mesclagem-Merging-B%c3%a1sicas)<small>fast-forward, três vias, conflitos</small>
@@ -102,21 +91,21 @@ A `main` não recebeu nenhum commit enquanto isso, então a história da branch 
 ## O desafio
 
 :::steps
-1. Crie a branch e mude para ela de uma vez:
+1. Crie a branch de sobremesas e confira se o asterisco aparece ao lado dela.
 
    ```console
    $ git switch -c feature/sobremesas
    $ git branch
    ```
 
-2. Crie `sobremesas.md` com um título e um item, e faça o commit. Depois acrescente outro item e faça um segundo commit:
+2. Pressione **Ctrl+N**, digite `sobremesas.md` e confirme com **Enter**. Escreva um título e uma sobremesa. Faça o primeiro commit.
 
    ```console
    $ git add sobremesas.md
    $ git commit -m "Cria lista de sobremesas"
    ```
 
-   edite o arquivo...
+   Acrescente mousse à lista e faça o segundo commit.
 
    ```console
    $ git commit -am "Adiciona mousse à lista"
@@ -139,12 +128,8 @@ A `main` não recebeu nenhum commit enquanto isso, então a história da branch 
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 03
-```
-
-Aprova se a `main` tem os commits e **não** há commit de merge.
+:::card Clique em Verificar
+A `main` recebeu os dois commits da `feature/sobremesas` por fast-forward. Mantenha a branch para a verificação.
 :::
 :::card Missão extra
 ```console

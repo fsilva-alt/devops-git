@@ -1,33 +1,23 @@
 ---
 duration: 5
+exercise: "13"
+question: "Onde ficaram as mudanças da sopa enquanto você corrigia o bolo?"
+optional: true
+folder: 13-guardando-para-depois
+open: [sopas.md]
+graph: true
 ---
 
 # Guardando para depois
 
 {.lead}
-Interromper um trabalho pela metade para atender um pedido urgente em outra branch, e depois retomar de onde parou.
+Guarde o rascunho da sopa, corrija a temperatura do forno na `main` e volte ao rascunho.
 
 `git stash` `git stash list` `git stash pop` `git stash -u`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/13-guardando-para-depois
-```
-
+:::card Ponto de partida
 Você está em `feature/sopas`, editando `sopas.md`, mas precisa corrigir a receita do bolo na `main`: a temperatura está em **1800 graus**. Tente `git switch main` e observe por que o Git recusa a troca.
 :::
-:::card Ficha
-`⏱ tempo`
-: 5 min · <span class="badge amber">pode ficar para depois da aula</span>
-
-`módulo`
-: Módulo 9 · Stash
-
-`verificação`
-: `check.sh 13`
-:::
-::::
 
 <p class="eyebrow">Conceito · stash</p>
 
@@ -49,7 +39,7 @@ Por padrão o stash não guarda *untracked*. Use `git stash -u` para incluí-los
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -61,7 +51,7 @@ Por padrão o stash não guarda *untracked*. Use `git stash -u` para incluí-los
 | `git stash apply [stash@{n}]` | reaplica as mudanças e mantém a entrada |
 | `git stash drop / clear` | descarta um / todos |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Fazendo stash e limpando](https://git-scm.com/book/pt-br/v2/Ferramentas-do-Git-Fazendo-Stash-e-Limpando)<small>stash push/pop/apply/list</small>
 - [Referência · git stash](https://git-scm.com/docs/git-stash/pt_BR)
@@ -86,7 +76,7 @@ Por padrão o stash não guarda *untracked*. Use `git stash -u` para incluí-los
    $ git switch main
    ```
 
-   edite: 1800 -\> 180
+   Abra `bolo-de-cenoura.md` em **Arquivos**. Troque `1800` por `180`.
 
    ```console
    $ git commit -am "Corrige temperatura do forno do bolo"
@@ -103,20 +93,15 @@ Por padrão o stash não guarda *untracked*. Use `git stash -u` para incluí-los
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 13
-```
+:::card Clique em Verificar
+A `main` tem a correção. Na `feature/sopas`, a edição voltou e o stash está vazio.
 :::
 :::card Missão extra
 ```console
 $ git stash push -m "descrição"
 $ git stash list
-$ git stash pop stash@{1}
+$ git stash show -p stash@{0}
+$ git stash pop stash@{0}
 ```
 :::
 ::::
-
-:::warning ⏱ Pode ficar para depois da aula.
-Se houver atraso, passe ao bloco de remotos.
-:::

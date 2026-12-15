@@ -1,0 +1,40 @@
+/* GitCourse shell, scoped to the two controls in the bundled VSCodium. */
+.monaco-workbench .part.titlebar .titlebar-left > :is(.window-appicon, .menubar) {
+  anchor-name: --course-start;
+}
+.monaco-workbench .part.titlebar .action-item:has(.action-label[aria-label*="Mostrar módulos"]) {
+  position: fixed;
+  position-anchor: --course-start;
+  top: anchor(center, 15px);
+  left: anchor(right, 36px);
+  transform: translateY(-50%);
+  z-index: 2501;
+  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+.monaco-workbench .part.titlebar .action-label[aria-label*="Mostrar módulos"] {
+  padding-inline: 8px;
+  font-weight: 600;
+}
+
+/* The course manages editor groups when students change views. */
+.monaco-workbench .part.titlebar .action-item:has(.action-label:is(.codicon-split-horizontal, .codicon-split-vertical, .codicon-split-editor, [aria-label*="Split Editor"], [aria-label*="Dividir Editor" i])),
+.monaco-workbench .part.titlebar .action-label:is([aria-label*="Split Editor"], [aria-label*="Dividir Editor" i]) {
+  display: none !important;
+}
+
+/* Keep the footer as quiet as the original course, with one persistent action. */
+.monaco-workbench .part.statusbar:has([id="gitcourse.gitcourse.terminal"])
+  .statusbar-item:not([id="gitcourse.gitcourse.terminal"]) {
+  display: none;
+}
+.monaco-workbench .part.statusbar [id="gitcourse.gitcourse.terminal"] .statusbar-item-label {
+  padding-inline: 12px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--vscode-button-foreground);
+  background-color: var(--vscode-button-background);
+}
+.monaco-workbench .part.statusbar [id="gitcourse.gitcourse.terminal"] .statusbar-item-label:hover {
+  background-color: var(--vscode-button-hoverBackground);
+}

@@ -1,33 +1,23 @@
 ---
 duration: 6
+exercise: "14"
+question: "Por que o primeiro push falhou? Que mudança permitiu o segundo?"
+folder: 14-o-colega-invisivel
+open: [cardapio.md]
+graph: true
+colleague: true
 ---
 
 # O colega invisível
 
 {.lead}
-Praticar a sincronização com um repositório remoto: alguém publica antes de você, seu **push é rejeitado** e você precisa fazer **pull** antes de tentar o push novamente.
+Você e um colega publicam no mesmo repositório. Descubra o que fazer quando ele publica primeiro.
 
 `git remote -v` `git push` `git pull` `colega.sh 14`
 
-::::columns
-:::card Onde
-```console
-$ cd ~/labs/14-o-colega-invisivel
-```
-
-Este repositório é um **clone**. O remoto `origin` é um repositório *bare* local: sem internet, sem senha. Um colega é simulado por `colega.sh`.
+:::card Ponto de partida
+Você e um colega têm cópias do mesmo repositório. O botão **Simular o colega** envia uma mudança da cópia dele para o remoto.
 :::
-:::card Ficha
-`⏱ tempo`
-: 6 min
-
-`módulo`
-: Módulo 10 · Remotos
-
-`verificação`
-: `check.sh 14`
-:::
-::::
 
 <p class="eyebrow">Conceito</p>
 
@@ -88,7 +78,7 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
 
 <p class="eyebrow">Referência</p>
 
-## Comandos & documentação
+## Comandos para consultar
 
 | Comando | Para quê |
 | --- | --- |
@@ -100,7 +90,7 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
 | `git branch -r` | lista as branches remotas conhecidas |
 | `git log origin/main` | o último histórico conhecido da main no remoto |
 
-:::card Documentação
+:::details Leitura opcional na internet
 {.links}
 - [Pro Git · Trabalhando com repositórios remotos](https://git-scm.com/book/pt-br/v2/Fundamentos-do-Git-Trabalhando-com-Reposit%c3%b3rios-Remotos)<small>remote, fetch, pull, push</small>
 - [Pro Git · Branches remotos](https://git-scm.com/book/pt-br/v2/Ramifica%c3%a7%c3%a3o-Branching-no-Git-Branches-Remotos-Remote-Branches)<small>origin/main, tracking, upstream</small>
@@ -122,11 +112,9 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
    $ git status
    ```
 
-2. Enquanto isso, o colega publica uma mudança em `avisos.md`:
+2. Simule uma edição do colega em `avisos.md`. Aguarde a confirmação antes de publicar o seu commit.
 
-   ```console
-   $ colega.sh 14
-   ```
+   <button type="button" class="btn" data-act="colleague" id="colleague-btn">Simular o colega</button>
 
 3. Tente publicar seu commit e leia a mensagem de rejeição:
 
@@ -134,10 +122,10 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
    $ git push
    ```
 
-4. Baixe e integre o commit do colega. Salve e feche o editor para concluir o commit de merge:
+4. Baixe e integre o commit do colega. Aceite a mensagem de merge sugerida com `--no-edit`.
 
    ```console
-   $ git pull
+   $ git pull --no-edit
    $ git log --oneline --graph
    ```
 
@@ -150,12 +138,8 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
 :::
 
 ::::columns
-:::card Verificação
-```console
-$ check.sh 14
-```
-
-Aprova quando o remoto tem os dois commits.
+:::card Clique em Verificar
+O remoto recebeu seu commit e o do colega. A `main` local está sincronizada.
 :::
 :::card Missão extra
 ```console
@@ -167,5 +151,5 @@ $ git fetch       # nada muda: já sincronizado
 ::::
 
 :::note "Need to specify how to reconcile divergent branches"?
-Falta `git config --global pull.rebase false` (o instalador já faz isso).
+Falta `git config --global pull.rebase false` (o GitCourse já faz isso).
 :::
