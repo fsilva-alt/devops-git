@@ -20,8 +20,11 @@ class ModuleRequests {
     this.target = null;
   }
 
-  /** The module asked for that is not open yet: the card marked "a seguir". */
-  get waiting() { return this.pending ? this.pending.id : this.target; }
+  /**
+   * The card marked "a seguir": only a module asked for during an operation. The module the
+   * running transition opens waits for nothing, so it is not marked.
+   */
+  get waiting() { return this.pending ? this.pending.id : null; }
 
   /**
    * A module was asked for: a card, "Escolher módulo…" or a link between chapters.

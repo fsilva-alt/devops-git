@@ -39,7 +39,7 @@ test('pedir de novo o módulo ativo durante a operação cancela o que estava a 
 test('enquanto um módulo abre, ele é o ativo: pedi-lo cancela o que estava a seguir, e o anterior pode ficar a seguir', () => {
   const q = new ModuleRequests();
   q.opening('08'); // saindo do 03: o 03 ainda é o ativo até o 08 abrir
-  assert.strictEqual(q.waiting, '08', 'o módulo que está abrindo continua a seguir até abrir');
+  assert.strictEqual(q.waiting, null, 'o módulo que está abrindo não espera por nada: não fica a seguir');
   q.ask('06', {}, busy);
   q.ask('08', {}, busy);
   assert.strictEqual(q.take(), null);
@@ -80,7 +80,9 @@ async function withController(fn) {
       activeColorTheme: { kind: 2 },
       showQuickPick: async (items) => items.find((i) => i.id === picked),
       showWarningMessage: async () => 'Recomeçar',
+      withProgress: (_, task) => task({ report() {} }, { onCancellationRequested() {} }),
     },
+    ProgressLocation: { Notification: 15 },
     workspace: { getConfiguration: () => ({ get: () => undefined }) },
     commands: { executeCommand: async () => undefined },
   };
@@ -95,7 +97,7 @@ async function withController(fn) {
       if (id === './shell') {
         return {
           stripAnsi: (s) => s,
-          runScript: (_, script, args, opts) => {
+          runScript: (_, script, args, opts = {}) => {
             const run = { script, args, cwd: opts.cwd, ...gate() };
             scripts.push(run);
             return run.promise;
@@ -186,15 +188,32 @@ test('enquanto um módulo abre, clicar nele de novo cancela o que estava a segui
   c.closeFileTabs = () => closing.promise; // saving and closing the 03 tabs takes a while
   const opening = cards.onMessage({ type: 'open', id: '08' });
   await tick();
-  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['08'] });
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
   await cards.onMessage({ type: 'open', id: '06' });
   assert.deepStrictEqual(list(), { active: ['03'], waiting: ['06'] });
   await cards.onMessage({ type: 'open', id: '08' });
-  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['08'] });
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
   closing.open(true);
   await opening;
   assert.deepStrictEqual(opened, ['03-lab', '08-lab']);
   assert.deepStrictEqual(list(), { active: ['08'], waiting: [] });
+}));
+
+test('"a seguir" marca só o cartão clicado durante uma operação, não o que abre enquanto a pasta do desafio é preparada', () => withController(async ({ c, cards, list, scripts, opened }) => {
+  await c.requestModule('03', { mode: 'exercise' });
+  const lab08 = path.join(c.paths.labs, '08-lab');
+  fs.rmSync(lab08, { recursive: true });
+  const opening = cards.onMessage({ type: 'open', id: '08' }); // a normal click: nothing was running
+  for (let i = 0; i < 5 && !scripts.length; i++) await tick();
+  assert.deepStrictEqual(scripts.map((s) => [s.script, ...s.args]), [['setup.sh', '08']]);
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: [] });
+  await cards.onMessage({ type: 'open', id: '06' }); // clicked while setup.sh runs
+  assert.deepStrictEqual(list(), { active: ['03'], waiting: ['06'] });
+  fs.mkdirSync(lab08);
+  scripts[0].open({ code: 0, stdout: '', stderr: '' });
+  await opening;
+  assert.deepStrictEqual(opened, ['03-lab', '08-lab', '06-lab']);
+  assert.deepStrictEqual(list(), { active: ['06'], waiting: [] });
 }));
 
 test('um link para outro capítulo, clicado enquanto um módulo abre ou durante a verificação, fica a seguir', () => withController(async ({ c, list, scripts, opened, passed }) => {
