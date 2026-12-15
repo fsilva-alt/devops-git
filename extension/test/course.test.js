@@ -21,6 +21,48 @@ test('cada desafio de 00 a 16 aparece uma vez, em ordem', () => {
   assert.deepStrictEqual(nums, Array.from({ length: 17 }, (_, i) => String(i).padStart(2, '0')));
 });
 
+test('as partes são identificadas só pelo tema, sem número', () => {
+  const titles = [...new Set(course.modules.map((m) => m.part))];
+  assert.strictEqual(titles.length, 11);
+  for (const t of titles) {
+    assert.doesNotMatch(t, /m[óo]dulo/i, `parte "${t}"`);
+    assert.doesNotMatch(t, /\d/, `parte "${t}"`);
+  }
+});
+
+test('as pastas das partes são NN-<tema>, sem o número do módulo', () => {
+  const pastas = fs.readdirSync(path.join(ROOT, 'chapters'), { withFileTypes: true })
+    .filter((d) => d.isDirectory()).map((d) => d.name);
+  assert.strictEqual(pastas.length, 11);
+  for (const p of pastas) {
+    assert.match(p, /^\d{2}-[a-z]+(-[a-z]+)*$/, `pasta ${p}`);
+    assert.doesNotMatch(p, /modulo/, `pasta ${p}`);
+  }
+});
+
+test('os links para capítulos no README e em docs/ apontam para arquivos que existem', () => {
+  const docs = ['README.md', ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
+  let links = 0;
+  for (const doc of docs) {
+    const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+    for (const [, href] of text.matchAll(/\]\(([^)#\s]*chapters\/[^)#\s]*)/g)) {
+      links++;
+      assert.ok(fs.existsSync(path.resolve(ROOT, path.dirname(doc), href)), `${doc}: ${href}`);
+    }
+  }
+  assert.ok(links >= 17, 'o README liga cada desafio ao capítulo');
+});
+
+test('o README, a ementa e o guia do professor citam os desafios pelo número de dois dígitos', () => {
+  for (const doc of ['README.md', 'docs/ementa.md', 'docs/guia-do-professor.md']) {
+    const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+    assert.doesNotMatch(text, /\bm[óo]dulo\s+(\d|N\b)/i, `${doc}: parte com número`);
+    assert.doesNotMatch(text, /número do módulo/i, doc);
+    const solto = /\bdesafios?\s+\**\(?(\d)(?!\d)/i.exec(text);
+    assert.ok(!solto, `${doc}: "${solto && solto[0]}" (use 00 a 16)`);
+  }
+});
+
 test('as pastas dos desafios batem com LAB_NOMES de scripts/lib.sh', () => {
   const lib = fs.readFileSync(path.join(ROOT, 'scripts', 'lib.sh'), 'utf8');
   const names = /LAB_NOMES=\(([\s\S]*?)\)/.exec(lib)[1].match(/"([^"]+)"/g).map((s) => s.slice(1, -1));

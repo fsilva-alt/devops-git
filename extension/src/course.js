@@ -4,7 +4,7 @@
  * Loads the course from disk:
  *
  *   course.yml                     course settings (title, colours, GitHub app …)
- *   chapters/<part>/_part.yml      part title ("Módulo 3 · Branches")
+ *   chapters/<part>/_part.yml      part title, the theme only ("Branches")
  *   chapters/<part>/<NN-name>.md   one module: front matter (manifest) + slides
  *   docs/gabarito.md               answers, one "## Desafio N — …" section per exercise
  *
