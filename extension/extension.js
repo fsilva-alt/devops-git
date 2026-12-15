@@ -128,12 +128,10 @@ async function activate(context) {
     }
     await c.requestModule(id);
   });
-  cmd('gitcourse.nextSlide', () => { const m = c.activeModule; if (m) c.setSlide(c.progress.get(m.id).currentSlide + 1); });
-  cmd('gitcourse.previousSlide', () => { const m = c.activeModule; if (m) c.setSlide(c.progress.get(m.id).currentSlide - 1); });
   cmd('gitcourse.startExercise', () => c.startExercise());
   cmd('gitcourse.backToLesson', () => c.backToLesson());
   cmd('gitcourse.checkExercise', () => c.check());
-  cmd('gitcourse.showHint', () => c.showAnswer());
+  cmd('gitcourse.showAnswer', () => c.showAnswer());
   cmd('gitcourse.resetExercise', (item) => c.reset(item?.kind === 'module' ? item.id : c.activeId));
   cmd('gitcourse.simulateColleague', () => c.colleague());
   cmd('gitcourse.toggleGraph', () => c.toggleGraph());

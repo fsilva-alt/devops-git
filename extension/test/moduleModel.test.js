@@ -1,10 +1,107 @@
 'use strict';
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { loadCourse } = require('../src/course');
-const { buildModel, splitPartTitle, formatMinutes, githubModel } = require('../src/views/moduleModel');
+const { Progress } = require('../src/progress');
+const { buildModel, formatMinutes, githubModel } = require('../src/views/moduleModel');
 
 const course = loadCourse(path.resolve(__dirname, '..', '..'));
+
+/** A real Progress in a temporary folder; `saved` is what an earlier version left in progress.json. */
+function withProgress(fn, saved) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-cards-'));
+  const file = path.join(dir, 'progress.json');
+  if (saved) fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, courseVersion: 'test', activeModule: null, modules: saved }));
+  const p = new Progress(file, 'test');
+  try {
+    return fn(p);
+  } finally {
+    p.save();
+    fs.rmSync(dir, { recursive: true });
+  }
+}
+
+/** The cards as the sidebar shows them, by module id. */
+function cards(p) {
+  const model = buildModel({ course, progress: p, activeId: null, github: disconnected, theme: 'dark' });
+  const byId = Object.fromEntries(model.parts.flatMap((x) => x.modules).map((x) => [x.id, x]));
+  return { model, byId };
+}
+
+const passed = { ok: true, falhas: [], mensagens: [], at: '2026-12-15T10:00:00Z' };
+const failed = { ok: false, falhas: [{ problema: 'O conflito ainda está no arquivo', dica: 'git status' }], mensagens: [], at: '2026-12-15T10:05:00Z' };
+
+test('cartões: passar na verificação marca o desafio como verificado', () => withProgress((p) => {
+  p.recordCheck('05-resolva-o-conflito', passed);
+  const { model, byId } = cards(p);
+  assert.strictEqual(byId['05-resolva-o-conflito'].status, 'verified');
+  assert.strictEqual(model.verified, 1);
+}));
+
+test('cartões: uma verificação que falha depois de passar não tira o ✓', () => withProgress((p) => {
+  p.recordCheck('05-resolva-o-conflito', passed);
+  p.recordCheck('05-resolva-o-conflito', failed);
+  const { model, byId } = cards(p);
+  assert.strictEqual(byId['05-resolva-o-conflito'].status, 'verified');
+  assert.strictEqual(model.verified, 1);
+}));
+
+test('cartões: uma verificação que falha antes de passar deixa o desafio em andamento', () => withProgress((p) => {
+  p.recordCheck('05-resolva-o-conflito', failed);
+  const { model, byId } = cards(p);
+  assert.strictEqual(byId['05-resolva-o-conflito'].status, 'in-progress');
+  assert.strictEqual(model.verified, 0);
+}));
+
+test('cartões: recomeçar tira o ✓; o desafio aberto continua em andamento', () => withProgress((p) => {
+  p.recordCheck('05-resolva-o-conflito', passed);
+  p.recordCheck('08-commit-cirurgico', passed);
+  p.restart('05-resolva-o-conflito');
+  p.restart('08-commit-cirurgico', { open: true });
+  const { model, byId } = cards(p);
+  assert.strictEqual(byId['05-resolva-o-conflito'].status, 'not-started');
+  assert.strictEqual(byId['08-commit-cirurgico'].status, 'in-progress');
+  assert.strictEqual(model.verified, 0);
+  // Passing again after starting over verifies it again.
+  p.recordCheck('05-resolva-o-conflito', passed);
+  assert.strictEqual(cards(p).model.verified, 1);
+}));
+
+test('cartões: um módulo sem desafio nunca fica verificado, nem na primeira abertura do curso', () => withProgress((p) => {
+  // The course opens on "Antes de começar".
+  p.active = 'antes-de-comecar';
+  p.update('antes-de-comecar', { lastOpenedAt: '2026-12-15T09:00:00Z' });
+  const model = buildModel({ course, progress: p, activeId: 'antes-de-comecar', github: disconnected, theme: 'dark' });
+  const card = model.parts[0].modules.find((x) => x.id === 'antes-de-comecar');
+  assert.strictEqual(card.status, 'not-started');
+  assert.strictEqual(card.statusText, '');
+  assert.doesNotMatch(card.label, /visto|verificado|concluído/);
+  assert.strictEqual(model.parts[0].verified, 0);
+}));
+
+test('cartões: a parte conta os desafios verificados e o rótulo diz "verificado"', () => withProgress((p) => {
+  p.recordCheck('00-configure-sua-identidade', passed);
+  const { model, byId } = cards(p);
+  const card = byId['00-configure-sua-identidade'];
+  assert.strictEqual(card.statusText, 'verificado');
+  assert.match(card.label, /verificado/);
+  assert.doesNotMatch(card.label, /concluído|visto/);
+  // Abertura has "Antes de começar" and the desafio 00: verifying 00 completes the part.
+  assert.deepStrictEqual([model.parts[0].title, model.parts[0].verified, model.parts[0].total], ['Abertura', 1, 1]);
+}));
+
+test('cartões: progresso de uma versão anterior, em andamento depois de ter passado, não vira verificado', () => withProgress((p) => {
+  const { model, byId } = cards(p);
+  assert.strictEqual(byId['05-resolva-o-conflito'].status, 'in-progress');
+  assert.strictEqual(byId['03-branch-de-funcionalidade'].status, 'verified');
+  assert.strictEqual(model.verified, 1);
+}, {
+  // Earlier versions demoted a passed desafio on a later failure and forgot when it passed.
+  '05-resolva-o-conflito': { currentSlide: 0, mode: 'exercise', exerciseStatus: 'in-progress', completedAt: null, lastOpenedAt: null, checks: 4, answerViewed: false, graph: null },
+  '03-branch-de-funcionalidade': { currentSlide: 0, mode: 'exercise', exerciseStatus: 'completed', completedAt: '2026-12-14T15:00:00Z', lastOpenedAt: null, checks: 2, answerViewed: false, graph: null },
+}));
 
 /** In-memory stand-in for Progress. */
 function progress(map = {}) {
@@ -24,14 +121,12 @@ test('cartões: todas as partes, na ordem, com todos os módulos', () => {
   const ids = m.parts.flatMap((p) => p.modules.map((x) => x.id));
   assert.deepStrictEqual(ids, course.modules.map((x) => x.id));
   assert.strictEqual(m.total, 17);
-  assert.strictEqual(m.done, 0);
-  assert.strictEqual(m.parts[0].title, 'Abertura');
-  assert.strictEqual(m.parts[0].kicker, '');
+  assert.strictEqual(m.verified, 0);
   assert.deepStrictEqual(m.parts.map((p) => p.index), m.parts.map((_, i) => i));
   assert.strictEqual(m.theme, 'dark');
 });
 
-test('cartões: concluído, em andamento, aberto e o que falta', () => {
+test('cartões: verificado, em andamento, aberto e o que falta', () => {
   const p = progress({
     'antes-de-comecar': { lastOpenedAt: '2026-12-15T10:00:00Z' },
     '03-branch-de-funcionalidade': { exerciseStatus: 'completed' },
@@ -40,17 +135,16 @@ test('cartões: concluído, em andamento, aberto e o que falta', () => {
   const m = buildModel({ course, progress: p, activeId: '04-caminhos-que-divergem', github: disconnected, theme: 'light' });
   const all = m.parts.flatMap((x) => x.modules);
   const byId = Object.fromEntries(all.map((x) => [x.id, x]));
-  assert.strictEqual(byId['antes-de-comecar'].status, 'done');
-  assert.strictEqual(byId['antes-de-comecar'].statusText, 'visto');
+  assert.strictEqual(byId['antes-de-comecar'].status, 'not-started');
   assert.strictEqual(byId['antes-de-comecar'].number, '');
-  assert.strictEqual(byId['03-branch-de-funcionalidade'].status, 'done');
+  assert.strictEqual(byId['03-branch-de-funcionalidade'].status, 'verified');
   assert.strictEqual(byId['03-branch-de-funcionalidade'].number, '03');
   assert.strictEqual(byId['04-caminhos-que-divergem'].status, 'in-progress');
   assert.strictEqual(byId['04-caminhos-que-divergem'].active, true);
   assert.strictEqual(all.filter((x) => x.active).length, 1);
-  assert.strictEqual(m.done, 1);
+  assert.strictEqual(m.verified, 1);
   const branches = m.parts.find((x) => x.title === 'Branches');
-  assert.deepStrictEqual([branches.kicker, branches.done, branches.total], ['Módulo 3', 1, 2]);
+  assert.deepStrictEqual([branches.verified, branches.total], [1, 2]);
   const left = course.modules.filter((x) => !['antes-de-comecar', '03-branch-de-funcionalidade'].includes(x.id))
     .reduce((s, x) => s + (x.duration || 0), 0);
   assert.strictEqual(m.remaining, formatMinutes(left));
@@ -65,9 +159,26 @@ test('cartões: menu de contexto só para laboratórios', () => {
   for (const x of Object.values(byNum)) assert.ok(x.label.includes(x.title));
 });
 
-test('títulos das partes e minutos', () => {
-  assert.deepStrictEqual(splitPartTitle('Módulo 10 · Remotos'), { kicker: 'Módulo 10', title: 'Remotos' });
-  assert.deepStrictEqual(splitPartTitle('Abertura'), { kicker: '', title: 'Abertura' });
+test('cartões: Recomeçar só nos módulos com pasta do desafio', () => {
+  const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
+  const byId = Object.fromEntries(m.parts.flatMap((x) => x.modules).map((x) => [x.id, x]));
+  assert.strictEqual(byId['antes-de-comecar'].canRestart, false);
+  assert.strictEqual(byId['00-configure-sua-identidade'].canRestart, false);
+  assert.strictEqual(byId['03-branch-de-funcionalidade'].canRestart, true);
+  // 06 e 07 usam a mesma pasta do desafio: os dois podem recomeçar (e recomeçam juntos).
+  assert.strictEqual(byId['06-primeiro-push'].canRestart, true);
+  assert.strictEqual(byId['07-pull-request'].canRestart, true);
+});
+
+test('cabeçalhos das partes: só o tema, na ordem do curso', () => {
+  const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
+  const temas = ['Abertura', 'Fundamentos', 'Registrando mudanças', 'Branches', 'Conflitos', 'Pull requests',
+    'Staging seletivo', 'Histórico', 'Desfazendo', 'Stash', 'Remotos'];
+  assert.deepStrictEqual(m.parts.map((p) => p.title), temas);
+  assert.deepStrictEqual(m.parts.map((p) => p.name), temas, 'a dica do cabeçalho');
+});
+
+test('minutos', () => {
   assert.strictEqual(formatMinutes(98), '1 h 38 min');
   assert.strictEqual(formatMinutes(120), '2 h');
   assert.strictEqual(formatMinutes(7), '7 min');

@@ -28,7 +28,7 @@ Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o 
 
 ## Se você se perder
 
-- **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão, mesmo quando é diferente do número do módulo. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
+- **Cheguei atrasado ou a turma avançou.** Clique no número da turma na lista de módulos. O número do desafio aparece no cartão. O **07** continua o **06**. Depois do **00**, os demais podem ser feitos separadamente.
 - **Fechei a janela.** Abra o mesmo executável na mesma conta do Windows. O curso retoma a aula ou o desafio que estava na tela. Se já iniciou o repositório, use `git status` para ver onde parou.
 - **Fechei o terminal.** Clique em **Terminal** no canto inferior direito. Se o terminal estava só escondido, o comando em andamento continua lá.
 - **A lista de módulos sumiu.** Clique em **Mostrar módulos** no canto superior esquerdo.
@@ -40,22 +40,22 @@ Para começar, clique em **Abrir desafio 00**. O Git do curso guarda o nome e o 
 | # | Desafio | Tema |
 |---|---|---|
 | [00](chapters/01-abertura/02-configure-sua-identidade.md) | Configure sua identidade | `git config` |
-| [01](chapters/02-modulo-1-fundamentos/01-meu-primeiro-repositorio.md) | Meu primeiro repositório | `init`, `status`, `add`, `commit` |
-| [02](chapters/03-modulo-2-registrando-mudancas/01-registrando-mudancas.md) | Registrando mudanças | `diff`, `diff --staged`, `log` |
-| [03](chapters/04-modulo-3-branches/01-branch-de-funcionalidade.md) | Branch de funcionalidade | `switch -c`, merge fast-forward |
-| [04](chapters/04-modulo-3-branches/02-caminhos-que-divergem.md) | Caminhos que divergem | merge de três vias, `branch -d` |
-| [05](chapters/05-modulo-4-conflitos/01-resolva-o-conflito.md) | Resolva o conflito | marcadores, `merge --abort` |
-| [06](chapters/06-modulo-5-pull-requests/01-publique-no-github.md) | Seu primeiro push | `remote add`, `push -u` para o GitHub |
-| [07](chapters/06-modulo-5-pull-requests/02-seu-primeiro-pull-request.md) | Seu primeiro pull request | branch, revisão, merge no remoto, `pull` |
-| [08](chapters/07-modulo-6-staging-seletivo/01-commit-cirurgico.md) | Commit cirúrgico | staging seletivo, `add -p` |
-| [09](chapters/07-modulo-6-staging-seletivo/02-ignorando-o-que-nao-importa.md) | Ignorando o que não importa ⏱ | `.gitignore`, `check-ignore`, `rm --cached` |
-| [10](chapters/08-modulo-7-historico/01-detetive-do-historico.md) | Detetive do histórico | `log`, `show`, `blame`, `log -S` |
-| [11](chapters/09-modulo-8-desfazendo/01-desfazendo-antes-do-commit.md) | Desfazendo antes do commit | `restore`, `restore --staged` |
-| [12](chapters/09-modulo-8-desfazendo/02-desfazendo-depois-do-commit.md) | Desfazendo depois do commit | `commit --amend`, `revert` |
-| [13](chapters/10-modulo-9-stash/01-guardando-para-depois.md) | Guardando para depois ⏱ | `stash` |
-| [14](chapters/11-modulo-10-remotos/01-o-colega-invisivel.md) | O colega invisível | `push` rejeitado, `pull` |
-| [15](chapters/11-modulo-10-remotos/02-conflito-com-o-colega.md) | Conflito com o colega ⏱ | `fetch`, `main..origin/main` |
-| [16](chapters/11-modulo-10-remotos/03-contribua-com-um-fork.md) | Contribua com um fork | fork, `clone`, `origin`/`upstream`, PR para o projeto original |
+| [01](chapters/02-fundamentos/01-meu-primeiro-repositorio.md) | Meu primeiro repositório | `init`, `status`, `add`, `commit` |
+| [02](chapters/03-registrando-mudancas/01-registrando-mudancas.md) | Registrando mudanças | `diff`, `diff --staged`, `log` |
+| [03](chapters/04-branches/01-branch-de-funcionalidade.md) | Branch de funcionalidade | `switch -c`, merge fast-forward |
+| [04](chapters/04-branches/02-caminhos-que-divergem.md) | Caminhos que divergem | merge de três vias, `branch -d` |
+| [05](chapters/05-conflitos/01-resolva-o-conflito.md) | Resolva o conflito | marcadores, `merge --abort` |
+| [06](chapters/06-pull-requests/01-publique-no-github.md) | Seu primeiro push | `remote add`, `push -u` para o GitHub |
+| [07](chapters/06-pull-requests/02-seu-primeiro-pull-request.md) | Seu primeiro pull request | branch, revisão, merge no remoto, `pull` |
+| [08](chapters/07-staging-seletivo/01-commit-cirurgico.md) | Commit cirúrgico | staging seletivo, `add -p` |
+| [09](chapters/07-staging-seletivo/02-ignorando-o-que-nao-importa.md) | Ignorando o que não importa ⏱ | `.gitignore`, `check-ignore`, `rm --cached` |
+| [10](chapters/08-historico/01-detetive-do-historico.md) | Detetive do histórico | `log`, `show`, `blame`, `log -S` |
+| [11](chapters/09-desfazendo/01-desfazendo-antes-do-commit.md) | Desfazendo antes do commit | `restore`, `restore --staged` |
+| [12](chapters/09-desfazendo/02-desfazendo-depois-do-commit.md) | Desfazendo depois do commit | `commit --amend`, `revert` |
+| [13](chapters/10-stash/01-guardando-para-depois.md) | Guardando para depois ⏱ | `stash` |
+| [14](chapters/11-remotos/01-o-colega-invisivel.md) | O colega invisível | `push` rejeitado, `pull` |
+| [15](chapters/11-remotos/02-conflito-com-o-colega.md) | Conflito com o colega ⏱ | `fetch`, `main..origin/main` |
+| [16](chapters/11-remotos/03-contribua-com-um-fork.md) | Contribua com um fork | fork, `clone`, `origin`/`upstream`, PR para o projeto original |
 
 O intervalo vem depois do desafio 07. Os desafios marcados com ⏱ podem ficar para depois da aula.
 

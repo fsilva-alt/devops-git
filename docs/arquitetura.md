@@ -44,6 +44,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
 | `src/views/fileTree.js` | "Arquivos": só a pasta do laboratório ativo, com ícones e decorações do Git |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
+| `media/commandButton.js` | botão ao lado de cada comando: Copiar, ou Conectar GitHub nos comandos de rede dos desafios 06, 07 e 16 sem conexão; função pura, carregada pelo painel e testada no Node |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
 | `src/terminal.js` + `src/terminalSlots.js` | um Git Bash (login shell) por pasta do desafio (06 e 07 dividem o mesmo; módulos sem pasta usam um na pasta dos desafios) |
 | `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |
@@ -55,8 +56,8 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca
 3. aponta "Arquivos" e o grafo para a pasta do laboratório;
 4. mostra o Git Bash dessa pasta, abrindo um com `cwd` nela na primeira vez; o do módulo anterior fica escondido, sem ser encerrado, e **Recomeçar** encerra o da pasta antes de recriá-la;
-5. aplica o layout (aula: slides + grafo; desafio: editor + painel do desafio + grafo) com `vscode.setEditorLayout`;
-6. mostra o grafo se o módulo pedir (o aluno pode alternar).
+5. aplica o layout com `vscode.setEditorLayout`: nos slides, o painel de slides sozinho; no desafio, editor + painel do desafio + grafo (ao lado ou abaixo, conforme `gitcourse.graph.position`);
+6. mostra o grafo por padrão só no desafio, e só se o módulo pedir (`graph: true`). O botão do grafo no cabeçalho do painel (**Recolher grafo** / **Mostrar grafo**, ou Ctrl+Alt+G) recolhe ou mostra o grafo; a escolha fica gravada para o módulo e vale também nos slides.
 
 ### Verificação
 
