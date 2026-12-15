@@ -526,11 +526,7 @@ class Controller {
       result.at = new Date().toISOString();
       result.stderr = stripAnsi(r.stderr || '').trim().slice(0, 4000);
       this.results.set(mod.id, result);
-      const p = this.progress.get(mod.id);
-      const patch = { checks: (p.checks || 0) + 1 };
-      if (result.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || result.at });
-      else if (!result.error) Object.assign(patch, { exerciseStatus: 'in-progress', completedAt: null });
-      this.progress.update(mod.id, patch);
+      this.progress.recordCheck(mod.id, result);
       this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
     } finally {
       this.busy = null;
@@ -563,11 +559,10 @@ class Controller {
       this.results.delete(item.id);
       this.answers.delete(item.id);
       this.messages.delete(item.id);
+      this.progress.restart(item.id, { open: item.id === this.activeId && this.mode === 'exercise' });
       this.progress.update(item.id, {
-        exerciseStatus: item.id === this.activeId && this.mode === 'exercise' ? 'in-progress' : 'not-started',
         ...(item.id === this.activeId ? {} : { mode: 'lesson', graph: null }),
         ...(item.exercise === '06' ? { repoName: null } : {}),
-        currentSlide: 0, lastFile: null, completedAt: null, checks: 0, answerViewed: false,
       });
     }
     this.moduleCards.refresh();
@@ -625,7 +620,6 @@ class Controller {
       if (choice !== 'Recomeçar' || this.busy || previousId !== this.activeId) return;
       this.clearLabProgress(mod);
       if (id === this.activeId) this.pushLesson();
-      else this.progress.update(mod.id, { lastOpenedAt: null });
       return;
     }
     const nn = mod.folder.slice(0, 2);
