@@ -160,7 +160,7 @@ test('cartões: o módulo pedido durante uma operação fica "a seguir"; o abert
   assert.ok(Object.values(none).every((x) => !x.waiting));
 });
 
-test('cartões: menu de contexto só para laboratórios', () => {
+test('cartões: menu de contexto só nos módulos com pasta do desafio', () => {
   const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
   const byNum = Object.fromEntries(m.parts.flatMap((x) => x.modules).filter((x) => x.number).map((x) => [x.number, x]));
   assert.strictEqual(byNum['00'].section, 'module');

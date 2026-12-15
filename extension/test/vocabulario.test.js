@@ -102,7 +102,7 @@ test('o painel se chama "Slides · NN" nos slides, "Desafio NN" no desafio e "Sl
       { id: 'antes-de-comecar', order: 0, exercise: null, folder: null, slides },
       { id: '03-branch', order: 1, exercise: '03', folder: null, slides },
     ] };
-    const c = new Controller({ paths: { labs: home }, course, progress, session: { snapshot: () => ({ state: 'unconfigured' }) }, log() {} });
+    const c = new Controller({ paths: { labs: home }, course, progress, session: { snapshot: () => ({ state: 'disconnected', login: null, expiresAt: null }) }, log() {} });
     let title;
     c.lesson = { visible: true, moduleSent: null, update: (_, state) => { title = state.panelTitle; } };
     const panelTitle = (id, mode) => {

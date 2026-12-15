@@ -67,7 +67,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
 async function withController(fn) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-pending-'));
   const chapter = (id) => path.join(home, 'chapters', id === '08' ? 'outra-parte' : 'parte');
-  const modules = [{ id: 'intro' }, ...['03', '06', '08'].map((n) => ({ id: n, exercise: n, generated: true, folder: `${n}-lab`, colleague: n === '06' }))]
+  const modules = [{ id: 'intro' }, ...['03', '06', '08'].map((n) => ({ id: n, exercise: n, folder: `${n}-lab`, colleague: n === '06' }))]
     .map((m) => ({ part: 'Parte', title: `Módulo ${m.id}`, slides: [{}], open: [], dir: chapter(m.id), file: path.join(chapter(m.id), `${m.id}.md`), ...m }));
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
