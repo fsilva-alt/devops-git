@@ -46,12 +46,10 @@
     "commands": [
       { "command": "gitcourse.openDashboard", "title": "Abrir o curso", "category": "Curso de Git" },
       { "command": "gitcourse.openModule", "title": "Escolher módulo…", "category": "Curso de Git", "icon": "$(list-selection)" },
-      { "command": "gitcourse.nextSlide", "title": "Próximo slide", "category": "Curso de Git" },
-      { "command": "gitcourse.previousSlide", "title": "Slide anterior", "category": "Curso de Git" },
       { "command": "gitcourse.startExercise", "title": "Começar o desafio", "category": "Curso de Git" },
       { "command": "gitcourse.backToLesson", "title": "Voltar à aula", "category": "Curso de Git" },
       { "command": "gitcourse.checkExercise", "title": "Verificar o desafio", "category": "Curso de Git", "icon": "$(check)" },
-      { "command": "gitcourse.showHint", "title": "Ver solução", "category": "Curso de Git", "icon": "$(lightbulb)" },
+      { "command": "gitcourse.showAnswer", "title": "Ver solução", "category": "Curso de Git", "icon": "$(lightbulb)" },
       { "command": "gitcourse.resetExercise", "title": "Recomeçar o desafio…", "category": "Curso de Git", "icon": "$(discard)" },
       { "command": "gitcourse.simulateColleague", "title": "Simular o colega", "category": "Curso de Git" },
       { "command": "gitcourse.toggleGraph", "title": "Mostrar/ocultar o grafo do Git", "category": "Curso de Git", "icon": "$(git-merge)" },
@@ -87,7 +85,6 @@
         { "command": "gitcourse.toggleGraph", "when": "view == gitcourse.modules", "group": "navigation@2" },
         { "command": "gitcourse.resetLayout", "when": "view == gitcourse.modules", "group": "navigation@3" },
         { "command": "gitcourse.disconnectGitHub", "when": "view == gitcourse.modules && gitcourse.github == connected", "group": "2_github" },
-        { "command": "gitcourse.factoryReset", "when": "view == gitcourse.modules && gitcourse.canFactoryReset", "group": "9_reset" },
         { "command": "gitcourse.diagnostics", "when": "view == gitcourse.modules", "group": "3_help@1" },
         { "command": "gitcourse.showLog", "when": "view == gitcourse.modules", "group": "3_help@2" },
         { "command": "gitcourse.files.newFile", "when": "view == gitcourse.files && gitcourse.hasLab", "group": "navigation@1" },
@@ -102,7 +99,7 @@
         { "command": "gitcourse.zoomIn", "group": "navigation@-10" }
       ],
       "webview/context": [
-        { "command": "gitcourse.resetExercise", "when": "gitcourseCard == 'module.lab'", "group": "1_lab@1" },
+        { "command": "gitcourse.resetExercise", "when": "gitcourseCanRestart", "group": "1_lab@1" },
         { "command": "gitcourse.openLabFolder", "when": "gitcourseCard =~ /^module\\.(lab|clone)$/", "group": "1_lab@2" }
       ],
       "view/item/context": [
@@ -115,6 +112,7 @@
       ],
       "commandPalette": [
         { "command": "gitcourse.factoryReset", "when": "gitcourse.canFactoryReset" },
+        { "command": "gitcourse.resetExercise", "when": "gitcourse.hasLab" },
         { "command": "gitcourse.files.open", "when": "false" },
         { "command": "gitcourse.files.rename", "when": "false" },
         { "command": "gitcourse.files.delete", "when": "false" },
