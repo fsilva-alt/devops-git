@@ -31,7 +31,7 @@ test('aula em andamento oferece 00, pré-requisito de 07 sem exigir conexão', (
   assert.deepStrictEqual(course.modules.filter((mod) => mod.github).map((m) => m.exercise), ['06', '07', '16']);
   const view = buildModel({ course, progress, github: { state: 'unconfigured' } });
   const cards = view.parts.flatMap((part) => part.modules);
-  assert.strictEqual(view.done, 2);
+  assert.strictEqual(view.verified, 2);
   assert.strictEqual(view.github.action, null);
   assert.deepStrictEqual(cards.filter((m) => m.optional).map((m) => m.number), ['09', '13', '15']);
   assert.deepStrictEqual(cards.filter((m) => m.internet).map((m) => m.number), ['06', '07', '16']);

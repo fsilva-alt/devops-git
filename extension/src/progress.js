@@ -10,6 +10,11 @@ const path = require('path');
 
 const SCHEMA = 1;
 
+/** Desafio verificado: it passed Verificar at least once, and stays so until Recomeçar. */
+function isVerified(p) {
+  return p.exerciseStatus === 'completed';
+}
+
 /**
  * @typedef {'not-started'|'in-progress'|'completed'} Status
  * @typedef {{ lastFile?: string|null, repoName?: string|null, currentSlide: number, mode: 'lesson'|'exercise', exerciseStatus: Status, completedAt: string|null,
@@ -51,6 +56,30 @@ class Progress {
     this.scheduleSave();
   }
 
+  /**
+   * Passing verifies the exercise. A later failure (the student kept experimenting in the same
+   * folder) does not undo that: only Recomeçar does.
+   * @param {string} id @param {{ ok: boolean, error?: string, at: string }} result what Verificar answered
+   */
+  recordCheck(id, result) {
+    const p = this.get(id);
+    const patch = { checks: (p.checks || 0) + 1 };
+    if (result.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || result.at });
+    else if (!result.error && !isVerified(p)) patch.exerciseStatus = 'in-progress';
+    this.update(id, patch);
+  }
+
+  /**
+   * Recomeçar: the exercise goes back to its first slide and is no longer verified.
+   * @param {string} id @param {{ open?: boolean }} [o] open: the student is in this exercise now, so it stays in progress
+   */
+  restart(id, { open = false } = {}) {
+    this.update(id, {
+      exerciseStatus: open ? 'in-progress' : 'not-started',
+      currentSlide: 0, lastFile: null, completedAt: null, checks: 0, answerViewed: false,
+    });
+  }
+
   get active() { return this.data.activeModule; }
   set active(id) {
     this.data.activeModule = id;
@@ -77,4 +106,4 @@ class Progress {
   }
 }
 
-module.exports = { Progress };
+module.exports = { Progress, isVerified };

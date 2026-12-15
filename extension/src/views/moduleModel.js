@@ -6,14 +6,14 @@
  * Pure (no VS Code API), so it is tested in Node.
  */
 
-/** Done: the exercise passed Verificar, or a lesson-only module was opened. */
-function isDone(mod, p) {
-  return mod.exercise ? p.exerciseStatus === 'completed' : !!p.lastOpenedAt;
-}
+const { isVerified } = require('../progress');
 
-/** @returns {'done'|'in-progress'|'not-started'} */
+/**
+ * The ✓ means one thing: a desafio verificado. A module without a desafio never gets one.
+ * @returns {'verified'|'in-progress'|'not-started'}
+ */
 function statusOf(mod, p) {
-  if (isDone(mod, p)) return 'done';
+  if (mod.exercise && isVerified(p)) return 'verified';
   if (mod.exercise && p.exerciseStatus === 'in-progress') return 'in-progress';
   return 'not-started';
 }
@@ -67,25 +67,25 @@ function githubModel(s) {
 function buildModel(o) {
   /** @type {Map<string, any>} */
   const parts = new Map();
-  let done = 0;
+  let verified = 0;
   let remaining = 0;
   for (const m of o.course.modules) {
     const p = o.progress.get(m.id);
     if (!parts.has(m.part)) {
-      parts.set(m.part, { name: m.part, ...splitPartTitle(m.part), index: parts.size, done: 0, total: 0, modules: [] });
+      parts.set(m.part, { name: m.part, ...splitPartTitle(m.part), index: parts.size, verified: 0, total: 0, modules: [] });
     }
     const part = parts.get(m.part);
     const status = statusOf(m, p);
     const active = o.activeId === m.id;
-    part.total++;
-    if (status === 'done') {
-      part.done++;
-      if (m.exercise) done++;
+    if (m.exercise) part.total++;
+    if (status === 'verified') {
+      part.verified++;
+      verified++;
     } else if (m.exercise && m.duration) {
       remaining += m.duration;
     }
     const time = m.duration ? `${m.duration} min` : '';
-    const statusText = status === 'done' ? (m.exercise ? 'concluído' : 'visto') : status === 'in-progress' ? 'em andamento' : '';
+    const statusText = status === 'verified' ? 'verificado' : status === 'in-progress' ? 'em andamento' : '';
     part.modules.push({
       id: m.id,
       number: m.exercise || '',
@@ -109,7 +109,7 @@ function buildModel(o) {
     title: o.course.title,
     theme: o.theme,
     activeId: o.activeId,
-    done,
+    verified,
     total,
     remaining: formatMinutes(remaining),
     github: githubModel(o.github),
