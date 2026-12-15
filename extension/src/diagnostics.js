@@ -43,7 +43,7 @@ async function diagnostics(c, logLines) {
     '',
     '## Pastas',
     '',
-    `- Laboratórios ${exists(p.labs)} \`${p.labs}\``,
+    `- Pasta dos desafios ${exists(p.labs)} \`${p.labs}\``,
     `- Dados do curso ${exists(p.home)} \`${p.home}\``,
     `- Runtime ${exists(p.runtime)} \`${p.runtime || '(desenvolvimento)'}\``,
     `- Conteúdo ${exists(p.course)} \`${p.course}\``,

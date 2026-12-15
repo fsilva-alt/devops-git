@@ -29,7 +29,7 @@ Você está na `main`. `feature/bebidas` tem dois commits que a `main` não tem;
 2. a ponta da **sua** branch (C3);
 3. a ponta da branch **que chega** (C5).
 
-O Git compara o que cada branch alterou desde a base comum. Mudanças em trechos diferentes podem ser integradas automaticamente; alterações incompatíveis no mesmo trecho geram um conflito (desafio 5).
+O Git compara o que cada branch alterou desde a base comum. Mudanças em trechos diferentes podem ser integradas automaticamente; alterações incompatíveis no mesmo trecho geram um conflito (desafio 05).
 :::
 
 :::note
@@ -42,7 +42,7 @@ O Git compara o que cada branch alterou desde a base comum. Mudanças em trechos
 
 ::::columns
 :::column
-<div class="gwrap"><div class="cap">fast-forward (desafio 3): linha reta, sem marca de onde a feature existiu</div><svg class="graph" role="img" aria-label="Grafo de commits" viewBox="0 0 494 114" width="494"><path d="M188,81 L70,81" class="e "/><path d="M306,81 L188,81" class="e "/><path d="M424,81 L306,81" class="e "/><g class="ref "><line x1="424" y1="64" x2="424" y2="54"/></g><g class="c "><circle cx="70" cy="81" r="17"/><text x="70" y="86">C1</text></g><g class="c "><circle cx="188" cy="81" r="17"/><text x="188" y="86">C2</text></g><g class="c "><circle cx="306" cy="81" r="17"/><text x="306" y="86">C3</text></g><g class="c "><circle cx="424" cy="81" r="17"/><text x="424" y="86">C4</text></g><g class="ref "><rect x="397" y="28" width="54" height="26"/><text x="424" y="46">main</text></g></svg></div>
+<div class="gwrap"><div class="cap">fast-forward (desafio 03): linha reta, sem marca de onde a feature existiu</div><svg class="graph" role="img" aria-label="Grafo de commits" viewBox="0 0 494 114" width="494"><path d="M188,81 L70,81" class="e "/><path d="M306,81 L188,81" class="e "/><path d="M424,81 L306,81" class="e "/><g class="ref "><line x1="424" y1="64" x2="424" y2="54"/></g><g class="c "><circle cx="70" cy="81" r="17"/><text x="70" y="86">C1</text></g><g class="c "><circle cx="188" cy="81" r="17"/><text x="188" y="86">C2</text></g><g class="c "><circle cx="306" cy="81" r="17"/><text x="306" y="86">C3</text></g><g class="c "><circle cx="424" cy="81" r="17"/><text x="424" y="86">C4</text></g><g class="ref "><rect x="397" y="28" width="54" height="26"/><text x="424" y="46">main</text></g></svg></div>
 :::
 :::column
 <div class="gwrap"><div class="cap">git merge --no-ff: força um merge commit e preserva a forma</div><svg class="graph" role="img" aria-label="Grafo de commits" viewBox="0 0 612 202" width="612"><path d="M188,81 L70,81" class="e "/><path d="M306,169 C247,169 247,81 188,81" class="e "/><path d="M424,169 L306,169" class="e "/><path d="M542,81 L188,81" class="e "/><path d="M542,81 C483,81 483,169 424,169" class="e hi"/><g class="ref "><line x1="542" y1="64" x2="542" y2="54"/></g><g class="c "><circle cx="70" cy="81" r="17"/><text x="70" y="86">C1</text></g><g class="c "><circle cx="188" cy="81" r="17"/><text x="188" y="86">C2</text></g><g class="c "><circle cx="306" cy="169" r="17"/><text x="306" y="174">C3</text></g><g class="c "><circle cx="424" cy="169" r="17"/><text x="424" y="174">C4</text></g><g class="c merge"><circle cx="542" cy="81" r="17"/><text x="542" y="86">M</text></g><g class="ref "><rect x="515" y="28" width="54" height="26"/><text x="542" y="46">main</text></g></svg></div>
@@ -80,7 +80,7 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
 - [Learn Git Branching (interativo, pt-BR)](https://learngitbranching.js.org/?locale=pt_BR)<small>visualize branches e merges no navegador</small>
 :::
 
-<p class="eyebrow">Tarefa · 6 min</p>
+<p class="eyebrow">Desafio · 6 min</p>
 
 ## O desafio
 

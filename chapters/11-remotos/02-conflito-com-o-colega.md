@@ -41,7 +41,7 @@ O comando baixa os objetos e atualiza `origin/main`, mantendo seus arquivos e su
 :::
 
 :::note Você também pode usar pull diretamente.
-Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as mudanças do colega antes de iniciar a integração.
+Neste desafio, porém, use `fetch` e `log main..origin/main` para ler as mudanças do colega antes de iniciar a integração.
 :::
 
 <p class="eyebrow">Referência</p>
@@ -66,7 +66,7 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
 - [GitHub Docs · Resolver conflito na linha de comando](https://docs.github.com/pt/pull-requests/collaborating-with-pull-requests/addressing-merge-conflicts/resolving-a-merge-conflict-using-the-command-line)
 :::
 
-<p class="eyebrow">Tarefa · 7 min · pode ficar para depois da aula</p>
+<p class="eyebrow">Desafio · 7 min · pode ficar para depois da aula</p>
 
 ## O desafio
 
@@ -90,7 +90,7 @@ Neste exercício, porém, use `fetch` e `log main..origin/main` para ler as muda
    $ git diff main origin/main           # o que muda
    ```
 
-4. Execute o pull. Resolva o conflito como no desafio 5: mantenha uma linha de preço no trecho em conflito, remova os marcadores e conclua o merge.
+4. Execute o pull. Resolva o conflito como no desafio 05: mantenha uma linha de preço no trecho em conflito, remova os marcadores e conclua o merge.
 
    ```console
    $ git pull

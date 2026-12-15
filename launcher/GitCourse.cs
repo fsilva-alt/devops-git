@@ -91,7 +91,7 @@ namespace GitCourse
             Labs = Path.Combine(LabsRoot, "v" + version, "labs");
             if (Labs.StartsWith(Home + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
                 Home.StartsWith(Labs + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("O perfil e os exercícios precisam de pastas separadas.");
+                throw new IOException("O perfil e a pasta dos desafios precisam ficar em pastas separadas.");
         }
 
         static void CheckDirectory(string path)
@@ -256,7 +256,7 @@ namespace GitCourse
                 MessageBox.Show(
                     "Não consegui abrir o curso.\n\n" + ex.Message +
                     "\n\nSe o problema continuar, rode o GitCourse com --reset-runtime ou mostre este erro ao professor. " +
-                    "Pasta dos exercícios desta versão: " + labs,
+                    "Pasta dos desafios desta versão: " + labs,
                     "GitCourse", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }

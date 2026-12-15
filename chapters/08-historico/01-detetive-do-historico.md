@@ -55,7 +55,7 @@ Observe a autoria (Author), a data (Date), a mensagem e as alterações (diff). 
 
 | Comando | Para quê |
 | --- | --- |
-| `git log --oneline --graph --all --decorate` | o desenho do histórico com branches e ponteiros, que você usa desde o desafio 3 |
+| `git log --oneline --graph --all --decorate` | o desenho do histórico com branches e ponteiros, que você usa desde o desafio 03 |
 | `git log -p` | com o diff de cada commit |
 | `git log --stat` | resumo de arquivos e linhas por commit |
 | `git log -S"texto"` | "pickaxe": quando esse texto apareceu ou sumiu |
@@ -71,7 +71,7 @@ Observe a autoria (Author), a data (Date), a mensagem e as alterações (diff). 
 - [Referência · git blame](https://git-scm.com/docs/git-blame/pt_BR)
 :::
 
-<p class="eyebrow">Tarefa · 6 min</p>
+<p class="eyebrow">Desafio · 6 min</p>
 
 ## O desafio
 

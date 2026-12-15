@@ -28,7 +28,7 @@ const CALLOUTS = {
 };
 const LABELS = {
   note: 'Observação', info: 'Informação', tip: 'Dica', success: 'Pronto', important: 'Importante',
-  warning: 'Atenção', caution: 'Cuidado', danger: 'Perigo', exercise: 'Exercício',
+  warning: 'Atenção', caution: 'Cuidado', danger: 'Perigo', exercise: 'Desafio',
   details: 'Detalhes', hint: 'Dica', solution: 'Solução',
 };
 const SESSION_LANGS = new Set(['console', 'shell-session', 'sh-session']);

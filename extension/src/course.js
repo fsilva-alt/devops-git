@@ -10,7 +10,7 @@
  *
  * A module is split into slides at top-level `<p class="eyebrow">…</p>` lines and `## `
  * headings. Everything before the first section (lead, command chips, "Onde"/"Ficha"
- * cards) is the cover slide. The section whose eyebrow starts with "Tarefa" (or whose
+ * cards) is the cover slide. The section whose eyebrow starts with "Desafio" (or whose
  * heading is "O desafio") is the exercise slide.
  */
 
@@ -195,7 +195,7 @@ function loadCourse(root) {
         eyebrow: s.eyebrow || '',
         heading: s.heading || '',
         source: s.lines.join('\n'),
-        isExercise: /^tarefa/i.test(s.eyebrow || '') || /^o desafio$/i.test(s.heading || ''),
+        isExercise: /^desafio\b/i.test(s.eyebrow || '') || /^o desafio$/i.test(s.heading || ''),
         ids: [],
       }));
       let exerciseSlide = slides.findIndex((s) => s.isExercise);

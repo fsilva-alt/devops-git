@@ -53,13 +53,16 @@ test('os links para capítulos no README e em docs/ apontam para arquivos que ex
   assert.ok(links >= 17, 'o README liga cada desafio ao capítulo');
 });
 
-test('o README, a ementa e o guia do professor citam os desafios pelo número de dois dígitos', () => {
-  for (const doc of ['README.md', 'docs/ementa.md', 'docs/guia-do-professor.md']) {
+test('o README, a ementa, o guia do professor e os slides citam os desafios pelo número de dois dígitos', () => {
+  const slides = course.modules.map((m) => path.relative(ROOT, m.file));
+  for (const doc of ['README.md', 'docs/ementa.md', 'docs/guia-do-professor.md', ...slides]) {
     const text = fs.readFileSync(path.join(ROOT, doc), 'utf8');
     assert.doesNotMatch(text, /\bm[óo]dulo\s+(\d|N\b)/i, `${doc}: parte com número`);
     assert.doesNotMatch(text, /número do módulo/i, doc);
-    const solto = /\bdesafios?\s+\**\(?(\d)(?!\d)/i.exec(text);
-    assert.ok(!solto, `${doc}: "${solto && solto[0]}" (use 00 a 16)`);
+    // "desafio 5", "desafios 6 e 7": todo número da lista tem dois dígitos.
+    for (const [lista] of text.matchAll(/\bdesafios?[^\S\n]+\**\(?\d+(?:(?:,[^\S\n]*|[^\S\n]+e[^\S\n]+)\d+)*/gi)) {
+      for (const n of lista.match(/\d+/g)) assert.strictEqual(n.length, 2, `${doc}: "${lista}" (use 00 a 16)`);
+    }
   }
 });
 
@@ -74,9 +77,10 @@ test('as pastas dos desafios batem com LAB_NOMES de scripts/lib.sh', () => {
   }
 });
 
-test('todo desafio tem slide de tarefa e resposta no gabarito', () => {
+test('todo desafio tem o slide do desafio e resposta no gabarito', () => {
   for (const m of course.modules.filter((x) => x.exercise)) {
-    assert.ok(m.exerciseSlide >= 0 && m.slides[m.exerciseSlide].isExercise, `desafio ${m.exercise} sem slide de tarefa`);
+    assert.ok(m.exerciseSlide >= 0 && m.slides[m.exerciseSlide].isExercise, `desafio ${m.exercise} sem o slide do desafio`);
+    assert.match(m.slides[m.exerciseSlide].eyebrow, /^Desafio · \d+ min/, `desafio ${m.exercise}: eyebrow do slide do desafio`);
     assert.ok(m.answer && m.answer.length > 20, `desafio ${m.exercise} sem resposta no gabarito`);
   }
 });

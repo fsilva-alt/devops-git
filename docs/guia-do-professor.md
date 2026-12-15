@@ -4,17 +4,17 @@ A aula dura três horas, com intervalo depois do 07. Para abrir o roteiro no apl
 
 ## Antes da aula
 
-Distribua o executável pelo canal da turma ou copie o arquivo para os computadores. Cada aluno usa a própria conta do Windows. O Git, os exemplos, os repositórios e as soluções já vêm no pacote. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub. Se a rede cair, avance para os exercícios locais e retome os três depois.
+Distribua o executável pelo canal da turma ou copie o arquivo para os computadores. Cada aluno usa a própria conta do Windows. O Git, os exemplos, os repositórios e as soluções já vêm no pacote. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub. Se a rede cair, avance para os desafios que funcionam sem internet e retome os três depois.
 
 > Abra o GitCourse antes da aula em um computador com Windows 10 ou 11 de 64 bits e cerca de 1,5 GB livres. A primeira abertura pode levar dois minutos. Clique em **Copiar** ao lado de `git --version`, cole no terminal com **Ctrl+V** e pressione **Enter**. Em **Antes de começar**, clique em **Conectar GitHub**, autorize no navegador e confira o nome da conta no curso. Se o Windows bloquear o programa, avise o professor ou a equipe de TI.
 
 Teste a projeção ou o compartilhamento da janela. Ajuste o zoom com **Ctrl++** e **Ctrl+−**. Em telas pequenas, **Ctrl+Alt+G** oculta o grafo. Use um nome de demonstração e um e-mail como `ana@curso.test`.
 
-## Como conduzir a prática
+## Como conduzir os desafios
 
 1. Nos primeiros dez minutos, teste o terminal e faça o **00** com a turma. Mostre como copiar e colar um comando por vez e esperar o próximo `$`.
 2. Nos **Slides**, explique o conceito e peça uma previsão. Por exemplo, “Depois do `git add`, o que vai aparecer em `git diff`?”
-3. Anuncie o número do desafio e a hora de voltar. “Vamos ao 03. Façam dois commits na branch de sobremesas. Voltamos em cinco minutos.” Na lista, clique em **03** e depois em **Desafio**.
+3. Anuncie o número do desafio e a hora de voltar. “Vamos ao 03. Façam dois commits na branch de sobremesas. Voltamos em cinco minutos.” Na lista, clique em **03** e depois em **Desafio →**.
 4. Projete o desafio e indique o número do passo. A turma vê a sequência completa. **Verificar** salva os arquivos e aponta o que falta. Use **Mostrar dica** antes de abrir **Ver solução**.
 5. Ao final, escolha uma resposta à pergunta do painel para discutir com a turma. Peça que alguém mostre no grafo ou no terminal o que mudou.
 
@@ -41,7 +41,7 @@ O 07 usa a pasta do 06. Os demais desafios podem ser feitos em qualquer ordem de
 |---|---|
 | Chegou no meio da aula | Faça o 00 e clique no número da turma em **Módulos**. Se a turma estiver no 07, faça o 06 antes ou acompanhe uma dupla até o intervalo. |
 | O terminal sumiu | Clique em **Terminal** no canto inferior direito. |
-| A lista de aulas sumiu | Clique em **Mostrar módulos** no canto superior esquerdo. |
+| A lista de módulos sumiu | Clique em **Mostrar módulos** no canto superior esquerdo. |
 | O terminal está na pasta errada | Use **Ajuda → Terminal e painéis → Novo terminal na pasta certa**. |
 | Fechou o aplicativo | Reabra o mesmo arquivo na mesma conta. O curso volta ao desafio aberto. Confira `git status` antes de repetir um comando. |
 | O comando terminou sem resposta | Se o `$` voltou, o terminal está livre. Confira o resultado com `git status`. No 00, consulte o nome e o e-mail no último passo. |
@@ -51,7 +51,7 @@ O 07 usa a pasta do 06. Os demais desafios podem ser feitos em qualquer ordem de
 | O 07 ainda mostra a versão antiga | Confira se a proposta foi aceita. Volte à `main` e rode `git pull` antes de apagar a branch. |
 | A proposta ficou desatualizada | Publique o commit novo com `git push`. Confira o pull request no GitHub. |
 | O clone do 16 diz que a pasta já tem arquivos | Se `mucarela.md` já estiver lá, confira `git remote -v` e continue no passo 3. |
-| Precisa refazer | **Recomeçar** guarda uma cópia e recria o laboratório. **06 e 07 recomeçam juntos**. No 00, basta repetir a configuração. |
+| Precisa refazer | **Recomeçar** guarda uma cópia e recria a pasta do desafio. **06 e 07 recomeçam juntos**. No 00, basta repetir a configuração. |
 
 Se o problema continuar, abra **Módulos → ⋯ → Diagnóstico do curso**. Confira o relatório em particular com o aluno.
 
@@ -59,10 +59,10 @@ Se o problema continuar, abra **Módulos → ⋯ → Diagnóstico do curso**. Co
 
 Peça que os alunos mostrem a receita e o resultado de **Verificar** na própria tela. No 16, a turma pode revisar as receitas em duplas. Quem terminou pode explicar como faria para publicar outra versão.
 
-Cada versão guarda o progresso e o trabalho em pastas próprias. Na versão 1.1.1, por exemplo, os exercícios ficam em `%USERPROFILE%\GitCourse\v1.1.1\labs`. As cinco cópias mais recentes de cada pasta ficam em `%LOCALAPPDATA%\GitCourse\v1.1.1\backups`. Para continuar uma aula, distribua a mesma versão.
+Cada versão guarda o progresso e o trabalho em pastas próprias. Na versão 1.1.1, por exemplo, a pasta dos desafios é `%USERPROFILE%\GitCourse\v1.1.1\labs`. As cinco cópias mais recentes de cada pasta ficam em `%LOCALAPPDATA%\GitCourse\v1.1.1\backups`. Para continuar uma aula, distribua a mesma versão.
 
 ## Preparar um computador para outra turma
 
-Use **Ajuda → Apagar dados e reiniciar o curso** apenas se a turma anterior já tiver guardado os arquivos que deseja manter. A confirmação mostra o número da versão. **Apagar e reiniciar** remove os exercícios, as cópias de segurança, o progresso, a configuração do editor, a identidade do Git e a conexão local com o GitHub. O curso abre novamente em **Antes de começar**. O programa preserva as outras versões e os projetos no site do GitHub.
+Use **Ajuda → Apagar dados e reiniciar o curso** apenas se a turma anterior já tiver guardado os arquivos que deseja manter. A confirmação mostra o número da versão. **Apagar e reiniciar** remove a pasta dos desafios, as cópias de segurança, o progresso, a configuração do editor, a identidade do Git e a conexão local com o GitHub. O curso abre novamente em **Antes de começar**. O programa preserva as outras versões e os projetos no site do GitHub.
 
-Para revisar a aula sem perder o progresso, feche o aplicativo normalmente e reabra o mesmo executável.
+Para rever os slides e os desafios sem perder o progresso, feche o aplicativo normalmente e reabra o mesmo executável.
