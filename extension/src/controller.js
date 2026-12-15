@@ -76,6 +76,8 @@ class Controller {
     const m = this.activeModule;
     return m ? this.progress.get(m.id).mode : 'lesson';
   }
+  /** Nothing runs: no operation (`busy`) and no layout being applied. */
+  get idle() { return !this.busy && !this.applyingLayout; }
 
   /** Absolute path of the module's lab folder, or null. */
   labPath(mod) { return mod && mod.folder ? path.join(this.paths.labs, mod.folder) : null; }
@@ -152,7 +154,7 @@ class Controller {
    */
   async requestModule(id, opts = {}) {
     if (!this.module(id) || this.busy === 'factoryReset' || this.disposing) return;
-    if (!this.requests.ask(id, opts, { busy: !!this.busy || this.applyingLayout, activeId: this.activeId })) {
+    if (!this.requests.ask(id, opts, { busy: !this.idle, activeId: this.activeId })) {
       this.moduleCards.refresh();
       return;
     }
@@ -164,9 +166,7 @@ class Controller {
     } finally {
       this.requests.opened();
       this.busy = null;
-      this.pushLesson();
-      this.moduleCards.refresh();
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -178,9 +178,15 @@ class Controller {
     if (pick) await this.requestModule(pick.id);
   }
 
-  /** An operation ended: the module asked for meanwhile opens now. */
-  async openWaiting() {
-    if (this.busy || this.applyingLayout) return;
+  /**
+   * The end of every operation (a module opening, Verificar, Recomeçar, Simular o colega) and of
+   * every layout change, once its flag is cleared: the panels show the new state and, if nothing
+   * else still runs, the module asked for meanwhile ("a seguir") opens.
+   */
+  async endOperation() {
+    this.pushLesson();
+    this.moduleCards.refresh();
+    if (!this.idle) return;
     const next = this.requests.take();
     if (next) await this.requestModule(next.id, next.opts);
   }
@@ -416,15 +422,13 @@ class Controller {
     } finally {
       this.applyingLayout = false;
     }
-    this.pushLesson();
-    this.moduleCards.refresh();
-    await this.openWaiting();
+    await this.endOperation();
   }
 
   rememberFile(uri) {
     const mod = this.activeModule;
     const dir = this.labPath(mod);
-    if (!dir || this.disposing || this.applyingLayout || this.busy || this.mode !== 'exercise' || uri.scheme !== 'file') return;
+    if (!dir || this.disposing || !this.idle || this.mode !== 'exercise' || uri.scheme !== 'file') return;
     const rel = path.relative(dir, uri.fsPath);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel) || this.isGitEditor(uri)) return;
     if (this.progress.get(mod.id).lastFile !== rel) this.progress.update(mod.id, { lastFile: rel });
@@ -483,7 +487,7 @@ class Controller {
   }
 
   async resizeGraph() {
-    if (!this.graph.visible || this.busy || this.applyingLayout) return;
+    if (!this.graph.visible || !this.idle) return;
     this.graphExpanded = !this.graphExpanded;
     await applyLayout(this.mode, true, this.graphExpanded);
     this.graph.refreshSoon(10);
@@ -491,7 +495,7 @@ class Controller {
 
   async toggleGraph() {
     const mod = this.activeModule;
-    if (!mod?.folder || this.busy || this.applyingLayout) return;
+    if (!mod?.folder || !this.idle) return;
     this.progress.update(mod.id, { graph: !this.graphVisible(mod) });
     await this.applyMode(this.mode);
   }
@@ -572,10 +576,8 @@ class Controller {
       this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
     } finally {
       this.busy = null;
-      this.pushLesson();
-      this.moduleCards.refresh();
       this.graph.refreshSoon(50);
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -654,7 +656,7 @@ class Controller {
   /** Recomeçar recreates the pasta do desafio, so it is offered only where there is one. */
   async reset(id = this.activeId) {
     const mod = this.module(id);
-    if (!mod || !mod.folder || this.busy || this.applyingLayout) return;
+    if (!mod || !mod.folder || !this.idle) return;
     const previousId = this.activeId;
     const nn = mod.folder.slice(0, 2);
     const dir = this.labPath(mod);
@@ -703,8 +705,7 @@ class Controller {
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       this.busy = null;
-      this.pushLesson();
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
@@ -739,9 +740,8 @@ class Controller {
       this.log(`colega.sh ${mod.exercise}: exit ${r.code}\n${text}`);
     } finally {
       this.busy = null;
-      this.pushLesson();
       this.graph.refreshSoon(50);
-      await this.openWaiting();
+      await this.endOperation();
     }
   }
 
