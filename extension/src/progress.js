@@ -16,9 +16,23 @@ function isVerified(p) {
 }
 
 /**
+ * What the approval panel shows of a passing check, and nothing else: the panel can be shown
+ * again after the course restarts, without keeping the check's raw output.
+ * @param {{ extra?: string, mensagens?: unknown[] }} result
+ * @returns {Approval}
+ */
+function approvalOf(result) {
+  return {
+    extra: result.extra === 'ok',
+    messages: (result.mensagens || []).filter((m) => typeof m === 'string'),
+  };
+}
+
+/**
  * @typedef {'not-started'|'in-progress'|'completed'} Status
+ * @typedef {{ extra: boolean, messages: string[] }} Approval the last passing check, as the approval panel shows it
  * @typedef {{ lastFile?: string|null, repoName?: string|null, currentSlide: number, mode: 'lesson'|'exercise', exerciseStatus: Status, completedAt: string|null,
- *             lastOpenedAt: string|null, checks: number, answerViewed: boolean, graph: boolean|null }} ModuleProgress
+ *             lastOpenedAt: string|null, checks: number, answerViewed: boolean, graph: boolean|null, approval?: Approval|null }} ModuleProgress
  */
 
 class Progress {
@@ -64,19 +78,19 @@ class Progress {
   recordCheck(id, result) {
     const p = this.get(id);
     const patch = { checks: (p.checks || 0) + 1 };
-    if (result.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || result.at });
+    if (result.ok) Object.assign(patch, { exerciseStatus: 'completed', completedAt: p.completedAt || result.at, approval: approvalOf(result) });
     else if (!result.error && !isVerified(p)) patch.exerciseStatus = 'in-progress';
     this.update(id, patch);
   }
 
   /**
-   * Recomeçar: the exercise goes back to its first slide and is no longer verified.
+   * Recomeçar: the exercise goes back to its first slide, is no longer verified and forgets its approval.
    * @param {string} id @param {{ open?: boolean }} [o] open: the student is in this exercise now, so it stays in progress
    */
   restart(id, { open = false } = {}) {
     this.update(id, {
       exerciseStatus: open ? 'in-progress' : 'not-started',
-      currentSlide: 0, lastFile: null, completedAt: null, checks: 0, answerViewed: false,
+      currentSlide: 0, lastFile: null, completedAt: null, checks: 0, answerViewed: false, approval: null,
     });
   }
 
@@ -106,4 +120,4 @@ class Progress {
   }
 }
 
-module.exports = { Progress, isVerified };
+module.exports = { Progress, isVerified, approvalOf };
