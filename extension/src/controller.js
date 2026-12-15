@@ -22,7 +22,7 @@ const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
-const { checkFeedback } = require('./panels/checkFeedback');
+const { checkFeedback, checkRecord } = require('./panels/checkFeedback');
 const { panelTitle } = require('./panels/panelTitle');
 const { isVerified } = require('./progress');
 
@@ -573,7 +573,7 @@ class Controller {
       result.at = new Date().toISOString();
       result.stderr = stripAnsi(r.stderr || '').trim().slice(0, 4000);
       this.results.set(mod.id, result);
-      this.progress.recordCheck(mod.id, result);
+      this.progress.recordCheck(mod.id, checkRecord(result));
       this.log(`check ${mod.exercise}: ${result.ok ? 'ok' : `${(result.falhas || []).length} falha(s)`}${result.error ? ` (${result.error})` : ''}`);
     } finally {
       this.busy = null;

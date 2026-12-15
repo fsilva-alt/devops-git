@@ -4,14 +4,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { Progress } = require('../src/progress');
-const { checkFeedback } = require('../src/panels/checkFeedback');
+const { checkFeedback, checkRecord } = require('../src/panels/checkFeedback');
 
 /** Verificar as the controller runs it: the result is recorded, then the panel shows it. */
 function withProgress(fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-feedback-'));
   const p = new Progress(path.join(dir, 'progress.json'), 'test');
   const verify = (exercise, result) => {
-    p.recordCheck(exercise, result);
+    p.recordCheck(exercise, checkRecord(result));
     return checkFeedback({ exercise, progress: p.get(exercise), result });
   };
   try {

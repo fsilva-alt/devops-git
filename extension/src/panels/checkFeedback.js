@@ -2,9 +2,34 @@
 'use strict';
 /**
  * What the desafio panel shows above the steps after Verificar. Pure: the webview only renders it.
+ * It also turns a check run (check.sh --json: `falhas`, `mensagens`, `extra`) into what progress
+ * keeps, so progress.js stores what it is given and knows nothing of check.sh.
  */
 
-const { isVerified, approvalOf } = require('../progress');
+const { isVerified } = require('../progress');
+
+/**
+ * What the approval panel shows of a passing check, and nothing else: the panel can be shown
+ * again after the course restarts, without keeping the check's raw output.
+ * @param {{ extra?: string, mensagens?: unknown[] }} result
+ * @returns {import('../progress').Approval}
+ */
+function approvalOf(result) {
+  return {
+    extra: result.extra === 'ok',
+    messages: (result.mensagens || []).filter((m) => typeof m === 'string'),
+  };
+}
+
+/**
+ * What progress keeps of a check run.
+ * @param {{ ok: boolean, error?: string, at: string, extra?: string, mensagens?: unknown[] }} result
+ *   check.sh --json, with the time the controller adds and, if it could not run, an error
+ * @returns {import('../progress').CheckRecord}
+ */
+function checkRecord(result) {
+  return { ok: !!result.ok, error: result.error, at: result.at, approval: result.ok ? approvalOf(result) : null };
+}
 
 /**
  * @param {{ exercise: string, progress: import('../progress').ModuleProgress, result: any }} o
@@ -38,4 +63,4 @@ function checkFeedback({ exercise, progress, result }) {
   };
 }
 
-module.exports = { checkFeedback };
+module.exports = { checkFeedback, checkRecord };

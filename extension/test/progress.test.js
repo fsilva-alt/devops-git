@@ -4,7 +4,7 @@ const assert = require('assert');
 const path = require('path');
 const os = require('os');
 const { Progress } = require('../src/progress');
-const { checkFeedback } = require('../src/panels/checkFeedback');
+const { checkFeedback, checkRecord } = require('../src/panels/checkFeedback');
 
 test('reabre no mesmo slide, arquivo e módulo sem misturar versões', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-state-'));
@@ -86,14 +86,14 @@ function withSavedProgress(fn) {
   }
 }
 
-/** What check.sh --json answered, plus what the controller adds. */
+/** What check.sh --json answered, plus what the controller adds; recorded as the controller does, through checkRecord. */
 const passedWithExtra = {
   desafio: '05', titulo: 'resolva-o-conflito', ok: true, extra: 'ok', falhas: [], mensagens: [],
   at: '2026-12-15T10:00:00Z', stderr: '',
 };
 
 test('reabrir um desafio verificado depois de reiniciar o curso mostra o mesmo painel de aprovação', () => withSavedProgress((p, reopen) => {
-  p.recordCheck('05', passedWithExtra);
+  p.recordCheck('05', checkRecord(passedWithExtra));
   const fresh = checkFeedback({ exercise: '05', progress: p.get('05'), result: passedWithExtra });
   const reopened = checkFeedback({ exercise: '05', progress: reopen().get('05'), result: null });
   assert.deepStrictEqual(reopened, fresh);
@@ -116,8 +116,8 @@ test('um desafio verificado por uma versão anterior, sem resultado guardado, ab
 }));
 
 test('recomeçar apaga o resultado guardado: o desafio volta a mostrar só os passos', () => withSavedProgress((p, reopen) => {
-  p.recordCheck('05', passedWithExtra);
-  p.recordCheck('08', passedWithExtra);
+  p.recordCheck('05', checkRecord(passedWithExtra));
+  p.recordCheck('08', checkRecord(passedWithExtra));
   p.restart('05', { open: true });
   p.restart('08');
   const again = reopen();
@@ -129,14 +129,14 @@ test('recomeçar apaga o resultado guardado: o desafio volta a mostrar só os pa
 
 test('o resultado guardado tem só o que o painel mostra: nem token, nem saída do terminal', () => withSavedProgress((p, reopen, file) => {
   const token = 'gho_16C7e42F292c6912E7710c838347Ae178B4a';
-  p.recordCheck('06', {
+  p.recordCheck('06', checkRecord({
     desafio: '06', titulo: 'primeiro-push', ok: true, extra: '', falhas: [], mensagens: ['Nome e e-mail configurados no Git do curso.'],
     at: '2026-12-15T10:00:00Z', stderr: `remote: https://x-access-token:${token}@github.com/aluna/repo.git`,
-  });
-  p.recordCheck('06', {
+  }));
+  p.recordCheck('06', checkRecord({
     desafio: '06', titulo: 'primeiro-push', ok: false, extra: '', falhas: [{ problema: 'O push não chegou ao GitHub', dica: 'git push -u origin main' }],
     mensagens: [], at: '2026-12-15T10:05:00Z', stderr: `fatal: Authentication failed for 'https://${token}@github.com/'`,
-  });
+  }));
   assert.deepStrictEqual(reopen().get('06').approval, { extra: false, messages: ['Nome e e-mail configurados no Git do curso.'] });
   const saved = fs.readFileSync(file, 'utf8');
   for (const leak of [token, 'x-access-token', 'fatal:', 'O push não chegou', 'primeiro-push']) assert.ok(!saved.includes(leak), leak);
