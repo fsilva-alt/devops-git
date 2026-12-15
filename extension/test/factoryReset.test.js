@@ -37,6 +37,7 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     c.moduleCards = { refresh() {} };
     c.activeId = '03';
     c.closeFileTabs = async () => true;
+    c.terminal = /** @type {any} */ ({ closeAndWait: async () => {} });
     for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2 });
     fs.mkdirSync(path.join(paths.labs, '06-lab'), { recursive: true });
     fs.writeFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'receitas');
@@ -58,6 +59,59 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     assert.strictEqual(progress.get('intro').currentSlide, 2);
     assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
     assert.strictEqual(c.activeId, '03');
+  } finally {
+    progress.save();
+    fs.rmSync(home, { recursive: true });
+  }
+});
+
+test('recomeçar encerra o terminal daquela pasta antes de recriá-la, também quando o módulo está escondido', async () => {
+  const { Progress } = require('../src/progress');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-term-'));
+  const course = { modules: ['03', '06', '07', '08'].map((n) => ({
+    id: n, exercise: n, folder: n === '07' ? '06-lab' : `${n}-lab`,
+  })) };
+  const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
+  const progress = new Progress(path.join(home, 'state.json'), 'test');
+  const events = [];
+  const vscode = { window: {
+    showWarningMessage: async () => 'Recomeçar',
+    showInformationMessage: () => {},
+    showErrorMessage: () => {},
+  } };
+  const orig = Module._load;
+  const file = require.resolve('../src/controller');
+  delete require.cache[file];
+  let Controller;
+  try {
+    Module._load = function (id, ...args) {
+      if (id === 'vscode') return vscode;
+      if (id === './shell') return { runScript: async (_, script, args) => { events.push([script, ...args]); return { code: 0 }; } };
+      if (id === './settings') return { setTerminalDirectory: async () => {} };
+      return orig.call(this, id, ...args);
+    };
+    Controller = require(file).Controller;
+  } finally { Module._load = orig; delete require.cache[file]; }
+  try {
+    const c = new Controller({ paths, course, progress, log() {} });
+    c.moduleCards = { refresh() {} };
+    c.graph = { setDir() {} };
+    c.fileTree = { setRoot() {} };
+    c.closeFileTabs = async () => true;
+    c.terminal = /** @type {any} */ ({
+      closeAndWait: async (folder) => { events.push(['fecha', folder]); },
+      open: (folder, cwd) => { events.push(['abre', folder, cwd]); },
+    });
+    for (const n of ['03', '06']) fs.mkdirSync(path.join(paths.labs, `${n}-lab`), { recursive: true });
+    c.activeId = '03';
+    progress.update('03', { mode: 'lesson' });
+
+    await c.reset('07');
+    assert.deepStrictEqual(events, [['fecha', '06-lab'], ['reset.sh', '06']]);
+
+    events.length = 0;
+    await c.reset('03');
+    assert.deepStrictEqual(events, [['fecha', '03-lab'], ['reset.sh', '03'], ['abre', '03-lab', path.join(paths.labs, '03-lab')]]);
   } finally {
     progress.save();
     fs.rmSync(home, { recursive: true });
