@@ -55,8 +55,8 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 2. salva os arquivos da prática anterior e registra o módulo ativo em `progress.json` após a troca
 3. aponta "Arquivos" e o grafo para a pasta do laboratório;
 4. abre um Git Bash com `cwd` nessa pasta;
-5. aplica o layout (aula: slides + grafo; desafio: editor + painel do desafio + grafo) com `vscode.setEditorLayout`;
-6. mostra o grafo se o módulo pedir (o aluno pode alternar).
+5. aplica o layout com `vscode.setEditorLayout`: nos slides, o painel de slides sozinho; no desafio, editor + painel do desafio + grafo (ao lado ou abaixo, conforme `gitcourse.graph.position`);
+6. mostra o grafo por padrão só no desafio, e só se o módulo pedir (`graph: true`). O botão do grafo no cabeçalho do painel (**Recolher grafo** / **Mostrar grafo**, ou Ctrl+Alt+G) recolhe ou mostra o grafo; a escolha fica gravada para o módulo e vale também nos slides.
 
 ### Verificação
 
