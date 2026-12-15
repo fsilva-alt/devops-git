@@ -17,7 +17,7 @@ const path = require('path');
 const { renderSlides } = require('./course');
 const markdown = require('./markdown');
 const { runScript, stripAnsi } = require('./shell');
-const { setTerminalDirectory } = require('./settings');
+const { applySettings, setTerminalDirectory } = require('./settings');
 const { applyLayout } = require('./layout');
 const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
@@ -100,10 +100,28 @@ class Controller {
     return this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), preserveFocus);
   }
 
-  /** The Terminal button: the active module's terminal, unless its pasta do desafio is being replaced. */
+  // The student's terminal actions are ignored while a pasta do desafio is created, recreated or
+  // deleted (the turn's 'terminal'): a bash started in it then would hold the folder.
+
+  /** The Terminal button: the active module's terminal. */
   showTerminal() {
     const mod = this.activeModule;
     if (mod && this.turn.decide('terminal') === 'run') this.revealTerminal(mod, false);
+  }
+
+  /** "Novo terminal" (command, Ajuda): a fresh terminal for the active module; the other folders keep theirs. */
+  newTerminal() {
+    const mod = this.activeModule;
+    if (mod && this.turn.decide('terminal') === 'run') this.openTerminal(mod, { preserveFocus: false });
+  }
+
+  /**
+   * "Abrir terminal aqui" (Arquivos): a fresh terminal in `dir`. The Arquivos view shows the active
+   * lab, so it takes the place of that folder's terminal.
+   * @param {string} dir
+   */
+  openTerminalIn(dir) {
+    if (this.turn.decide('terminal') === 'run') this.terminal.open(terminalFolder(this.activeModule), dir, { preserveFocus: false });
   }
 
   /**
@@ -363,7 +381,10 @@ class Controller {
       vscode.window.showInformationMessage('Este módulo não tem pasta do desafio. Escolha um desafio para criar arquivos.');
       return;
     }
-    if (this.mode !== 'exercise') await this.applyMode('exercise');
+    if (this.mode !== 'exercise') {
+      if (this.turn.decide('layout') !== 'run') return;
+      await this.applyMode('exercise');
+    }
     await vscode.commands.executeCommand('gitcourse.files.newFile');
   }
 
@@ -458,8 +479,12 @@ class Controller {
     }
   }
 
-  async startExercise() { await this.applyMode('exercise'); }
+  async startExercise() {
+    if (this.turn.decide('layout') === 'run') await this.applyMode('exercise');
+  }
+
   async backToLesson() {
+    if (this.turn.decide('layout') !== 'run') return;
     if (this.activeId) this.answers.delete(this.activeId);
     await this.applyMode('lesson');
   }
@@ -478,23 +503,31 @@ class Controller {
     await this.applyMode(this.mode);
   }
 
+  /**
+   * "Restaurar painéis" (the Módulos title bar, Ajuda): the course settings, the panel at the
+   * bottom, a fresh terminal and the mode's layout. Ignored while something runs: during
+   * Recomeçar it would open a bash inside the folder being recreated.
+   */
   async resetLayout() {
-    this.graphExpanded = false;
-    const mod = this.activeModule;
-    if (mod) this.progress.update(mod.id, { graph: null });
-    this.turn.pauseKeepOpen();
-    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
-    if (mod) {
-      this.openTerminal(mod);
-      await this.applyMode(this.mode);
-    }
+    if (this.turn.decide('layout') !== 'run') return;
+    await this.turn.layout(async () => {
+      await applySettings(this.context, this.paths, { force: true, log: this.log });
+      this.graphExpanded = false;
+      const mod = this.activeModule;
+      if (mod) this.progress.update(mod.id, { graph: null });
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
+      if (mod) {
+        this.openTerminal(mod);
+        await this.applyMode(this.mode);
+      }
+    });
   }
 
-  /** gitcourse.graph.position changed: the graph moves (beside or below). */
+  /** gitcourse.graph.position changed: the graph moves (beside or below), now or at the next layout. */
   async onGraphPositionChanged() {
     const mod = this.activeModule;
-    if (mod && this.graphVisible(mod)) await this.applyMode(this.mode);
+    if (mod && this.graphVisible(mod) && this.turn.decide('layout') === 'run') await this.applyMode(this.mode);
     this.graph.refreshSoon(50);
   }
 
@@ -842,8 +875,8 @@ class Controller {
       case 'labs': return vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(this.paths.labs));
       case 'schedule': return this.openDoc('docs/ementa.md');
       case 'teacher': return this.openDoc('docs/guia-do-professor.md');
-      case 'terminal': return vscode.commands.executeCommand('gitcourse.newTerminal');
-      case 'layout': return vscode.commands.executeCommand('gitcourse.resetLayout');
+      case 'terminal': return this.newTerminal();
+      case 'layout': return this.resetLayout();
       case 'slide': return this.setSlide(msg.index);
       case 'startExercise': return this.startExercise();
       case 'backToLesson': return this.backToLesson();

@@ -216,7 +216,7 @@ async function withController(fn) {
   };
   const [{ Controller }, { ModuleCards }] = requireWithStubs({
     vscode,
-    './settings': { setTerminalDirectory: async () => {} },
+    './settings': { setTerminalDirectory: async () => {}, applySettings: async () => {} },
     './shell': {
       stripAnsi: (s) => s,
       runScript: (_, script, args, opts = {}) => {
@@ -234,6 +234,8 @@ async function withController(fn) {
   const c = new Controller({ paths, course: { title: 'Curso', modules }, progress, log() {} });
   /** The folders whose terminal was shown, in order: one entry per module switch. */
   const opened = [];
+  /** Every terminal shown ('reveal') or opened anew ('open'), with its folder. */
+  const shells = [];
   c.session = /** @type {any} */ ({ snapshot: () => ({ state: 'disconnected', login: null, expiresAt: null }) });
   c.lesson = /** @type {any} */ ({ show() {}, visible: false });
   c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
@@ -241,8 +243,11 @@ async function withController(fn) {
   c.saveWork = async () => true;
   c.closeFileTabs = async () => true;
   c.terminal = /** @type {any} */ ({
-    reveal: (folder) => { if (opened[opened.length - 1] !== folder) opened.push(folder); },
-    open() {},
+    reveal: (folder) => {
+      shells.push(['reveal', folder]);
+      if (opened[opened.length - 1] !== folder) opened.push(folder);
+    },
+    open: (folder) => { shells.push(['open', folder]); },
     closeAndWait: async () => {},
   });
   const posted = [];
@@ -258,7 +263,7 @@ async function withController(fn) {
   };
   const passed = { code: 0, stdout: '{"ok":true,"falhas":[],"mensagens":[]}', stderr: '' };
   try {
-    await fn({ c, cards, list, scripts, opened, passed, pick: (/** @type {string|null} */ id) => { picked = id; } });
+    await fn({ c, cards, list, scripts, opened, shells, passed, pick: (/** @type {string|null} */ id) => { picked = id; } });
   } finally {
     cards.dispose();
     progress.save();
@@ -343,4 +348,35 @@ test('um cartão clicado enquanto o desafio monta as colunas fica a seguir e abr
   await starting;
   assert.deepStrictEqual(opened, ['03-lab', '08-lab']);
   assert.deepStrictEqual(list(), { active: ['08'], waiting: [] });
+}));
+
+test('enquanto Recomeçar recria a pasta do desafio, nenhum terminal abre ou aparece nela: Restaurar painéis, Novo terminal e o desafio pedido são ignorados', () => withController(async ({ c, scripts, shells }) => {
+  await c.requestModule('03', { mode: 'lesson' });
+  const resetting = c.reset('03'); // from the card, with the slides open
+  for (let i = 0; i < 5 && !scripts.length; i++) await tick();
+  assert.deepStrictEqual(scripts.map((s) => [s.script, ...s.args]), [['reset.sh', '03']], 'reset.sh recria a pasta');
+  shells.length = 0;
+
+  await c.resetLayout(); // "Restaurar painéis" in the Módulos title bar
+  assert.deepStrictEqual(shells, [], 'Restaurar painéis');
+  await c.onLessonMessage({ type: 'layout', moduleId: '03' }); // Ajuda → Restaurar painéis
+  await c.onLessonMessage({ type: 'terminal', moduleId: '03' }); // Ajuda → Novo terminal na pasta certa
+  await c.onLessonMessage({ type: 'slide', index: 0, moduleId: '03' }); // the slides still work
+  assert.deepStrictEqual(shells, [], 'botões da Ajuda');
+  await c.onLessonMessage({ type: 'startExercise', moduleId: '03' }); // the desafio's slide in the dots
+  await c.newFile(); // Ctrl+N starts the desafio
+  c.progress.update('03', { graph: true });
+  await c.onGraphPositionChanged(); // the graph moves below
+  assert.deepStrictEqual([shells, c.mode], [[], 'lesson'], 'o desafio e o layout não mudam');
+  c.newTerminal(); // "Novo terminal na pasta do desafio"
+  c.openTerminalIn(path.join(c.paths.labs, '03-lab')); // Arquivos → Abrir terminal aqui
+  c.showTerminal(); // the Terminal button
+  assert.deepStrictEqual(shells, [], 'comandos de terminal');
+
+  scripts[0].open({ code: 0, stdout: '', stderr: '' });
+  await resetting;
+  // Recomeçar itself opens one terminal in the recreated folder; nothing asked for meanwhile runs later.
+  assert.deepStrictEqual(shells, [['open', '03-lab']]);
+  c.newTerminal();
+  assert.deepStrictEqual(shells, [['open', '03-lab'], ['open', '03-lab']], 'depois de Recomeçar, Novo terminal volta a funcionar');
 }));
