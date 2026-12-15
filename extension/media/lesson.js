@@ -61,14 +61,14 @@
         <p><b>Ctrl+Alt+G</b> mostra ou oculta o grafo. Clique em um commit para ver os detalhes.</p>
       </details>
       <details><summary>Terminal e painéis</summary>
-        <p>Para voltar ao terminal, clique em <b>Terminal</b> no canto inferior direito. Se a lista de aulas sumir, clique em <b>Mostrar módulos</b> no canto superior esquerdo.</p>
+        <p>Para voltar ao terminal, clique em <b>Terminal</b> no canto inferior direito. Se a lista de módulos sumir, clique em <b>Mostrar módulos</b> no canto superior esquerdo.</p>
         <p>Mudou de pasta? Termine o comando atual antes de abrir outro terminal.</p>
         <button class="btn" data-act="terminal">Novo terminal na pasta certa</button>
         <button class="btn ghost" data-act="layout">Restaurar painéis</button>
       </details>
       <details><summary>Onde meu trabalho fica salvo?</summary>
-        <p>Ao reabrir esta versão do GitCourse, você volta à aula ou ao desafio que estava aberto. Cada versão tem seus próprios exercícios, arquivos, configurações e, se houver, uma sessão do GitHub.</p>
-        <button class="btn ghost" data-act="labs">Abrir pasta dos exercícios</button>
+        <p>Ao reabrir esta versão do GitCourse, você volta aos slides ou ao desafio que estava aberto. Cada versão tem sua própria pasta dos desafios, seu progresso, suas configurações e, se houver, uma sessão do GitHub.</p>
+        <button class="btn ghost" data-act="labs">Abrir pasta dos desafios</button>
       </details>
       <details><summary>Para quem dá a aula</summary>
         <p>O roteiro inclui os tempos da aula, perguntas e sugestões para ajudar quem ficou para trás.</p>
@@ -134,7 +134,7 @@
       const slide = $('#slide');
       $('.lesson').classList.toggle('welcome', !mod.exercise && i === 0);
       slide.innerHTML = slides[i]?.isExercise
-        ? '<button class="btn" data-act="startExercise">Abrir a prática →</button>'
+        ? '<button class="btn" data-act="startExercise">Abrir o desafio →</button>'
         : personalize(slides[i]?.html || '');
       const stage = $('#stage');
       if (stage) stage.scrollTop = 0;
@@ -209,7 +209,7 @@
     const notes = [];
     const auth = mod.github && !login() ? `<div class="github-start">${githubCard()}</div>` : "";
     if (identity) notes.push(`Antes do primeiro commit, configure seu nome e e-mail. ${link(identity, 'Abrir 00')}`);
-    if (previous) notes.push(`Conclua primeiro o desafio ${esc(previous.number)}. ${link(previous.id, 'Conferir ' + previous.number)}`);
+    if (previous) notes.push(`Faça primeiro o desafio ${esc(previous.number)} e clique em Verificar. ${link(previous.id, 'Abrir ' + previous.number)}`);
     return auth + notes.map((text) => `<p class="guidance">${text}</p>`).join('');
   }
 
@@ -239,7 +239,7 @@
     if (ans) {
       ans.textContent = state.answer ? 'Ocultar solução' : 'Ver solução';
       ans.dataset.act = state.answer ? 'hideAnswer' : 'answer';
-      ans.title = state.answer ? 'Voltar à tarefa' : 'Mostrar a solução completa';
+      ans.title = state.answer ? 'Voltar ao desafio' : 'Mostrar a solução completa';
       ans.setAttribute('aria-expanded', String(!!state.answer));
       ans.disabled = !!busy;
     }

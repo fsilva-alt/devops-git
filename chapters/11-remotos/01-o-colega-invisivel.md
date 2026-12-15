@@ -23,7 +23,7 @@ Você e um colega têm cópias do mesmo repositório. O botão **Simular o coleg
 
 ## O remoto compartilhado
 
-<div class="flow"><div class="node"><b>Seu clone</b><small>diretório de trabalho · <strong>main</strong> · <em>origin/main</em> (referência local ao remoto)</small></div><div class="arr"><span class="a">⇄</span>push ↑ · fetch ↓ · pull ↓</div><div class="node hi"><b>origin</b><small>o remoto · aqui, um repositório <em>bare</em> local; nos desafios 6 e 7, era o GitHub</small></div><div class="arr"><span class="a">⇄</span>push ↑ · pull ↓</div><div class="node"><b>Clone do colega</b><small>simulado por colega.sh</small></div></div>
+<div class="flow"><div class="node"><b>Seu clone</b><small>diretório de trabalho · <strong>main</strong> · <em>origin/main</em> (referência local ao remoto)</small></div><div class="arr"><span class="a">⇄</span>push ↑ · fetch ↓ · pull ↓</div><div class="node hi"><b>origin</b><small>o remoto · aqui, um repositório <em>bare</em> local; nos desafios 06 e 07, era o GitHub</small></div><div class="arr"><span class="a">⇄</span>push ↑ · pull ↓</div><div class="node"><b>Clone do colega</b><small>simulado por colega.sh</small></div></div>
 
 ::::columns
 :::card O que origin/main representa
@@ -100,7 +100,7 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
 - [Referência · git push](https://git-scm.com/docs/git-push/pt_BR)<small>-u / --set-upstream</small>
 :::
 
-<p class="eyebrow">Tarefa · 6 min</p>
+<p class="eyebrow">Desafio · 6 min</p>
 
 ## O desafio
 

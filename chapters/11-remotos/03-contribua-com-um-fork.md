@@ -48,7 +48,7 @@ O **clone** cadastra o `origin`. Você cadastra o `upstream` e confere os dois e
 
 O destino da proposta é a `main` da turma. O envio deixa a receita disponível para revisão e preserva a versão atual do livro.
 
-<p class="eyebrow">Tarefa · 15 min</p>
+<p class="eyebrow">Desafio · 15 min</p>
 
 ## O desafio
 
@@ -98,5 +98,5 @@ O destino da proposta é a `main` da turma. O envio deixa a receita disponível 
 :::
 
 :::card Clique em Verificar
-A proposta contém o último commit do seu fork. Mostre a mudança ao professor. O exercício termina antes da aprovação.
+A proposta contém o último commit do seu fork. Mostre a mudança ao professor. O desafio termina antes da aprovação.
 :::

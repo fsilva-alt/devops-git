@@ -57,7 +57,7 @@ Por padrão o stash não guarda *untracked*. Use `git stash -u` para incluí-los
 - [Referência · git stash](https://git-scm.com/docs/git-stash/pt_BR)
 :::
 
-<p class="eyebrow">Tarefa · 5 min · pode ficar para depois da aula</p>
+<p class="eyebrow">Desafio · 5 min · pode ficar para depois da aula</p>
 
 ## O desafio
 

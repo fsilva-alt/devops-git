@@ -95,7 +95,7 @@ Com `--no-edit`, o Git usa a mensagem sugerida para o revert.
 - [Referência · git revert](https://git-scm.com/docs/git-revert/pt_BR)
 :::
 
-<p class="eyebrow">Tarefa · 6 min</p>
+<p class="eyebrow">Desafio · 6 min</p>
 
 ## O desafio
 

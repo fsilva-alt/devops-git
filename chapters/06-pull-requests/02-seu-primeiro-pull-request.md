@@ -50,7 +50,7 @@ $ git branch -d mais-um-aprendizado
 
 O **pull** traz e integra os commits. Depois disso, você pode apagar a branch local com **-d**. Os commits já fazem parte da `main`.
 
-<p class="eyebrow">Tarefa · 7 min</p>
+<p class="eyebrow">Desafio · 7 min</p>
 
 ## O desafio
 
