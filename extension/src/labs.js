@@ -15,6 +15,7 @@
  */
 
 const vscode = require('vscode');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { runScript } = require('./shell');
@@ -71,6 +72,25 @@ class Labs {
    */
   sharing(mod) {
     return mod.folder ? this.#deps.course.modules.filter((m) => m.folder === mod.folder) : [mod];
+  }
+
+  /**
+   * The name of the GitHub repository the student creates from the pasta do desafio 06 (06 and 07
+   * use it; REPO-DO-CURSO in the slides): generated the first time, kept with the first módulo
+   * that uses the folder, and forgotten when the folder is created or recreated. Undefined for
+   * the other módulos.
+   * @param {Modulo} mod @returns {string|undefined}
+   */
+  repoName(mod) {
+    if (!mod.folder || number(mod.folder) !== '06') return undefined;
+    const { progress } = this.#deps;
+    const [first] = this.sharing(mod);
+    let name = progress.get(first.id).repoName;
+    if (!name) {
+      name = `gitcurso-${crypto.randomBytes(4).toString('hex')}`;
+      progress.update(first.id, { repoName: name });
+    }
+    return name;
   }
 
   /**

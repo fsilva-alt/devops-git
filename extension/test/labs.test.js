@@ -216,6 +216,20 @@ test('sem conseguir fazer a cópia, Recomeçar não mexe em nada: a pasta, o bas
   assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
 }));
 
+test('o nome do repositório no GitHub (REPO-DO-CURSO) é da pasta do 06: o mesmo no 06 e no 07, guardado com o 06, e outro depois que a pasta é recriada; os outros módulos não têm', () => withLabs(async ({ labs, progress, lab }) => {
+  fs.mkdirSync(lab('06-lab'));
+  const name = labs.repoName(mod('07'));
+  assert.match(name, /^gitcurso-[a-f0-9]{8}$/);
+  assert.strictEqual(labs.repoName(mod('06')), name);
+  assert.strictEqual(progress.get('06').repoName, name);
+  for (const id of ['intro', '00', '03', '16']) assert.strictEqual(labs.repoName(mod(id)), undefined, id);
+
+  await labs.recreate(mod('06'));
+  const next = labs.repoName(mod('06'));
+  assert.match(next, /^gitcurso-[a-f0-9]{8}$/);
+  assert.notStrictEqual(next, name);
+}));
+
 // ------------------------------------------------------------------ the VS Code adapter of Arquivos
 
 test('Arquivos mostra a pasta do desafio com o nome dela; enquanto ela não existe, "Preparando a pasta do desafio…", que some quando ela aparece; sem pasta, o aviso do módulo', async () => {

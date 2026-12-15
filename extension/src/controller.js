@@ -727,17 +727,8 @@ class Controller {
       };
     }
     const next = this.nextModule(mod);
-    let repoName;
-    if (mod.exercise === '06' || mod.exercise === '07') {
-      const first = this.course.modules.find((m) => m.exercise === '06');
-      repoName = this.progress.get(first.id).repoName;
-      if (!repoName) {
-        repoName = 'gitcurso-' + require('crypto').randomBytes(4).toString('hex');
-        this.progress.update(first.id, { repoName });
-      }
-    }
     const state = {
-      repoName,
+      repoName: this.labs.repoName(mod),
       type: 'state',
       panelTitle: panelTitle(mod, p.mode),
       index: Math.min(p.currentSlide, mod.slides.length - 1),
