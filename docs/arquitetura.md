@@ -45,6 +45,9 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/theme.js` | chave claro/escuro: troca o tema do editor no perfil do curso; os webviews acompanham |
 | `src/views/fileTree.js` | "Arquivos": só a pasta do desafio do módulo ativo, com ícones e decorações do Git |
 | `src/panels/lessonPanel.js` + `media/lesson.*` | slides e painel do desafio (webview) |
+| `src/panels/checkFeedback.js` | o que o painel do desafio mostra depois de **Verificar** (pontos para ajustar, erro ou aprovação) e o que o progresso guarda de cada verificação, traduzido da saída de `check.sh --json`; função pura, testada no Node |
+| `src/panels/panelTitle.js` | título da aba do painel: "Slides · NN", "Desafio NN" ou "Slides" num módulo sem desafio; função pura, testada no Node |
+| `src/progress.js` | `progress.json` de cada versão (gravação atômica, com cópia `.bak`) e a regra do desafio verificado (`isVerified`): passou numa verificação e continua verificado até **Recomeçar**. A lista de módulos, o painel e os atalhos de pré-requisito usam só essa regra |
 | `media/commandButton.js` | botão ao lado de cada comando: Copiar, ou Conectar GitHub nos comandos de rede dos desafios 06, 07 e 16 sem conexão; função pura, carregada pelo painel e testada no Node |
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
 | `src/terminal.js` + `src/terminalSlots.js` | um Git Bash (login shell) por pasta do desafio (06 e 07 dividem o mesmo; módulos sem pasta usam um na pasta dos desafios) |
@@ -53,7 +56,7 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 
 ### Ao escolher um módulo
 
-Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…** ou link entre módulos) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
+Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…**, ou **Próximo**, link entre módulos e **Abrir NN** no painel, mesmo no painel que ainda mostra o módulo anterior) enquanto outro abre ou uma operação roda (Verificar, Recomeçar, Simular o colega, montagem das colunas) fica marcado "a seguir" na lista e abre quando ela termina. O módulo que está abrindo não fica marcado. Vale o último pedido; clicar de novo no módulo ativo cancela o que estava a seguir. Assim a verificação termina na pasta em que começou.
 
 1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia
 2. salva os arquivos do desafio anterior e registra o módulo ativo em `progress.json` após a troca
@@ -64,7 +67,7 @@ Uma troca de cada vez. Um módulo pedido (cartão, **Escolher módulo…** ou li
 
 ### Verificação
 
-O botão **Verificar** salva os arquivos e roda `check.sh --json NN` no Git Bash empacotado. As verificações são as mesmas do terminal (`scripts/checks.sh`): olham o estado real do repositório (topologia, refs, conteúdo), nunca o histórico de comandos, e podem atualizar referências remotas via `fetch`. O progresso é salvo pela extensão quando o aluno usa **Verificar**. O resultado aparece no painel, com cada problema e a dica correspondente.
+O botão **Verificar** salva os arquivos e roda `check.sh --json NN` no Git Bash empacotado. As verificações são as mesmas do terminal (`scripts/checks.sh`): olham o estado real do repositório (topologia, refs, conteúdo), nunca o histórico de comandos, e podem atualizar referências remotas via `fetch`. O progresso é salvo pela extensão quando o aluno usa **Verificar**. O resultado aparece no painel, com cada problema e a dica correspondente. Passar uma vez torna o desafio verificado até **Recomeçar**; uma falha depois não tira o ✓. Do resultado, o progresso guarda só o que o painel de aprovação mostra (`checkRecord`), nunca a saída do script, e o painel volta igual ao reabrir o curso.
 
 ### Grafo
 
@@ -105,7 +108,17 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
 
 - `build\toolchain.lock.json` fixa versão, URL e SHA-256 de cada componente; o build recusa um arquivo que não confere.
 - `tests\solucoes.sh` (via `tests\rodar.ps1`): 100+ cenários dos desafios, no Git Bash empacotado, em pastas temporárias.
-- `extension\test\*.test.js`: Markdown e slides de todos os módulos, raias do grafo, leitura de repositórios reais, sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker.
+- `extension\test\*.test.js`, no Node do VSCodium (`extension\test\stubs.js` carrega a extensão com o VS Code substituído):
+  - `course`, `classroom`: Markdown, slides e comandos de todos os módulos; atalhos de pré-requisito;
+  - `lanes`, `graphData`: raias do grafo e leitura de repositórios reais;
+  - `session`: sessão do GitHub (prazo de 24 h, reinício, desconexão) e broker;
+  - `progress`, `checkFeedback`: progresso salvo, desafio verificado e painel depois de **Verificar**;
+  - `moduleModel`, `menus`: cartões e partes da lista de módulos, menus e paleta de comandos;
+  - `moduleRequests`: módulo pedido durante uma operação ("a seguir");
+  - `terminalSlots`, `moduleTerminal`: um terminal por pasta do desafio;
+  - `factoryReset`: **Recomeçar** e apagar os dados da versão;
+  - `commandButton`: Copiar ou Conectar GitHub ao lado de cada comando;
+  - `vocabulario`: o vocabulário do `GLOSSARY.md` nos textos para o aluno e nestes documentos; título do painel.
 - `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
 - `.github/workflows/release-windows.yml`: o mesmo build num runner Windows a cada push na `main` e em pull requests; quando uma release é publicada no GitHub, usa a tag como versão (`v1.2.0` → `1.2.0`) e anexa o executável e o `.sha256` à release.
 
