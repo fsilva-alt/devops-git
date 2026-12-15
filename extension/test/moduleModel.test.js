@@ -190,7 +190,6 @@ test('cabeçalhos das partes: só o tema, na ordem do curso', () => {
   const temas = ['Abertura', 'Fundamentos', 'Registrando mudanças', 'Branches', 'Conflitos', 'Pull requests',
     'Staging seletivo', 'Histórico', 'Desfazendo', 'Stash', 'Remotos'];
   assert.deepStrictEqual(m.parts.map((p) => p.title), temas);
-  assert.deepStrictEqual(m.parts.map((p) => p.name), temas, 'a dica do cabeçalho');
 });
 
 test('seção do GitHub: cada estado da conexão tem título, detalhe e um botão', () => {

@@ -54,7 +54,7 @@ function buildModel(o) {
   for (const m of o.course.modules) {
     const p = o.progress.get(m.id);
     if (!parts.has(m.part)) {
-      parts.set(m.part, { name: m.part, title: m.part, index: parts.size, verified: 0, total: 0, modules: [] });
+      parts.set(m.part, { title: m.part, index: parts.size, verified: 0, total: 0, modules: [] });
     }
     const part = parts.get(m.part);
     const status = statusOf(m, p);

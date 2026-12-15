@@ -4,7 +4,7 @@
   const vscode = acquireVsCodeApi();
   const app = document.getElementById('app');
   const saved = vscode.getState() || {};
-  /** Parts the student collapsed, by name (kept across reloads). */
+  /** Parts the student collapsed, by title (kept across reloads). */
   const collapsed = new Set(saved.collapsed || []);
   let state = null;
   let shownActive = null;
@@ -39,7 +39,7 @@
     const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.focus : null;
     // Opening a module inside a collapsed part expands it.
     const activePart = state.parts.find((p) => p.modules.some((m) => m.active));
-    if (activePart && state.activeId !== shownActive) collapsed.delete(activePart.name);
+    if (activePart && state.activeId !== shownActive) collapsed.delete(activePart.title);
 
     const offset = app.querySelector('.parts')?.scrollTop || 0;
     app.innerHTML = head() + github() + `<nav class="parts" aria-label="Módulos do curso">${state.parts.map(part).join('')}</nav>`;
@@ -80,10 +80,10 @@
   }
 
   function part(p) {
-    const open = !collapsed.has(p.name);
+    const open = !collapsed.has(p.title);
     const complete = p.total > 0 && p.verified === p.total;
     return `<section class="part">
-      <button type="button" class="part-head" title="${esc(p.name)}" data-part="${esc(p.name)}" data-focus="part:${p.index}" aria-expanded="${open}" aria-controls="part-${p.index}">
+      <button type="button" class="part-head" title="${esc(p.title)}" data-part="${esc(p.title)}" data-focus="part:${p.index}" aria-expanded="${open}" aria-controls="part-${p.index}">
         <span class="part-title">${esc(p.title)}</span>
         <span class="part-count${complete ? ' complete' : ''}" title="${p.verified} de ${p.total} ${p.total === 1 ? 'desafio verificado' : 'desafios verificados'}">${p.verified}/${p.total}</span>
         ${ICON.chevron}
