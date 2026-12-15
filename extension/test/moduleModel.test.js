@@ -5,7 +5,7 @@ const os = require('os');
 const path = require('path');
 const { loadCourse } = require('../src/course');
 const { Progress } = require('../src/progress');
-const { buildModel, splitPartTitle, formatMinutes, githubModel } = require('../src/views/moduleModel');
+const { buildModel, formatMinutes, githubModel } = require('../src/views/moduleModel');
 
 const course = loadCourse(path.resolve(__dirname, '..', '..'));
 
@@ -122,8 +122,6 @@ test('cartões: todas as partes, na ordem, com todos os módulos', () => {
   assert.deepStrictEqual(ids, course.modules.map((x) => x.id));
   assert.strictEqual(m.total, 17);
   assert.strictEqual(m.verified, 0);
-  assert.strictEqual(m.parts[0].title, 'Abertura');
-  assert.strictEqual(m.parts[0].kicker, '');
   assert.deepStrictEqual(m.parts.map((p) => p.index), m.parts.map((_, i) => i));
   assert.strictEqual(m.theme, 'dark');
 });
@@ -146,7 +144,7 @@ test('cartões: verificado, em andamento, aberto e o que falta', () => {
   assert.strictEqual(all.filter((x) => x.active).length, 1);
   assert.strictEqual(m.verified, 1);
   const branches = m.parts.find((x) => x.title === 'Branches');
-  assert.deepStrictEqual([branches.kicker, branches.verified, branches.total], ['Módulo 3', 1, 2]);
+  assert.deepStrictEqual([branches.verified, branches.total], [1, 2]);
   const left = course.modules.filter((x) => !['antes-de-comecar', '03-branch-de-funcionalidade'].includes(x.id))
     .reduce((s, x) => s + (x.duration || 0), 0);
   assert.strictEqual(m.remaining, formatMinutes(left));
@@ -172,9 +170,15 @@ test('cartões: Recomeçar só nos módulos com pasta do desafio', () => {
   assert.strictEqual(byId['07-pull-request'].canRestart, true);
 });
 
-test('títulos das partes e minutos', () => {
-  assert.deepStrictEqual(splitPartTitle('Módulo 10 · Remotos'), { kicker: 'Módulo 10', title: 'Remotos' });
-  assert.deepStrictEqual(splitPartTitle('Abertura'), { kicker: '', title: 'Abertura' });
+test('cabeçalhos das partes: só o tema, na ordem do curso', () => {
+  const m = buildModel({ course, progress: progress(), activeId: null, github: disconnected, theme: 'dark' });
+  const temas = ['Abertura', 'Fundamentos', 'Registrando mudanças', 'Branches', 'Conflitos', 'Pull requests',
+    'Staging seletivo', 'Histórico', 'Desfazendo', 'Stash', 'Remotos'];
+  assert.deepStrictEqual(m.parts.map((p) => p.title), temas);
+  assert.deepStrictEqual(m.parts.map((p) => p.name), temas, 'a dica do cabeçalho');
+});
+
+test('minutos', () => {
   assert.strictEqual(formatMinutes(98), '1 h 38 min');
   assert.strictEqual(formatMinutes(120), '2 h');
   assert.strictEqual(formatMinutes(7), '7 min');

@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const vscode = acquireVsCodeApi();
+  const { commandButton } = window.GitCourseCommands;
   const app = document.getElementById('app');
 
   let mod = null;
@@ -135,7 +136,6 @@
       slide.innerHTML = slides[i]?.isExercise
         ? '<button class="btn" data-act="startExercise">Abrir a prática →</button>'
         : personalize(slides[i]?.html || '');
-      enhance(slide);
       const stage = $('#stage');
       if (stage) stage.scrollTop = 0;
     }
@@ -158,6 +158,7 @@
       next.dataset.act = 'next';
       next.disabled = last;
     }
+    syncCommandButtons();
   }
 
   // ---------------------------------------------------------------- exercise mode
@@ -217,7 +218,6 @@
     updateHeader();
     if (shownSlide !== -2) {
       shownSlide = -2;
-      enhance($('#slide'));
       for (const title of $('#task').querySelectorAll('.card-title')) {
         if (title.textContent === 'Clique em Verificar') title.textContent = 'O que conferir';
       }
@@ -286,10 +286,10 @@
       const opening = state.answer && !$('#answer');
       fb.innerHTML = html;
       fb.dataset.html = html;
-      enhance(fb);
       if (opening) $('.box.answer').scrollIntoView({ block: 'start' });
       else $('#stage').scrollTop = 0;
     }
+    syncCommandButtons();
   }
 
   /** "Voltar aos passos" hides this feedback until it changes (each check also shows it again). */
@@ -303,11 +303,21 @@
 
   // ---------------------------------------------------------------- content behaviour
 
-  function enhance(root) {
-    if (!root) return;
-    const needsLogin = (text) => mod.github && !login() && /SEU-USUARIO|^gh |^git (push|pull|fetch|clone|remote add)\b/m.test(text);
-    for (const copy of root.querySelectorAll('.code-copy')) {
-      if (needsLogin(copy.dataset.copy)) copy.hidden = true;
+  // Copiar next to each command, or Conectar GitHub when it needs the connection
+  // (media/commandButton.js). Runs on every update, so the buttons follow the session.
+  function syncCommandButtons() {
+    for (const b of app.querySelectorAll('.code-copy')) {
+      if (b.classList.contains('is-copied')) continue;
+      const cmd = b.getAttribute('data-copy') || '';
+      const kind = commandButton(cmd, mod, state.github);
+      b.hidden = !kind;
+      if (!kind) continue;
+      b.textContent = kind.label;
+      b.title = kind.title || '';
+      b.setAttribute('aria-label', kind.title ? `${kind.label}. ${kind.title}` : `${kind.label} ${cmd}`);
+      b.disabled = !!kind.disabled;
+      if (kind.action === 'copy') b.removeAttribute('data-act');
+      else b.dataset.act = kind.action;
     }
   }
 
@@ -323,7 +333,7 @@
     if (!t) return;
     const join = t.closest('[data-join]');
     if (join) { post('join', { id: join.dataset.join }); return; }
-    const copy = t.closest('[data-copy]');
+    const copy = t.closest('[data-copy]:not([data-act])');  // Conectar GitHub falls through to data-act
     if (copy) {
       post('copy', { text: copy.getAttribute('data-copy') || '' });
       copy.classList.add('is-copied');
