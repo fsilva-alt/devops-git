@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Os títulos das partes não têm "Módulo N": a lista de módulos, o cabeçalho dos slides e a dica do cabeçalho da parte mostram só o tema
-- [ ] As pastas das partes seguem o padrão `NN-<tema>` (o prefixo só ordena), sem "modulo-N"; a ordem dos módulos e dos desafios não muda
-- [ ] A ementa e o guia do professor citam desafios pelo número (00 a 16), sem "Módulo N" e sem "Desafio 1" no lugar de "01"
-- [ ] A ementa coloca o desafio 00 na Abertura, como no curso
-- [ ] O README não diz mais que o número do desafio difere do "número do módulo"; todos os links para capítulos no README e em docs/ apontam para as pastas novas
-- [ ] Os testes da extensão e dos desafios passam (`build.ps1 -Stage -Test`)
+- [x] Os títulos das partes não têm "Módulo N": a lista de módulos, o cabeçalho dos slides e a dica do cabeçalho da parte mostram só o tema
+- [x] As pastas das partes seguem o padrão `NN-<tema>` (o prefixo só ordena), sem "modulo-N"; a ordem dos módulos e dos desafios não muda
+- [x] A ementa e o guia do professor citam desafios pelo número (00 a 16), sem "Módulo N" e sem "Desafio 1" no lugar de "01"
+- [x] A ementa coloca o desafio 00 na Abertura, como no curso
+- [x] O README não diz mais que o número do desafio difere do "número do módulo"; todos os links para capítulos no README e em docs/ apontam para as pastas novas
+- [x] Os testes da extensão e dos desafios passam (`build.ps1 -Stage -Test`)
+
+## Comments
+
+Mesclado em dcd0f73. Os testes foram rodados com os mesmos comandos que o build usa (extensão e desafios), não com build.ps1 no worktree.

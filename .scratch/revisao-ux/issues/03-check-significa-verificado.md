@@ -4,12 +4,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Passar na verificação marca o desafio como verificado: ✓ no cartão e +1 em "X de 17 desafios verificados"
-- [ ] Uma verificação que falha depois não remove o ✓ nem diminui a contagem
-- [ ] Recomeçar o desafio remove o ✓ (para 06 e 07, os dois juntos)
-- [ ] Cartões sem desafio não mostram ✓ nem "visto", nem na primeira abertura do curso
-- [ ] A contagem das partes e o rótulo de acessibilidade dos cartões usam "verificado", não "concluído" nem "visto"
-- [ ] Um progresso salvo por uma versão anterior com um desafio "em andamento" depois de ter passado continua aparecendo como antes (nada é promovido a verificado sem ter passado)
-- [ ] Os testes do modelo dos cartões cobrem: passar, falhar depois de passar, recomeçar, cartão sem desafio
+- [x] Passar na verificação marca o desafio como verificado: ✓ no cartão e +1 em "X de 17 desafios verificados"
+- [x] Uma verificação que falha depois não remove o ✓ nem diminui a contagem
+- [x] Recomeçar o desafio remove o ✓ (para 06 e 07, os dois juntos)
+- [x] Cartões sem desafio não mostram ✓ nem "visto", nem na primeira abertura do curso
+- [x] A contagem das partes e o rótulo de acessibilidade dos cartões usam "verificado", não "concluído" nem "visto"
+- [x] Um progresso salvo por uma versão anterior com um desafio "em andamento" depois de ter passado continua aparecendo como antes (nada é promovido a verificado sem ter passado)
+- [x] Os testes do modelo dos cartões cobrem: passar, falhar depois de passar, recomeçar, cartão sem desafio
+
+## Comments
+
+Mesclado em 212ac53.

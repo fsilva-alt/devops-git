@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A estimativa de minutos restantes não é mais calculada
-- [ ] O progresso não guarda mais se a solução foi vista; um arquivo de progresso antigo com esse campo continua abrindo normalmente
-- [ ] Os estados de conexão "offline" e "não configurado" saem do modelo e da interface; a seção do GitHub mostra os mesmos estados de hoje para quem usa o curso
-- [ ] O estado de ocupado sem uso e o caminho de pasta gerada pelo clone saem, junto com as mensagens que só eles mostravam
-- [ ] Os testes da extensão passam; os testes que só cobriam o que saiu são removidos
+- [x] A estimativa de minutos restantes não é mais calculada
+- [x] O progresso não guarda mais se a solução foi vista; um arquivo de progresso antigo com esse campo continua abrindo normalmente
+- [x] Os estados de conexão "offline" e "não configurado" saem do modelo e da interface; a seção do GitHub mostra os mesmos estados de hoje para quem usa o curso
+- [x] O estado de ocupado sem uso e o caminho de pasta gerada pelo clone saem, junto com as mensagens que só eles mostravam
+- [x] Os testes da extensão passam; os testes que só cobriam o que saiu são removidos
+
+## Comments
+
+Mesclado em c4fa6ee.

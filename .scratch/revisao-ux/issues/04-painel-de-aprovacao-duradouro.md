@@ -4,11 +4,15 @@
 
 **Blocked by:** 03 (✓ significa desafio verificado)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Depois de reiniciar o curso, um desafio verificado mostra o painel de aprovação completo (sinal, pergunta, atividade extra quando houver, "Próximo →")
-- [ ] O painel de aprovação tem um botão Copiar que põe exatamente `NN OK` (ex.: `05 OK`) na área de transferência e mostra "Copiado"
-- [ ] Uma verificação que falha num desafio verificado mostra "Verificado antes. Agora: N pontos para ajustar" e a lista de problemas com as dicas
-- [ ] Recomeçar apaga o resultado guardado: o desafio volta a mostrar só os passos
-- [ ] O resultado guardado não inclui nada que não apareça no painel (nem token, nem saída bruta do terminal)
-- [ ] Os testes de progresso cobrem reabrir um desafio verificado depois de reiniciar
+- [x] Depois de reiniciar o curso, um desafio verificado mostra o painel de aprovação completo (sinal, pergunta, atividade extra quando houver, "Próximo →")
+- [x] O painel de aprovação tem um botão Copiar que põe exatamente `NN OK` (ex.: `05 OK`) na área de transferência e mostra "Copiado"
+- [x] Uma verificação que falha num desafio verificado mostra "Verificado antes. Agora: N pontos para ajustar" e a lista de problemas com as dicas
+- [x] Recomeçar apaga o resultado guardado: o desafio volta a mostrar só os passos
+- [x] O resultado guardado não inclui nada que não apareça no painel (nem token, nem saída bruta do terminal)
+- [x] Os testes de progresso cobrem reabrir um desafio verificado depois de reiniciar
+
+## Comments
+
+Mesclado em f5c61d0.

@@ -4,9 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O guia de autoria aparece uma vez só, com a frase sobre Copiar completa (o que é copiado em blocos `console` e `bash`)
-- [ ] Nenhuma seção do guia de autoria fica perdida ao remover a cópia duplicada (comparar as duas metades antes de apagar)
-- [ ] A documentação de arquitetura descreve o grafo como parte da visão do desafio, recolhível pelo botão Grafo
-- [ ] Os links internos dos dois documentos continuam funcionando
+- [x] O guia de autoria aparece uma vez só, com a frase sobre Copiar completa (o que é copiado em blocos `console` e `bash`)
+- [x] Nenhuma seção do guia de autoria fica perdida ao remover a cópia duplicada (comparar as duas metades antes de apagar)
+- [x] A documentação de arquitetura descreve o grafo como parte da visão do desafio, recolhível pelo botão Grafo
+- [x] Os links internos dos dois documentos continuam funcionando
+
+## Comments
+
+Mesclado em fa241ee.

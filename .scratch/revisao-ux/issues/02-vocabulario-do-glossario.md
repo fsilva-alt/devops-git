@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Nenhum texto visível ao aluno usa "prática", "exercício(s)", "tarefa" ou "laboratório" para o desafio ou sua pasta (botões, títulos, avisos, diálogos, Ajuda, menus, comandos)
-- [ ] "Abrir a prática →" e equivalentes dizem "Desafio"; a mensagem depois de Recomeçar fala em pasta do desafio
-- [ ] O painel de slides se chama "Slides · NN" (ou "Slides" num módulo sem desafio); "lista de aulas" vira "lista de módulos"
-- [ ] O README e o guia do professor usam os mesmos termos e os rótulos exatos dos botões
-- [ ] Os nomes internos (`lab`, `exercise`, `labs`) não mudam
-- [ ] Os testes da extensão passam, ajustados aos textos novos
+- [x] Nenhum texto visível ao aluno usa "prática", "exercício(s)", "tarefa" ou "laboratório" para o desafio ou sua pasta (botões, títulos, avisos, diálogos, Ajuda, menus, comandos)
+- [x] "Abrir a prática →" e equivalentes dizem "Desafio"; a mensagem depois de Recomeçar fala em pasta do desafio
+- [x] O painel de slides se chama "Slides · NN" (ou "Slides" num módulo sem desafio); "lista de aulas" vira "lista de módulos"
+- [x] O README e o guia do professor usam os mesmos termos e os rótulos exatos dos botões
+- [x] Os nomes internos (`lab`, `exercise`, `labs`) não mudam
+- [x] Os testes da extensão passam, ajustados aos textos novos
+
+## Comments
+
+Mesclado em 10721c7. O teste vocabulario.test.js passa a falhar se uma palavra evitada pelo glossário voltar a um texto do aluno.

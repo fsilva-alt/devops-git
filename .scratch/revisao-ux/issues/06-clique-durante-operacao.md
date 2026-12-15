@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Clicar num cartão durante uma operação marca esse cartão visivelmente como pendente
-- [ ] Ao terminar a operação, o módulo pendente abre; se o aluno clicou em vários, abre só o último
-- [ ] Clicar de novo no cartão ativo enquanto ele está ocupado cancela o pendente
-- [ ] Uma verificação nunca roda na pasta de um módulo diferente do que estava ativo quando ela começou
-- [ ] O mesmo vale para "Escolher módulo…" e para os links entre capítulos
+- [x] Clicar num cartão durante uma operação marca esse cartão visivelmente como pendente
+- [x] Ao terminar a operação, o módulo pendente abre; se o aluno clicou em vários, abre só o último
+- [x] Clicar de novo no cartão ativo enquanto ele está ocupado cancela o pendente
+- [x] Uma verificação nunca roda na pasta de um módulo diferente do que estava ativo quando ela começou
+- [x] O mesmo vale para "Escolher módulo…" e para os links entre capítulos
+
+## Comments
+
+Mesclado em 79031f0; os cliques no painel anterior durante a troca e o "a seguir" só para cliques durante uma operação foram corrigidos na revisão de código (d9cb6ff).

@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Cartões sem pasta do desafio (como "Antes de começar" e 00) não têm botão Recomeçar nem o item no menu do botão direito
-- [ ] O desafio 07 continua com Recomeçar, que recomeça 06 e 07 juntos, como hoje
-- [ ] "Apagar dados e reiniciar" não aparece no menu ⋯ da lista de módulos; continua na Ajuda e na paleta, com a mesma confirmação
-- [ ] Próximo e anterior slide não aparecem na paleta de comandos; os botões e os pontos do painel continuam funcionando
+- [x] Cartões sem pasta do desafio (como "Antes de começar" e 00) não têm botão Recomeçar nem o item no menu do botão direito
+- [x] O desafio 07 continua com Recomeçar, que recomeça 06 e 07 juntos, como hoje
+- [x] "Apagar dados e reiniciar" não aparece no menu ⋯ da lista de módulos; continua na Ajuda e na paleta, com a mesma confirmação
+- [x] Próximo e anterior slide não aparecem na paleta de comandos; os botões e os pontos do painel continuam funcionando
 - [ ] Nenhum comando visível tem um título que descreve outra ação (o de dica diz "dica")
+
+## Comments
+
+Mesclado em 3a25b92. O último critério partia de uma premissa errada: o comando abre a solução completa, então o título "Ver solução" estava certo e foi mantido; só o id interno mudou (showHint → showAnswer).

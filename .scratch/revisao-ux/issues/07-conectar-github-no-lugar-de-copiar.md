@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Sem conexão (ou com a conexão expirada ou recusada), cada comando de rede mostra "Conectar GitHub" no lugar de Copiar
-- [ ] Clicar nesse botão inicia a mesma conexão do botão da lista de módulos
-- [ ] Ao conectar, os comandos passam a ter Copiar sem precisar trocar de módulo
-- [ ] Se a sessão expira durante o desafio, os botões voltam a "Conectar GitHub"
-- [ ] Comandos que não usam a rede continuam com Copiar em qualquer estado
+- [x] Sem conexão (ou com a conexão expirada ou recusada), cada comando de rede mostra "Conectar GitHub" no lugar de Copiar
+- [x] Clicar nesse botão inicia a mesma conexão do botão da lista de módulos
+- [x] Ao conectar, os comandos passam a ter Copiar sem precisar trocar de módulo
+- [x] Se a sessão expira durante o desafio, os botões voltam a "Conectar GitHub"
+- [x] Comandos que não usam a rede continuam com Copiar em qualquer estado
+
+## Comments
+
+Mesclado em 849fd7e.

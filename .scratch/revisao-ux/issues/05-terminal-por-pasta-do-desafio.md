@@ -4,12 +4,16 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Trocar de módulo esconde o terminal do módulo anterior sem encerrá-lo; um comando em andamento continua rodando
-- [ ] Voltar a um módulo mostra o terminal da pasta dele, com o histórico e o comando em andamento
-- [ ] 06 e 07, que usam a mesma pasta, usam o mesmo terminal
-- [ ] Módulos sem pasta do desafio usam um terminal na pasta dos desafios, como hoje
-- [ ] O botão Terminal da barra de status e "Novo terminal na pasta certa" agem sobre o terminal do módulo ativo
-- [ ] Recomeçar um desafio encerra o terminal daquela pasta antes de recriá-la (o recomeço continua funcionando com um terminal aberto dentro da pasta, no Windows)
-- [ ] Os terminais escondidos não se acumulam sem limite numa aula longa (um por pasta do desafio)
+- [x] Trocar de módulo esconde o terminal do módulo anterior sem encerrá-lo; um comando em andamento continua rodando
+- [x] Voltar a um módulo mostra o terminal da pasta dele, com o histórico e o comando em andamento
+- [x] 06 e 07, que usam a mesma pasta, usam o mesmo terminal
+- [x] Módulos sem pasta do desafio usam um terminal na pasta dos desafios, como hoje
+- [x] O botão Terminal da barra de status e "Novo terminal na pasta certa" agem sobre o terminal do módulo ativo
+- [x] Recomeçar um desafio encerra o terminal daquela pasta antes de recriá-la (o recomeço continua funcionando com um terminal aberto dentro da pasta, no Windows)
+- [x] Os terminais escondidos não se acumulam sem limite numa aula longa (um por pasta do desafio)
+
+## Comments
+
+Mesclado em c1b2662. A conferir na interface real: com vários terminais, o painel do VS Code lista um Git Bash por pasta do desafio visitada.
