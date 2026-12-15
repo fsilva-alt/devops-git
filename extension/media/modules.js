@@ -56,7 +56,7 @@
   }
 
   function head() {
-    const pct = state.total ? Math.round((state.done / state.total) * 100) : 0;
+    const pct = state.total ? Math.round((state.verified / state.total) * 100) : 0;
     const theme = (kind, icon, label) =>
       `<button type="button" data-theme-set="${kind}" data-focus="theme:${kind}" aria-pressed="${state.theme === kind}" title="Tema ${label.toLowerCase()}">${icon}<span class="lbl">${label}</span></button>`;
     return `<header class="head">
@@ -64,8 +64,8 @@
         <div class="brand"><span class="brand-mark">${svg('<circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M6 7.5v9m12-8c0 6-12 2-12 8"/>')}</span><span class="brand-title">${esc(state.title)}</span></div>
         <div class="theme-switch" role="group" aria-label="Tema da interface">${theme('light', ICON.sun, 'Claro')}${theme('dark', ICON.moon, 'Escuro')}</div>
       </div>
-      <div class="progress" role="progressbar" aria-label="Progresso no curso" aria-valuemin="0" aria-valuemax="${state.total}" aria-valuenow="${state.done}"><span style="width:${pct}%"></span></div>
-      <div class="progress-text">${state.done} de ${state.total} desafios verificados</div>
+      <div class="progress" role="progressbar" aria-label="Progresso no curso" aria-valuemin="0" aria-valuemax="${state.total}" aria-valuenow="${state.verified}"><span style="width:${pct}%"></span></div>
+      <div class="progress-text">${state.verified} de ${state.total} desafios verificados</div>
     </header>`;
   }
 
@@ -81,11 +81,11 @@
 
   function part(p) {
     const open = !collapsed.has(p.name);
-    const complete = p.total > 0 && p.done === p.total;
+    const complete = p.total > 0 && p.verified === p.total;
     return `<section class="part">
       <button type="button" class="part-head" title="${esc(p.name)}" data-part="${esc(p.name)}" data-focus="part:${p.index}" aria-expanded="${open}" aria-controls="part-${p.index}">
         <span class="part-title">${esc(p.title)}</span>
-        <span class="part-count${complete ? ' complete' : ''}" title="${p.done} de ${p.total} concluídos">${p.done}/${p.total}</span>
+        <span class="part-count${complete ? ' complete' : ''}" title="${p.verified} de ${p.total} ${p.total === 1 ? 'desafio verificado' : 'desafios verificados'}">${p.verified}/${p.total}</span>
         ${ICON.chevron}
       </button>
       <ol class="cards" id="part-${p.index}"${open ? '' : ' hidden'}>${p.modules.map(card).join('')}</ol>
@@ -97,8 +97,8 @@
     // Right-click menu (webview/context in package.json); the commands receive { kind, id }.
     const ctx = JSON.stringify({ gitcourseCard: m.section, gitcourseCanRestart: !!m.canRestart, kind: 'module', id: m.id, preventDefaultContextMenuItems: true });
     const badge = m.number
-      ? `<span class="badge">${esc(m.number)}${m.status === 'done' ? `<span class="badge-ok">${ICON.check}</span>` : ''}</span>`
-      : `<span class="badge">${ICON.book}${m.status === 'done' ? `<span class="badge-ok">${ICON.check}</span>` : ''}</span>`;
+      ? `<span class="badge">${esc(m.number)}${m.status === 'verified' ? `<span class="badge-ok">${ICON.check}</span>` : ''}</span>`
+      : `<span class="badge">${ICON.book}</span>`;
     const meta = [];
     if (m.active && m.time) meta.push(`<span class="m">${ICON.clock}${esc(m.time)}</span>`);
     if (m.internet) meta.push(`<span class="tag net">${ICON.globe}internet</span>`);
