@@ -97,7 +97,9 @@ function buildModel(o) {
       status,
       statusText,
       active,
-      // context menu: generated labs can be reset; labs and clones can be opened in Explorer
+      // Recomeçar recreates the pasta do desafio, so only cards with one offer it (button and menu).
+      canRestart: !!m.folder,
+      // context menu: labs and clones can be opened in Explorer
       section: m.folder ? (m.generated ? 'module.lab' : 'module.clone') : 'module',
       label: [m.exercise ? `Desafio ${m.exercise}: ${m.title}` : m.title, time, m.requiresInternet ? 'usa a internet' : '', m.optional ? 'opcional' : '', statusText, active ? 'aberto' : '']
         .filter(Boolean).join(', '),

@@ -95,7 +95,7 @@
   function card(m) {
     const cls = ['card', `is-${m.status}`, m.active ? 'is-active' : ''].filter(Boolean).join(' ');
     // Right-click menu (webview/context in package.json); the commands receive { kind, id }.
-    const ctx = JSON.stringify({ gitcourseCard: m.section, kind: 'module', id: m.id, preventDefaultContextMenuItems: true });
+    const ctx = JSON.stringify({ gitcourseCard: m.section, gitcourseCanRestart: !!m.canRestart, kind: 'module', id: m.id, preventDefaultContextMenuItems: true });
     const badge = m.number
       ? `<span class="badge">${esc(m.number)}${m.status === 'verified' ? `<span class="badge-ok">${ICON.check}</span>` : ''}</span>`
       : `<span class="badge">${ICON.book}</span>`;
@@ -105,6 +105,9 @@
     if (m.optional) meta.push('<span class="tag">opcional</span>');
     if (m.status === 'in-progress' && !m.active) meta.push('<span class="tag doing">em andamento</span>');
     const resetLabel = esc(m.number ? `Recomeçar o desafio ${m.number}` : `Recomeçar ${m.title}`);
+    const reset = m.canRestart
+      ? `<button type="button" class="module-reset" data-reset="${esc(m.id)}" data-focus="reset:${esc(m.id)}" title="${resetLabel}" aria-label="${resetLabel}">${ICON.reset}</button>`
+      : '';
     return `<li class="module-row"><button type="button" class="${cls}" data-id="${esc(m.id)}" data-focus="card:${esc(m.id)}" data-vscode-context="${esc(ctx)}"
         aria-label="${esc(m.label)}"${m.active ? ' aria-current="true"' : ''}${m.lead ? ` title="${esc(m.lead)}"` : ''}>
       ${badge}
@@ -113,7 +116,7 @@
 
         ${meta.length ? `<span class="meta">${meta.join('')}</span>` : ''}
       </span>
-    </button><button type="button" class="module-reset" data-reset="${esc(m.id)}" data-focus="reset:${esc(m.id)}" title="${resetLabel}" aria-label="${resetLabel}">${ICON.reset}</button></li>`;
+    </button>${reset}</li>`;
   }
 
   // ---------------------------------------------------------------- actions
