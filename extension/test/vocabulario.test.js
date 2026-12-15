@@ -3,6 +3,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { panelTitle } = require('../src/panels/panelTitle');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -85,41 +86,7 @@ test('textos para o aluno usam o vocabulário do GLOSSARY.md', () => {
 });
 
 test('o painel se chama "Slides · NN" nos slides, "Desafio NN" no desafio e "Slides" num módulo sem desafio', () => {
-  const os = require('os');
-  const Module = require('module');
-  const { Progress } = require('../src/progress');
-  const orig = Module._load;
-  const file = require.resolve('../src/controller');
-  delete require.cache[file];
-  let Controller;
-  try {
-    Module._load = function (id, ...args) { return id === 'vscode' ? {} : orig.call(this, id, ...args); };
-    Controller = require(file).Controller;
-  } finally { Module._load = orig; delete require.cache[file]; }
-
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-titulo-'));
-  const progress = new Progress(path.join(home, 'progress.json'), 'teste');
-  try {
-    const slides = [{ title: 'Capa' }, { title: 'O desafio', isExercise: true }];
-    const course = { modules: [
-      { id: 'antes-de-comecar', order: 0, exercise: null, folder: null, slides },
-      { id: '03-branch', order: 1, exercise: '03', folder: null, slides },
-    ] };
-    const c = new Controller({ paths: { labs: home }, course, progress, session: { snapshot: () => ({ state: 'disconnected', login: null, expiresAt: null }) }, log() {} });
-    let title;
-    c.lesson = { visible: true, moduleSent: null, update: (_, state) => { title = state.panelTitle; } };
-    const panelTitle = (id, mode) => {
-      c.activeId = id;
-      c.lesson.moduleSent = id;  // the slides were already sent: only the state changes
-      progress.update(id, { mode });
-      c.pushLesson();
-      return title;
-    };
-    assert.strictEqual(panelTitle('03-branch', 'lesson'), 'Slides · 03');
-    assert.strictEqual(panelTitle('03-branch', 'exercise'), 'Desafio 03');
-    assert.strictEqual(panelTitle('antes-de-comecar', 'lesson'), 'Slides');
-  } finally {
-    progress.save();
-    fs.rmSync(home, { recursive: true, force: true });
-  }
+  assert.strictEqual(panelTitle({ exercise: '03' }, 'lesson'), 'Slides · 03');
+  assert.strictEqual(panelTitle({ exercise: '03' }, 'exercise'), 'Desafio 03');
+  assert.strictEqual(panelTitle({ exercise: null }, 'lesson'), 'Slides');
 });

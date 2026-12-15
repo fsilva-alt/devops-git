@@ -23,6 +23,7 @@ const { classroomLinks } = require('./classroom');
 const { terminalFolder } = require('./terminalSlots');
 const { ModuleRequests } = require('./moduleRequests');
 const { checkFeedback } = require('./panels/checkFeedback');
+const { panelTitle } = require('./panels/panelTitle');
 
 /** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
 const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
@@ -815,7 +816,7 @@ class Controller {
     const state = {
       repoName,
       type: 'state',
-      panelTitle: mod.exercise ? (p.mode === 'exercise' ? `Desafio ${mod.exercise}` : `Slides · ${mod.exercise}`) : 'Slides',
+      panelTitle: panelTitle(mod, p.mode),
       index: Math.min(p.currentSlide, mod.slides.length - 1),
       mode: p.mode,
       status: p.exerciseStatus,
