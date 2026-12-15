@@ -137,7 +137,7 @@ async function activate(context) {
   cmd('gitcourse.showTerminal', () => {
     const mod = c.activeModule;
     if (mod && c.busy !== 'prepare' && c.busy !== 'reset' && c.busy !== 'factoryReset') {
-      c.terminal.reveal(terminalFolder(mod), c.cwdFor(mod), false);
+      c.revealTerminal(mod, false);
     }
   });
   const terminalButton = vscode.window.createStatusBarItem('terminal', vscode.StatusBarAlignment.Right, -Number.MAX_VALUE);
@@ -148,7 +148,7 @@ async function activate(context) {
   context.subscriptions.push(terminalButton);
   terminalButton.show();
   // Replaces only the active module's terminal; the other folders keep theirs.
-  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.terminal.open(terminalFolder(m), c.cwdFor(m), { preserveFocus: false }); });
+  cmd('gitcourse.newTerminal', () => { const m = c.activeModule; if (m) c.openTerminal(m, { preserveFocus: false }); });
   cmd('gitcourse.openLabFolder', async (item) => {
     const m = item && item.kind === 'module' ? c.module(item.id) : c.activeModule;
     const dir = m && c.labPath(m);

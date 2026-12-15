@@ -91,6 +91,19 @@ class Controller {
     return dir && fs.existsSync(dir) ? dir : this.paths.labs;
   }
 
+  /** Shows the module's terminal (its folder's, started in cwdFor), opening one if it has none. */
+  revealTerminal(mod, preserveFocus = true) {
+    return this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), preserveFocus);
+  }
+
+  /**
+   * A fresh terminal for the module, in cwdFor; only that folder's previous one closes.
+   * @param {{ preserveFocus?: boolean }} [opts]
+   */
+  openTerminal(mod, opts) {
+    return this.terminal.open(terminalFolder(mod), this.cwdFor(mod), opts);
+  }
+
   graphVisible(mod) {
     if (!mod) return false;
     const p = this.progress.get(mod.id);
@@ -206,7 +219,7 @@ class Controller {
     this.updateFileView(mod);
     this.graph.setDir(this.labPath(mod));
     // Each folder keeps its terminal: the previous module's stays open (hidden), with whatever runs in it.
-    this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod));
+    this.revealTerminal(mod);
     await vscode.commands.executeCommand('setContext', 'gitcourse.hasLab', !!mod.folder);
     await this.applyMode(this.progress.get(mod.id).mode, { initial: opts.initial });
     // The cards scroll the active module into view when it changes.
@@ -395,9 +408,9 @@ class Controller {
         await this.openExerciseFiles(mod, cols.editor);
         const p = this.progress.get(mod.id);
         if (p.exerciseStatus === 'not-started') this.progress.update(mod.id, { exerciseStatus: 'in-progress' });
-        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), false);
+        this.revealTerminal(mod, false);
       } else {
-        this.terminal.reveal(terminalFolder(mod), this.cwdFor(mod), true);
+        this.revealTerminal(mod, true);
         this.lesson.show(cols.lesson, false);
       }
     } finally {
@@ -491,7 +504,7 @@ class Controller {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
     await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
     if (mod) {
-      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
+      this.openTerminal(mod);
       await this.applyMode(this.mode);
     }
   }
@@ -686,7 +699,7 @@ class Controller {
       this.graph.setDir(dir);
       this.fileTree.setRoot(dir);
       await setTerminalDirectory(this.cwdFor(mod), this.log);
-      this.terminal.open(terminalFolder(mod), this.cwdFor(mod));
+      this.openTerminal(mod);
       if (this.mode === 'exercise') await this.openExerciseFiles(this.activeModule, vscode.ViewColumn.One);
     } finally {
       this.busy = null;
