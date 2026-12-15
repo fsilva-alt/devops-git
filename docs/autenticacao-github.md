@@ -48,8 +48,6 @@ Um GitHub App emite tokens que **expiram sozinhos em cerca de 8 horas** e tem pe
 
 Quando o token de 8 horas vence antes do prazo do curso, o GitCourse pede para conectar de novo e **mantém o prazo original** de 24 horas.
 
-Sem `client_id`, o painel omite as opções de conexão.
-
 ## Como funciona no computador do aluno
 
 ```text

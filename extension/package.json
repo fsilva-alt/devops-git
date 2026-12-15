@@ -81,7 +81,7 @@
     ],
     "menus": {
       "view/title": [
-        { "command": "gitcourse.connectGitHub", "when": "view == gitcourse.modules && gitcourse.github != connected && gitcourse.github != unconfigured", "group": "navigation@1" },
+        { "command": "gitcourse.connectGitHub", "when": "view == gitcourse.modules && gitcourse.github != connected", "group": "navigation@1" },
         { "command": "gitcourse.toggleGraph", "when": "view == gitcourse.modules", "group": "navigation@2" },
         { "command": "gitcourse.resetLayout", "when": "view == gitcourse.modules", "group": "navigation@3" },
         { "command": "gitcourse.disconnectGitHub", "when": "view == gitcourse.modules && gitcourse.github == connected", "group": "2_github" },
@@ -100,7 +100,7 @@
       ],
       "webview/context": [
         { "command": "gitcourse.resetExercise", "when": "gitcourseCanRestart", "group": "1_lab@1" },
-        { "command": "gitcourse.openLabFolder", "when": "gitcourseCard =~ /^module\\.(lab|clone)$/", "group": "1_lab@2" }
+        { "command": "gitcourse.openLabFolder", "when": "gitcourseCard == module.lab", "group": "1_lab@2" }
       ],
       "view/item/context": [
         { "command": "gitcourse.files.newFile", "when": "view == gitcourse.files && viewItem == folder", "group": "1_new@1" },
@@ -119,7 +119,7 @@
         { "command": "gitcourse.files.reveal", "when": "false" },
         { "command": "gitcourse.files.openInTerminal", "when": "false" },
         { "command": "gitcourse.keepOpen", "when": "false" },
-        { "command": "gitcourse.connectGitHub", "when": "gitcourse.github != unconfigured && gitcourse.github != connected" },
+        { "command": "gitcourse.connectGitHub", "when": "gitcourse.github != connected" },
         { "command": "gitcourse.cancelGitHub", "when": "gitcourse.github == authorizing" },
         { "command": "gitcourse.disconnectGitHub", "when": "gitcourse.github == connected" }
       ]

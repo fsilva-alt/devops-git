@@ -184,7 +184,6 @@
 
   function githubCard() {
     const s = state.github;
-    if (s.state === 'unconfigured') return '<p>A conexão com o GitHub está indisponível.</p>';
     if (s.state === 'authorizing') return '<span>Autorize o acesso no navegador e volte ao curso.</span><button class="icon-btn" data-act="cancelGitHub">Cancelar</button>';
     if (s.state === 'connected' && !s.needsReconnect) {
       const until = new Date(s.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -246,39 +245,38 @@
     }
 
     const parts = [];
-    const r = state.result;
-    const resultKey = r?.at || state.status;
+    const f = state.feedback;
     if (state.message) {
       parts.push(`<div class="box info"><p class="message">${esc(state.message)}</p><button class="icon-btn" data-act="dismissMessage">Fechar</button></div>`);
     } else if (state.answer) {
       parts.push(`<div class="box answer"><h3>Solução completa</h3><p class="meta">Continue de onde parou. Confira cada comando antes de pressionar Enter.</p><div class="prose" id="answer">${personalize(state.answer)}</div></div>`);
-    } else if (dismissed !== resultKey) {
+    } else if (dismissed !== feedbackKey()) {
       if (busy === 'check') {
         parts.push('<div class="box info"><h3><span class="spinner" aria-hidden="true"></span> Verificando o repositório…</h3></div>');
-      } else if (r && r.error) {
-        parts.push(`<div class="box error"><h3>Não foi possível verificar</h3><pre class="plain">${esc(r.error)}</pre></div>`);
-      } else if ((r && r.ok) || (!r && state.status === 'completed')) {
-        const title = r ? `✓ Desafio ${esc(mod.exercise)} verificado` : '✓ Verificado anteriormente';
+      } else if (f && f.kind === 'error') {
+        parts.push(`<div class="box error"><h3>Não foi possível verificar</h3><pre class="plain">${esc(f.error)}</pre></div>`);
+      } else if (f && f.kind === 'approved') {
         const question = mod.question ? `<p>${esc(mod.question)}</p>` : '';
         const delivery = mod.exercise === '16' ? '<p>Mostre ao professor o link do pull request no GitHub.</p>' : '';
-        const signal = `<p class="meta">Avise o professor com “${esc(mod.exercise)} OK” no chat ou levante a mão.</p>`;
-        const extra = r && r.extra === 'ok' ? '<p>Você também concluiu a atividade extra.</p>' : '';
-        const msgs = (r?.mensagens || []).map((m) => `<p class="meta">${esc(m)}</p>`).join('');
+        const copyLabel = `Copiar “${f.signal}”`;
+        const signal = `<p class="meta">Avise o professor com “${esc(f.signal)}” no chat ou levante a mão.</p>`
+          + `<div class="row-actions"><button class="btn secondary compact" data-copy="${esc(f.signal)}" data-label="${esc(copyLabel)}">${esc(copyLabel)}</button></div>`;
+        const extra = f.extra ? '<p>Você também concluiu a atividade extra.</p>' : '';
+        const msgs = f.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
         const next = state.next ? `<div class="row-actions"><button class="btn" data-act="nextModule">Próximo: ${esc(state.next.title)} →</button></div>` : '';
-        parts.push(`<div class="box ok"><h3>${title}</h3>${extra}${msgs}${delivery}${r ? signal + question : ''}${next}</div>`);
-      } else if (r) {
-        const items = (r.falhas || []).map((f) => {
-          const hint = personalize(f.dica || '');
+        parts.push(`<div class="box ok"><h3>${esc(f.title)}</h3>${extra}${msgs}${delivery}${signal}${question}${next}</div>`);
+      } else if (f && f.kind === 'problems') {
+        const items = f.problems.map((x) => {
+          const hint = personalize(x.dica || '');
           const cmd = looksLikeCommand(hint);
-          return `<li><div>${esc(f.problema)}</div><details class="tip"><summary>Mostrar dica</summary>${cmd
+          return `<li><div>${esc(x.problema)}</div><details class="tip"><summary>Mostrar dica</summary>${cmd
             ? `<div class="cmdline"><code>${esc(hint)}</code><button class="code-copy" data-copy="${esc(hint)}">Copiar</button></div>`
             : `<div>${esc(hint)}</div>`}</details></li>`;
         }).join('');
-        const msgs = (r.mensagens || []).map((m) => `<p class="meta">${esc(m)}</p>`).join('');
-        const n = (r.falhas || []).length;
-        parts.push(`<div class="box fail"><h3>${n} ponto${n === 1 ? '' : 's'} para ajustar</h3><button class="icon-btn" data-act="steps">Voltar aos passos ↓</button><ol class="problems">${items}</ol>${msgs}<p class="meta">Verificado às ${esc(new Date(r.at).toLocaleTimeString('pt-BR'))}. Os arquivos são salvos antes de verificar.</p></div>`);
+        const msgs = f.messages.map((m) => `<p class="meta">${esc(m)}</p>`).join('');
+        parts.push(`<div class="box fail"><h3>${esc(f.title)}</h3><button class="icon-btn" data-act="steps">Voltar aos passos ↓</button><ol class="problems">${items}</ol>${msgs}<p class="meta">Verificado às ${esc(new Date(f.at).toLocaleTimeString('pt-BR'))}. Os arquivos são salvos antes de verificar.</p></div>`);
       }
-      if (parts.length && busy !== 'check' && !r?.falhas?.length) parts.push('<button class="icon-btn" data-act="steps">Voltar aos passos</button>');
+      if (parts.length && busy !== 'check' && f?.kind !== 'problems') parts.push('<button class="icon-btn" data-act="steps">Voltar aos passos</button>');
     }
     $('#guide').innerHTML = state.status === 'completed' && (!mod.github || login()) ? '' : guidance();
     const fb = $('#feedback');
@@ -291,6 +289,11 @@
       else $('#stage').scrollTop = 0;
     }
     syncCommandButtons();
+  }
+
+  /** "Voltar aos passos" hides this feedback until it changes (each check also shows it again). */
+  function feedbackKey() {
+    return JSON.stringify(state.feedback || null);
   }
 
   function looksLikeCommand(s) {
@@ -306,8 +309,6 @@
       if (b.classList.contains('is-copied')) continue;
       const cmd = b.getAttribute('data-copy') || '';
       const kind = commandButton(cmd, mod, state.github);
-      b.hidden = !kind;
-      if (!kind) continue;
       b.textContent = kind.label;
       b.title = kind.title || '';
       b.setAttribute('aria-label', kind.title ? `${kind.label}. ${kind.title}` : `${kind.label} ${cmd}`);
@@ -329,12 +330,12 @@
     if (!t) return;
     const join = t.closest('[data-join]');
     if (join) { post('join', { id: join.dataset.join }); return; }
-    const copy = t.closest('.code-copy:not([data-act])');  // Conectar GitHub falls through to data-act
+    const copy = t.closest('[data-copy]:not([data-act])');  // Conectar GitHub falls through to data-act
     if (copy) {
       post('copy', { text: copy.getAttribute('data-copy') || '' });
       copy.classList.add('is-copied');
       copy.textContent = 'Copiado';
-      setTimeout(() => { copy.classList.remove('is-copied'); copy.textContent = 'Copiar'; }, 1500);
+      setTimeout(() => { copy.classList.remove('is-copied'); copy.textContent = copy.dataset.label || 'Copiar'; }, 1500);
       return;
     }
     const dot = t.closest('[data-slide]');
@@ -355,7 +356,7 @@
     if (name === 'help') { $('#help').showModal(); return; }
     if (act.closest('dialog')) $('#help').close();
     if (name === 'steps') {
-      dismissed = state.result?.at || state.status;
+      dismissed = feedbackKey();
       updateExercise();
       const slide = $('#slide');
       slide.tabIndex = -1;

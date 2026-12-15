@@ -10,7 +10,7 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-lab-'));
   const course = { modules: [
     { id: 'intro' }, { id: '00', exercise: '00' },
-    ...['03', '06', '07'].map((n) => ({ id: n, exercise: n, generated: true, folder: n === '03' ? '03-lab' : '06-lab' })),
+    ...['03', '06', '07'].map((n) => ({ id: n, exercise: n, folder: n === '03' ? '03-lab' : '06-lab' })),
   ] };
   const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
   const progress = new Progress(path.join(home, 'state.json'), 'test');
@@ -37,7 +37,8 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     c.moduleCards = { refresh() {} };
     c.activeId = '03';
     c.closeFileTabs = async () => true;
-    for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2, lastOpenedAt: 'aberto' });
+    c.terminal = /** @type {any} */ ({ closeAndWait: async () => {} });
+    for (const { id } of course.modules) progress.update(id, { exerciseStatus: 'completed', currentSlide: 2 });
     fs.mkdirSync(path.join(paths.labs, '06-lab'), { recursive: true });
     fs.writeFileSync(path.join(paths.labs, '06-lab', 'notas.md'), 'receitas');
     await c.reset('07');
@@ -50,11 +51,67 @@ test('recomeçar pelo cartão confirma antes de trocar arquivos e preserva a aul
     const [backup] = fs.readdirSync(paths.backups);
     assert.strictEqual(fs.readFileSync(path.join(paths.backups, backup, 'notas.md'), 'utf8'), 'receitas');
     for (const id of ['06', '07']) assert.strictEqual(progress.get(id).exerciseStatus, 'not-started');
-    await c.reset('00');
-    assert.strictEqual(progress.get('00').currentSlide, 0);
+    // Without a pasta do desafio there is nothing to recreate: Recomeçar is not offered there and does nothing.
+    detail = null;
+    for (const id of ['00', 'intro']) await c.reset(id);
+    assert.strictEqual(detail, null, 'sem pedir confirmação');
+    assert.deepStrictEqual([progress.get('00').exerciseStatus, progress.get('00').currentSlide], ['completed', 2]);
     assert.strictEqual(progress.get('intro').currentSlide, 2);
     assert.strictEqual(progress.get('03').exerciseStatus, 'completed');
     assert.strictEqual(c.activeId, '03');
+  } finally {
+    progress.save();
+    fs.rmSync(home, { recursive: true });
+  }
+});
+
+test('recomeçar encerra o terminal daquela pasta antes de recriá-la, também quando o módulo está escondido', async () => {
+  const { Progress } = require('../src/progress');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gitcourse-term-'));
+  const course = { modules: ['03', '06', '07', '08'].map((n) => ({
+    id: n, exercise: n, folder: n === '07' ? '06-lab' : `${n}-lab`,
+  })) };
+  const paths = { home, labs: path.join(home, 'labs'), backups: path.join(home, 'backups') };
+  const progress = new Progress(path.join(home, 'state.json'), 'test');
+  const events = [];
+  const vscode = { window: {
+    showWarningMessage: async () => 'Recomeçar',
+    showInformationMessage: () => {},
+    showErrorMessage: () => {},
+  } };
+  const orig = Module._load;
+  const file = require.resolve('../src/controller');
+  delete require.cache[file];
+  let Controller;
+  try {
+    Module._load = function (id, ...args) {
+      if (id === 'vscode') return vscode;
+      if (id === './shell') return { runScript: async (_, script, args) => { events.push([script, ...args]); return { code: 0 }; } };
+      if (id === './settings') return { setTerminalDirectory: async () => {} };
+      return orig.call(this, id, ...args);
+    };
+    Controller = require(file).Controller;
+  } finally { Module._load = orig; delete require.cache[file]; }
+  try {
+    const c = new Controller({ paths, course, progress, log() {} });
+    c.moduleCards = { refresh() {} };
+    c.graph = { setDir() {} };
+    c.fileTree = { setRoot() {} };
+    c.closeFileTabs = async () => true;
+    c.terminal = /** @type {any} */ ({
+      closeAndWait: async (folder) => { events.push(['fecha', folder]); },
+      open: (folder, cwd) => { events.push(['abre', folder, cwd]); },
+    });
+    for (const n of ['03', '06']) fs.mkdirSync(path.join(paths.labs, `${n}-lab`), { recursive: true });
+    c.activeId = '03';
+    progress.update('03', { mode: 'lesson' });
+
+    await c.reset('07');
+    assert.deepStrictEqual(events, [['fecha', '06-lab'], ['reset.sh', '06']]);
+
+    events.length = 0;
+    await c.reset('03');
+    assert.deepStrictEqual(events, [['fecha', '03-lab'], ['reset.sh', '03'], ['abre', '03-lab', path.join(paths.labs, '03-lab')]]);
   } finally {
     progress.save();
     fs.rmSync(home, { recursive: true });

@@ -60,7 +60,6 @@ async function diagnostics(c, logLines) {
     '## GitHub',
     '',
     `- Estado: ${s.state}${s.login ? ` (@${s.login})` : ''}${s.expiresAt ? `, termina em ${new Date(s.expiresAt).toLocaleString('pt-BR')}` : ''}`,
-    `- App configurado: ${s.configured ? 'sim' : 'não (course.yml → github.client_id)'}`,
     '',
     '## Configuração do Git (git config --list --show-origin --show-scope)',
     '',

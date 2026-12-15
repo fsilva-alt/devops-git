@@ -27,12 +27,13 @@ const path = require('path');
 const SECRET_KEY = 'gitcourse.github.token';
 const HOUR = 3600 * 1000;
 
-/** @typedef {'disconnected'|'authorizing'|'connected'|'expired'|'unconfigured'} State */
+/** @typedef {'disconnected'|'authorizing'|'connected'|'expired'} State */
 
 class GitHubSession {
   /**
    * @param {{ secrets: import('vscode').SecretStorage, authDir: string, clientId: string, scope: string, sessionHours: number,
    *           browserLogin?: (signal: AbortSignal) => Promise<{access_token: string, expires_in?: number}>, fetch?: typeof fetch, now?: () => number, sleep?: (ms: number) => Promise<void> }} opts
+   *   browserLogin: the login when there is no clientId (the course always passes it)
    */
   constructor(opts) {
     this.sleep = opts.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -40,7 +41,6 @@ class GitHubSession {
     this.file = path.join(opts.authDir, 'session.json');
     this.clientId = opts.clientId;
     this.browserLogin = opts.browserLogin;
-    this.configured = !!(this.clientId || this.browserLogin);
     this.scope = opts.scope;
     this.sessionMs = Math.max(1, opts.sessionHours || 24) * HOUR;
     this.fetch = opts.fetch || globalThis.fetch;
@@ -50,7 +50,7 @@ class GitHubSession {
     /** @type {string|null} */
     this.token = null;
     /** @type {State} */
-    this.state = this.configured ? 'disconnected' : 'unconfigured';
+    this.state = 'disconnected';
     this.listeners = new Set();
     this.cancelFlow = null;
     this.timer = null;
@@ -72,7 +72,6 @@ class GitHubSession {
       state: this.state,
       login: this.meta ? this.meta.login : null,
       expiresAt: this.meta ? this.meta.expiresAt : null,
-      configured: this.configured,
       needsReconnect: !!(this.meta && (this.meta.rejected || (this.meta.tokenExpiresAt && this.now() >= this.meta.tokenExpiresAt))),
     };
   }
@@ -107,7 +106,7 @@ class GitHubSession {
       this.emit();
       return false;
     }
-    if (this.meta && this.now() >= this.meta.expiresAt && this.state !== 'expired' && this.state !== 'unconfigured') {
+    if (this.meta && this.now() >= this.meta.expiresAt && this.state !== 'expired') {
       this.state = 'expired';
       this.emit();
     }
@@ -120,9 +119,6 @@ class GitHubSession {
    */
   async credential() {
     const ok = await this.enforce();
-    if (this.state === 'unconfigured') {
-      return { reason: 'o GitHub ainda não foi configurado neste curso (veja docs/autenticacao-github.md).' };
-    }
     if (!ok || !this.token) {
       return {
         reason: this.state === 'expired'
@@ -194,7 +190,6 @@ class GitHubSession {
    * @param {{ showCode: (code: string, uri: string) => void }} ui
    */
   async connect(ui) {
-    if (!this.configured) throw new Error('A conexão com o GitHub está indisponível.');
     if (this.cancelFlow) throw new Error('cancelled');
     this.state = 'authorizing';
     this.emit();
@@ -229,7 +224,6 @@ class GitHubSession {
       return this.snapshot();
     } catch (err) {
       this.state = this.token ? 'connected' : (this.meta && this.meta.expiresAt <= this.now() ? 'expired' : 'disconnected');
-      if (this.state === 'disconnected' && !this.configured) this.state = 'unconfigured';
       this.emit();
       if (signal.aborted) throw new Error('cancelled');
       throw err;
@@ -248,7 +242,7 @@ class GitHubSession {
     await this.secrets.delete(SECRET_KEY);
     this.meta = null;
     try { fs.rmSync(this.file, { force: true }); } catch { /* ignore */ }
-    this.state = this.configured ? 'disconnected' : 'unconfigured';
+    this.state = 'disconnected';
     this.emit();
   }
 }
