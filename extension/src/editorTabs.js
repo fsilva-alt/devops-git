@@ -27,19 +27,23 @@ function info(tab) {
   return { pinned: tab.isPinned, tab };
 }
 
+/** The editor's own tab behind a TabInfo that info() made. @param {import('./courseTabs').TabInfo} t */
+const tabOf = (t) => /** @type {vscode.Tab} */ (t.tab);
+
+const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+
 /** @returns {import('./courseTabs').TabEditor} */
-function vscodeTabs({ wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+function vscodeTabs() {
   const all = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).map(info);
   return {
     tabs: all,
     info,
     async pin(t) {
-      const { tab } = /** @type {any} */ (t);
       if (t.path) {
         await vscode.commands.executeCommand('workbench.action.pinEditor', vscode.Uri.file(t.path));
         return;
       }
-      const group = tab.group;
+      const group = tabOf(t).group;
       const focus = FOCUS_GROUP[group.viewColumn - 1];
       if (!focus || !group.activeTab || info(group.activeTab).viewType !== t.viewType) return;
       await vscode.commands.executeCommand(focus);
@@ -54,10 +58,9 @@ function vscodeTabs({ wait = (/** @type {number} */ ms) => new Promise((r) => se
       }
       return null;
     },
-    close: (tabs) => vscode.window.tabGroups.close(tabs.map((t) => /** @type {any} */ (t).tab), true),
+    close: (tabs) => vscode.window.tabGroups.close(tabs.map(tabOf), true),
     async reveal(t) {
-      const { tab } = /** @type {any} */ (t);
-      await vscode.window.showTextDocument(vscode.Uri.file(String(t.path)), { viewColumn: tab.group.viewColumn, preview: false });
+      await vscode.window.showTextDocument(vscode.Uri.file(String(t.path)), { viewColumn: tabOf(t).group.viewColumn, preview: false });
     },
     async save(t) {
       const file = String(t.path).toLowerCase();

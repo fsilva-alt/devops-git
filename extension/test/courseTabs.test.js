@@ -15,10 +15,10 @@ test('slides, grafo, arquivos da pasta do desafio e o gitconfig do curso ficam f
   const kinds = [
     [{ viewType: 'gitcourse.lesson' }, 'lesson'],
     [{ viewType: 'gitcourse.graph' }, 'graph'],
-    [{ path: path.join(lab, 'receitas.md') }, 'labFile'],
-    [{ path: path.join(lab, 'sobremesas', 'pudim.md') }, 'labFile'],
-    [{ path: path.join(lab, 'RECEITAS.MD').toUpperCase() }, 'labFile'], // Windows ignores case
-    [{ path: gitconfig }, 'labFile'],
+    [{ path: path.join(lab, 'receitas.md') }, 'courseFile'],
+    [{ path: path.join(lab, 'sobremesas', 'pudim.md') }, 'courseFile'],
+    [{ path: path.join(lab, 'RECEITAS.MD').toUpperCase() }, 'courseFile'], // Windows ignores case
+    [{ path: gitconfig }, 'courseFile'],
     [{ path: path.join(lab, '.git', 'MERGE_MSG') }, 'gitMessage'],
     [{ path: path.join(lab, '.git', 'COMMIT_EDITMSG') }, 'gitMessage'],
     [{ path: path.join(lab, '.git', 'config') }, 'other'],
@@ -120,6 +120,36 @@ test('o aviso de uma mensagem já fechada, substituído pelo aviso igual do comm
   fake.answer('Usar esta mensagem');
   await tick();
   assert.deepStrictEqual(fake.log.filter(([kind]) => kind === 'save' || kind === 'close'), [['save', next], ['close', next]]);
+});
+
+test('Verificar com o Git esperando: a aba da mensagem vem para frente e o mesmo aviso aparece de novo, com o botão funcionando; sem mensagem, nada', async () => {
+  const fake = fakeTabs();
+  const tabs = new CourseTabs(fake.io, () => scope);
+  fake.add({ path: path.join(lab, 'README.md') });
+  assert.strictEqual(tabs.gitWaiting(), false);
+  assert.deepStrictEqual(fake.log, []);
+
+  const message = fake.add({ path: path.join(lab, '.git', 'MERGE_MSG') });
+  await tabs.opened([message]);
+  await tick();
+  fake.log.length = 0; // the first notification may be gone (hidden, dismissed)
+  assert.strictEqual(tabs.gitWaiting(), true);
+  await tick();
+  assert.deepStrictEqual(fake.log, [['reveal', message], ['ask', { text: 'O Git está esperando a mensagem do merge.', button: 'Usar esta mensagem' }]]);
+  fake.answer('Usar esta mensagem');
+  await tick();
+  assert.deepStrictEqual(fake.log.slice(2), [['save', message], ['close', message]]);
+});
+
+test('arquivos do curso fechados pelo menu da aba voltam: closed devolve os caminhos deles; a mensagem do Git, outros arquivos e os painéis, não', () => {
+  const fake = fakeTabs();
+  const tabs = new CourseTabs(fake.io, () => scope);
+  const readme = { path: path.join(lab, 'README.md'), pinned: true };
+  const config = { path: gitconfig, pinned: true };
+  const message = { path: path.join(lab, '.git', 'MERGE_MSG'), pinned: false };
+  const elsewhere = { path: path.join(labs, '08-lab', 'receitas.md'), pinned: false };
+  const slides = { viewType: 'gitcourse.lesson', pinned: true };
+  assert.deepStrictEqual(tabs.closed([readme, message, elsewhere, slides, config]), [readme.path, config.path]);
 });
 
 test('ao montar o layout do zero, o curso fecha todas as abas, também as fixas (o "Fechar todos" do editor deixa as fixas abertas)', async () => {

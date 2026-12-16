@@ -254,6 +254,7 @@ async function smokeTest(c, outFile, log) {
     }
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const openTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs);
   if (process.env.GITCOURSE_SMOKE_RESUME === '1') {
     await step('resume exercise, last file and completion', async () => {
       const m = c.activeModule;
@@ -314,9 +315,9 @@ async function smokeTest(c, outFile, log) {
   });
   await step('the slides, the graph and the lab files are pinned; Ctrl+W keeps them and closes a Git message', async () => {
     await wait(1000); // a tab is pinned when the editor reports it open, a moment after the module opens
-    const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+    const tabs = openTabs();
     const isPanel = (t, viewType) => /** @type {any} */ (t.input)?.viewType?.endsWith(viewType);
-    const loose = tabs.filter((t) => !t.isPinned && (isPanel(t, 'gitcourse.lesson') || isPanel(t, 'gitcourse.graph') || c.tabs.kind(t) === 'labFile'));
+    const loose = tabs.filter((t) => !t.isPinned && (isPanel(t, 'gitcourse.lesson') || isPanel(t, 'gitcourse.graph') || c.tabs.kind(t) === 'courseFile'));
     if (loose.length) throw new Error(`abas sem fixar: ${loose.map((t) => t.label).join(', ')}`);
     const readme = vscode.Uri.file(path.join(c.labPath(c.activeModule), 'README.md'));
     await vscode.window.showTextDocument(readme, { viewColumn: vscode.ViewColumn.One, preview: false });
@@ -327,7 +328,7 @@ async function smokeTest(c, outFile, log) {
     const file = vscode.Uri.file(path.join(c.labPath(c.activeModule), '.git', 'COMMIT_EDITMSG'));
     await vscode.window.showTextDocument(file, { viewColumn: vscode.ViewColumn.One, preview: false });
     await wait(500);
-    const message = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => /** @type {any} */ (t.input)?.uri?.toString() === file.toString());
+    const message = openTabs().find((t) => /** @type {any} */ (t.input)?.uri?.toString() === file.toString());
     if (!message || message.isPinned) throw new Error('a aba COMMIT_EDITMSG deveria ter ×');
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
     await wait(500);
@@ -335,7 +336,7 @@ async function smokeTest(c, outFile, log) {
     return { pinned: tabs.filter((t) => t.isPinned).length };
   });
   await step('the Diagnóstico is read-only, generated anew when opened again, and closes without asking', async () => {
-    const diagTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => /** @type {any} */ (t.input)?.uri?.scheme === 'gitcourse');
+    const diagTabs = () => openTabs().filter((t) => /** @type {any} */ (t.input)?.uri?.scheme === 'gitcourse');
     await vscode.commands.executeCommand('gitcourse.diagnostics');
     await wait(500);
     const first = vscode.window.activeTextEditor?.document;
@@ -359,11 +360,14 @@ async function smokeTest(c, outFile, log) {
     const terminal = c.terminals.of(c.activeModule)?.terminal;
     if (!terminal) throw new Error('o desafio não tem terminal');
     const file = vscode.Uri.file(path.join(dir, '.git', 'COMMIT_EDITMSG'));
-    // GIT_EDITOR as the student has it: a GIT_EDITOR from whoever started the test would win over core.editor.
-    terminal.sendText('GIT_EDITOR="code --wait" git -c user.name=Teste -c user.email=teste@curso.test commit --allow-empty -m "Mensagem do teste" -e');
+    // The course's core.editor (code --wait), as the student has it: a GIT_EDITOR inherited from whoever started the test would win over it.
+    terminal.sendText('(unset GIT_EDITOR; git -c user.name=Teste -c user.email=teste@curso.test commit --allow-empty -m "Mensagem do teste" -e)');
     for (let i = 0; i < 150 && !c.isOpen(file); i++) await wait(100);
     if (!c.isOpen(file)) throw new Error('o Git não abriu COMMIT_EDITMSG');
     await wait(800); // the notification shows up after the tab
+    // Verificar while Git waits: nothing runs, the same notification shows again and its button works.
+    if (await c.saveWork()) throw new Error('Verificar seguiu com o Git esperando a mensagem');
+    await wait(800);
     await vscode.commands.executeCommand('notification.acceptPrimaryAction'); // the newest notification's button
     for (let i = 0; i < 50 && c.isOpen(file); i++) await wait(100);
     if (c.isOpen(file)) throw new Error('Usar esta mensagem não fechou a aba');

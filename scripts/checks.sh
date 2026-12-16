@@ -38,7 +38,7 @@ exigir_branch() {
 exigir_sem_merge_pendente() {
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "Há um merge em andamento que não foi concluído." \
-      "Resolva os conflitos, adicione o arquivo com git add e conclua com git commit."
+      "Resolva os conflitos, adicione o arquivo com git add e conclua com git commit. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   fi
 }
 
@@ -176,7 +176,7 @@ verificar_05() {
   exigir_branch main
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "O merge ainda não foi concluído." \
-      "Edite bolo-de-cenoura.md, remova os marcadores e use git add bolo-de-cenoura.md e git commit."
+      "Edite bolo-de-cenoura.md, remova os marcadores e use git add bolo-de-cenoura.md e git commit. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
     return
   fi
   local m; m="$(tem_marcadores || true)"
@@ -185,7 +185,7 @@ verificar_05() {
   if ! g merge-base --is-ancestor "$tip" HEAD; then
     falhar "A branch ajuste-preco ainda não foi integrada à main." "git merge ajuste-preco"
   elif [[ -z "$(merges_desde "$base")" ]]; then
-    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, use git add e git commit."
+    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, use git add e git commit. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   fi
   exigir_preco_unico
   exigir_arvore_limpa
@@ -410,10 +410,10 @@ verificar_12() {
     :
   else
     falhar "O commit que introduziu o bug sumiu do histórico." \
-      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Clique em Recomeçar e tente git revert com o hash do erro."
+      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Clique em Recomeçar e tente git revert com o hash do erro. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   fi
   if g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'colher de sopa de sal'; then
-    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert seguido do hash."
+    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert seguido do hash. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   fi
   g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'manteiga' || falhar "brigadeiro.md não tem mais a manteiga." \
     "O revert deveria devolver a linha original."
@@ -470,7 +470,7 @@ verificar_remoto_comum() {
     local ahead behind
     ahead="$(g rev-list --count origin/main..HEAD)"; behind="$(g rev-list --count HEAD..origin/main)"
     falhar "Sua main e a origin/main não estão iguais (você está $ahead à frente e $behind atrás)." \
-      "Se estiver atrás, use git pull. Se estiver à frente, use git push."
+      "Se estiver atrás, use git pull. Quando o Git abrir a mensagem, clique em Usar esta mensagem. Se estiver à frente, use git push."
   fi
   if ! g -C "$bare" log --format=%an "$base..main" | grep -v "$COLEGA_NOME" | grep -q .; then
     falhar "O remoto ainda não tem nenhum commit seu." "Faça commit e git push."
@@ -485,9 +485,9 @@ verificar_15() {
   local base; base="$(lab_meta_get base)"
   local m; m="$(tem_marcadores || true)"
   [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
-    "Edite o arquivo deixando só o conteúdo final. Use git add e git commit."
+    "Edite o arquivo deixando só o conteúdo final. Use git add e git commit. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit integrando a mudança do colega." \
-    "Use git pull para integrar o commit do colega. Resolva o conflito, faça git add, git commit e git push."
+    "Use git pull para integrar o commit do colega. Resolva o conflito, faça git add, git commit e git push. Quando o Git abrir a mensagem, clique em Usar esta mensagem."
   exigir_preco_unico
 }
 

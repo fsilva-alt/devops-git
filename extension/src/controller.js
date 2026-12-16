@@ -237,11 +237,12 @@ class Controller {
     return !!uri && uri.scheme === 'file' && isGitMessage(uri.fsPath);
   }
 
+  /**
+   * Saves every file before Verificar, a module switch or Recomeçar. While Git waits for a
+   * message nothing goes on: the message comes forward with its "Usar esta mensagem" notification.
+   */
   async saveWork() {
-    if (this.fileTabs().some((t) => this.isGitEditor(/** @type {any} */ (t.input)?.uri))) {
-      vscode.window.showWarningMessage('O Git está esperando uma mensagem. Clique em "Usar esta mensagem" no aviso ou feche no × a aba MERGE_MSG ou COMMIT_EDITMSG.');
-      return false;
-    }
+    if (this.tabs.gitWaiting()) return false;
     if (!await vscode.workspace.saveAll(false)) {
       vscode.window.showErrorMessage('Não consegui salvar todas as alterações. Confira as abas com mudanças e salve com Ctrl+S antes de continuar.');
       return false;
@@ -292,19 +293,17 @@ class Controller {
   onLessonClosed() {
     if (this.turn.decide('keepOpen') !== 'run') return;
     setTimeout(() => {
-      if (this.turn.decide('keepOpen') === 'run' && !this.lesson.visible && this.activeModule) this.applyMode(this.mode);
+      if (this.turn.decide('keepOpen') !== 'run' || this.lesson.visible || !this.activeModule) return;
+      this.applyMode(this.mode);
+      this.keepOpenNotice();
     }, 150);
   }
 
   /** A file of the lab (or the course gitconfig) was closed during the exercise: it comes back in the editor column. */
   onTabsClosed(tabs) {
-    this.tabs.closed(tabs);
+    const back = this.tabs.closed(tabs);
     if (this.turn.decide('keepOpen') !== 'run' || this.mode !== 'exercise') return;
-    const reopen = [];
-    for (const tab of tabs) {
-      const uri = /** @type {any} */ (tab.input)?.uri;
-      if (this.tabs.kind(tab) === 'labFile' && fs.existsSync(uri.fsPath)) reopen.push(uri);
-    }
+    const reopen = back.filter((f) => fs.existsSync(f)).map((f) => vscode.Uri.file(f));
     if (!reopen.length) return;
     setTimeout(async () => {
       for (const uri of reopen) {

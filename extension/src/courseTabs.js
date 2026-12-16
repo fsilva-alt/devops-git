@@ -27,9 +27,12 @@ function waitingFor(file) {
 }
 
 /**
- * @typedef {{ viewType?: string, path?: string }} TabInfo a course panel's viewType, or a file's path
+ * @typedef {{ viewType?: string, path?: string, tab?: unknown }} TabInfo a course panel's viewType, or a
+ *   file's path; 	ab is the editor's own tab, for the adapter only
+ * @typedef {TabInfo & { pinned: boolean }} OpenTab a tab open in the editor
  * @typedef {{ labDir: string|null, gitconfig: string|null }} TabScope the active módulo's folder
- * @typedef {'lesson'|'graph'|'labFile'|'gitMessage'|'other'} TabKind
+ * @typedef {'lesson'|'graph'|'courseFile'|'gitMessage'|'other'} TabKind courseFile: a file of the pasta
+ *   do desafio, or the course's gitconfig (desafio 00): the files the course keeps open
  */
 
 /**
@@ -42,21 +45,21 @@ function tabKind(tab, { labDir, gitconfig }) {
   if (!tab.path) return 'other';
   if (isGitMessage(tab.path)) return 'gitMessage';
   const file = tab.path.toLowerCase();
-  if (gitconfig && file === gitconfig.toLowerCase()) return 'labFile';
+  if (gitconfig && file === gitconfig.toLowerCase()) return 'courseFile';
   if (!labDir) return 'other';
   const rel = path.relative(labDir.toLowerCase(), file);
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return 'other';
-  return rel.split(path.sep)[0] === '.git' ? 'other' : 'labFile';
+  return rel.split(path.sep)[0] === '.git' ? 'other' : 'courseFile';
 }
 
 /**
  * What the course needs from the editor's tabs (src/editorTabs.js is the VS Code one; the tests use
  * a recording fake).
  * @typedef {{
- *   tabs(): (TabInfo & { pinned: boolean })[],
- *   info(tab: any): TabInfo & { pinned: boolean },
+ *   tabs(): OpenTab[],
+ *   info(tab: any): OpenTab,
  *   pin(tab: TabInfo): Promise<void>,
- *   panelTab(viewType: string): Promise<(TabInfo & { pinned: boolean }) | null>,
+ *   panelTab(viewType: string): Promise<OpenTab | null>,
  *   close(tabs: TabInfo[]): Promise<boolean>,
  *   reveal(tab: TabInfo): Promise<void>,
  *   save(tab: TabInfo): Promise<void>,
@@ -91,30 +94,47 @@ class CourseTabs {
   async opened(opened) {
     for (const tab of opened.map((t) => this.editor.info(t))) {
       const kind = tabKind(tab, this.scope());
-      if (kind === 'labFile' && !tab.pinned) await this.editor.pin(tab);
+      if (kind === 'courseFile' && !tab.pinned) await this.editor.pin(tab);
       else if (kind === 'gitMessage') this.#gitWaits(tab).catch(() => {}); // best effort: the tab's × still lets Git go on
     }
   }
 
   /**
    * Tabs that closed. A Git message closed in its × no longer needs the notification: its button
-   * does nothing, and the next message Git opens gets a notification of its own.
+   * does nothing, and the next message Git opens gets a notification of its own. The course's
+   * files among them (pinned, so closed from the tab menu) are returned: they come back.
    * @param {any[]} closed the editor's tabs
+   * @returns {string[]} the paths of the course's files that closed
    */
   closed(closed) {
+    const back = [];
     for (const tab of closed.map((t) => this.editor.info(t))) {
-      if (tab.path && isGitMessage(tab.path)) this.#asking.delete(tab.path.toLowerCase());
+      const kind = tabKind(tab, this.scope());
+      if (kind === 'gitMessage') this.#asking.delete(String(tab.path).toLowerCase());
+      else if (kind === 'courseFile') back.push(String(tab.path));
     }
+    return back;
+  }
+
+  /**
+   * Is Git waiting for a message? Then its tab comes forward and the notification shows again (the
+   * first one may be gone): Verificar asks before it runs.
+   * @returns {boolean}
+   */
+  gitWaiting() {
+    const waiting = this.editor.tabs().filter((t) => t.path && isGitMessage(t.path));
+    for (const tab of waiting) this.#gitWaits(tab, { again: true }).catch(() => {});
+    return waiting.length > 0;
   }
 
   /**
    * Git opened a message and waits (the terminal looks stuck): the tab comes forward and a
    * notification offers "Usar esta mensagem", which saves and closes the tab so Git goes on.
-   * @param {TabInfo} tab
+   * @param {TabInfo} tab @param {{ again?: boolean }} [opts] again: show it even if one is on screen
    */
-  async #gitWaits(tab) {
+  async #gitWaits(tab, { again = false } = {}) {
     const file = String(tab.path).toLowerCase();
-    if (this.#asking.has(file)) return;
+    if (this.#asking.has(file) && !again) return;
     const notification = {};
     this.#asking.set(file, notification);
     await this.editor.reveal(tab);
