@@ -22,6 +22,7 @@ const { applyLayout } = require('./layout');
 const { OperationTurn } = require('./operationTurn');
 const { Labs } = require('./labs');
 const { DesafioPanel, githubFor } = require('./panels/desafioPanel');
+const { isGitMessage } = require('./courseTabs');
 
 /** Messages from the slides panel that ask for a module ("Próximo", links between chapters, "Abrir NN"). */
 const NAVIGATION = ['first', 'openLink', 'openModule', 'join'];
@@ -73,6 +74,8 @@ class Controller {
     this.terminals = /** @type {import('./moduleTerminals').ModuleTerminals<any>} */ (/** @type {any} */ (null));
     this.moduleCards = /** @type {import('./views/moduleCards').ModuleCards} */ (/** @type {any} */ (null));
     this.fileTree = /** @type {import('./views/fileTree').FileTree} */ (/** @type {any} */ (null));
+    /** Which tabs stay pinned, without × (courseTabs.js). */
+    this.tabs = /** @type {import('./courseTabs').CourseTabs} */ (/** @type {any} */ (null));
     this.brokerEnv = () => ({});
     /**
      * The pastas do desafio: created when a módulo opens, recreated on Recomeçar, and the views
@@ -231,7 +234,7 @@ class Controller {
   }
 
   isGitEditor(uri) {
-    return uri && uri.scheme === 'file' && /[\\/]\.git[\\/](COMMIT_EDITMSG|MERGE_MSG|TAG_EDITMSG|SQUASH_MSG|rebase-merge[\\/]git-rebase-todo)$/i.test(uri.fsPath);
+    return !!uri && uri.scheme === 'file' && isGitMessage(uri.fsPath);
   }
 
   async saveWork() {
@@ -280,11 +283,12 @@ class Controller {
     return !this.fileTabs(dir).some((t) => t.isDirty && /** @type {any} */ (t.input)?.uri?.scheme === 'file');
   }
 
-  // ------------------------------------------------------------------ nothing closes
-  // The course's own closes (switching modules, Recomeçar, layout) are not undone: the turn
-  // drops 'keepOpen' meanwhile.
+  // ------------------------------------------------------------------ pinned tabs come back
+  // The slides, the graph and the lab's files are pinned, without × (courseTabs.js); the tab menu
+  // (Fechar, Fechar todos) can still close them, and then they come back. The course's own closes
+  // (switching modules, Recomeçar, layout) are not undone: the turn drops 'keepOpen' meanwhile.
 
-  /** The slides were closed (tab menu, middle click): they come back. */
+  /** The slides were closed (tab menu): they come back. */
   onLessonClosed() {
     if (this.turn.decide('keepOpen') !== 'run') return;
     setTimeout(() => {
@@ -292,18 +296,13 @@ class Controller {
     }, 150);
   }
 
-  /** A file of the lab was closed during the exercise: it comes back in the editor column. */
+  /** A file of the lab (or the course gitconfig) was closed during the exercise: it comes back in the editor column. */
   onTabsClosed(tabs) {
     if (this.turn.decide('keepOpen') !== 'run' || this.mode !== 'exercise') return;
-    const dir = this.labPath(this.activeModule);
-    const prefix = dir ? dir.toLowerCase() + path.sep : null;
     const reopen = [];
     for (const tab of tabs) {
-      const input = /** @type {any} */ (tab.input);
-      if (!(input instanceof vscode.TabInputText) || input.uri.scheme !== 'file') continue;
-      const f = input.uri.fsPath.toLowerCase();
-      const ours = (prefix && f.startsWith(prefix)) || f === String(this.paths.gitconfig).toLowerCase();
-      if (ours && !this.isGitEditor(input.uri) && fs.existsSync(input.uri.fsPath)) reopen.push(input.uri);
+      const uri = /** @type {any} */ (tab.input)?.uri;
+      if (this.tabs.kind(tab) === 'labFile' && fs.existsSync(uri.fsPath)) reopen.push(uri);
     }
     if (!reopen.length) return;
     setTimeout(async () => {
@@ -327,7 +326,7 @@ class Controller {
     }));
   }
 
-  /** Ctrl+W and friends: explained once per session, then silent. */
+  /** A pinned tab closed from the tab menu came back: explained once per session, then silent. */
   keepOpenNotice() {
     if (this.keepOpenShown) return;
     this.keepOpenShown = true;
@@ -363,7 +362,7 @@ class Controller {
       this.progress.update(mod.id, { mode });
       await vscode.commands.executeCommand('setContext', 'gitcourse.mode', mode);
       const graph = this.graphVisible(mod);
-      if (opts.initial) await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      if (opts.initial) await this.tabs.closeAll();
       await vscode.commands.executeCommand('workbench.view.extension.gitcourse');
       // Moving the panels empties groups for a moment: workbench.editor.closeEmptyGroups is off
       // in the course profile (managed.json), or the columns would renumber mid-way.
@@ -372,6 +371,8 @@ class Controller {
       this.lesson.show(cols.lesson, mode === 'exercise');
       if (graph && cols.graph) this.graph.show(cols.graph);
       else this.graph.close();
+      // Before the focus settles (the terminal or the slides): pinning a panel focuses its group.
+      await this.tabs.pinPanels(graph && cols.graph ? ['gitcourse.lesson', 'gitcourse.graph'] : ['gitcourse.lesson']);
       if (mode === 'exercise') {
         await this.openExerciseFiles(mod, cols.editor);
         const p = this.progress.get(mod.id);
@@ -426,8 +427,12 @@ class Controller {
     return opened;
   }
 
-  /** In exercise mode, files opened elsewhere (e.g. `code arquivo` from the terminal) move to the editor column. */
+  /**
+   * The lab's files are pinned however they opened. In exercise mode, files opened elsewhere
+   * (e.g. `code arquivo` from the terminal) move to the editor column.
+   */
   onTabsOpened(tabs) {
+    this.tabs.opened(tabs).catch((err) => this.log(`pin: ${err && err.message}`));
     if (this.turn.decide('editorEvent') !== 'run' || this.mode !== 'exercise') return;
     for (const tab of tabs) {
       const input = /** @type {any} */ (tab.input);
@@ -475,7 +480,7 @@ class Controller {
       this.graphExpanded = false;
       const mod = this.activeModule;
       if (mod) this.progress.update(mod.id, { graph: null });
-      await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+      await this.tabs.closeAll();
       await vscode.commands.executeCommand('workbench.action.positionPanelBottom');
       if (mod) {
         this.terminals.open(mod);

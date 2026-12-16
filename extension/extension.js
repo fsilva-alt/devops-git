@@ -25,6 +25,8 @@ const { LessonPanel } = require('./src/panels/lessonPanel');
 const { GraphPanel } = require('./src/panels/graphPanel');
 const { ModuleTerminals } = require('./src/moduleTerminals');
 const { vscodeTerminals } = require('./src/terminal');
+const { CourseTabs } = require('./src/courseTabs');
+const { vscodeTabs } = require('./src/editorTabs');
 const { applySettings } = require('./src/settings');
 const { diagnostics } = require('./src/diagnostics');
 const { toggleTheme } = require('./src/theme');
@@ -95,6 +97,7 @@ async function activate(context) {
   }));
   c.brokerEnv = () => ({ GITCOURSE_BROKER_FILE: paths.brokerFile });
   c.terminals = new ModuleTerminals(paths.labs, vscodeTerminals(paths, c.brokerEnv, log));
+  c.tabs = new CourseTabs(vscodeTabs(), () => ({ labDir: c.labPath(c.activeModule), gitconfig: paths.gitconfig }));
   c.lesson = new LessonPanel(c);
   c.graph = new GraphPanel(c);
   c.moduleCards = new ModuleCards(c);
@@ -152,11 +155,6 @@ async function activate(context) {
   cmd('gitcourse.newFile', () => c.newFile());
   cmd('gitcourse.zoomIn', () => vscode.commands.executeCommand('workbench.action.zoomIn'));
   cmd('gitcourse.zoomOut', () => vscode.commands.executeCommand('workbench.action.zoomOut'));
-  cmd('gitcourse.keepOpen', () => {
-    const editor = vscode.window.activeTextEditor;
-    if (editor && c.isGitEditor(editor.document.uri)) return vscode.commands.executeCommand('workbench.action.closeActiveEditor');
-    c.keepOpenNotice();
-  });
   cmd('gitcourse.toggleGraphPosition', () => {
     const cfg = vscode.workspace.getConfiguration('gitcourse');
     return cfg.update('graph.position', cfg.get('graph.position') === 'below' ? 'side' : 'below', vscode.ConfigurationTarget.Global);
@@ -311,14 +309,27 @@ async function smokeTest(c, outFile, log) {
     if (!back || back.terminal !== shell || shell.exitStatus) throw new Error('o terminal do 03 não voltou');
     return back.dir;
   });
-  await step('Ctrl+W releases Git message editors', async () => {
+  await step('the slides, the graph and the lab files are pinned; Ctrl+W keeps them and closes a Git message', async () => {
+    await wait(1000); // a tab is pinned when the editor reports it open, a moment after the module opens
+    const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+    const isPanel = (t, viewType) => /** @type {any} */ (t.input)?.viewType?.endsWith(viewType);
+    const loose = tabs.filter((t) => !t.isPinned && (isPanel(t, 'gitcourse.lesson') || isPanel(t, 'gitcourse.graph') || c.tabs.kind(t) === 'labFile'));
+    if (loose.length) throw new Error(`abas sem fixar: ${loose.map((t) => t.label).join(', ')}`);
+    const readme = vscode.Uri.file(path.join(c.labPath(c.activeModule), 'README.md'));
+    await vscode.window.showTextDocument(readme, { viewColumn: vscode.ViewColumn.One, preview: false });
+    await wait(500); // pinned when its tab opens
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await wait(500);
+    if (!c.isOpen(readme)) throw new Error('Ctrl+W fechou um arquivo fixado');
     const file = vscode.Uri.file(path.join(c.labPath(c.activeModule), '.git', 'COMMIT_EDITMSG'));
     await vscode.window.showTextDocument(file, { viewColumn: vscode.ViewColumn.One, preview: false });
-    await wait(2600);
-    await vscode.commands.executeCommand('gitcourse.keepOpen');
+    await wait(500);
+    const message = vscode.window.tabGroups.all.flatMap((g) => g.tabs).find((t) => /** @type {any} */ (t.input)?.uri?.toString() === file.toString());
+    if (!message || message.isPinned) throw new Error('a aba COMMIT_EDITMSG deveria ter ×');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
     await wait(500);
     if (c.isOpen(file)) throw new Error('a aba COMMIT_EDITMSG deveria ficar fechada');
-    return true;
+    return { pinned: tabs.filter((t) => t.isPinned).length };
   });
   await step('recreating the shared lab clears 06 and 07 only', () => {
     const shared = c.course.modules.filter((m) => ['06', '07'].includes(m.exercise));
@@ -460,6 +471,7 @@ async function smokeTest(c, outFile, log) {
   await step('settings applied', () => ({
     tabs: vscode.workspace.getConfiguration('workbench').get('editor.showTabs'),
     closeButtons: vscode.workspace.getConfiguration('workbench').get('editor.tabActionCloseVisibility'),
+    unpinButtons: vscode.workspace.getConfiguration('workbench').get('editor.tabActionUnpinVisibility'),
     autoSaveDelay: vscode.workspace.getConfiguration('files').get('autoSaveDelay'),
     activityBar: vscode.workspace.getConfiguration('workbench').get('activityBar.location'),
     gitPath: vscode.workspace.getConfiguration('git').get('path'),

@@ -188,6 +188,8 @@ const { Progress } = require('../src/progress');
 const { ModuleTerminals } = require('../src/moduleTerminals');
 const { requireWithStubs } = require('./stubs');
 const { fakeTerminals } = require('./fakeTerminals');
+const { fakeTabs } = require('./fakeTabs');
+const { CourseTabs } = require('../src/courseTabs');
 
 /**
  * The controller and the real "Módulos" list (moduleCards + moduleModel) with VS Code stubbed:
@@ -244,6 +246,7 @@ async function withController(fn) {
   c.lesson = /** @type {any} */ ({ show() {}, visible: false });
   c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
   c.fileTree = /** @type {any} */ ({ show() {} });
+  c.tabs = new CourseTabs(fakeTabs().io, () => ({ labDir: c.labPath(c.activeModule), gitconfig: null }));
   c.saveWork = async () => true;
   c.closeFileTabs = async () => true;
   const posted = [];

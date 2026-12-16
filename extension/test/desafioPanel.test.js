@@ -337,6 +337,8 @@ test('Simular o colega: o painel diz o que o colega.sh disse, sem cores, ou só 
 const { requireWithStubs } = require('./stubs');
 const { ModuleTerminals } = require('../src/moduleTerminals');
 const { fakeTerminals } = require('./fakeTerminals');
+const { fakeTabs } = require('./fakeTabs');
+const { CourseTabs } = require('../src/courseTabs');
 
 /**
  * The controller with VS Code stubbed and the real panel, labs and terminals (with the fake
@@ -394,6 +396,7 @@ async function withController(fn) {
   });
   c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {}, refreshSoon() {} });
   c.fileTree = /** @type {any} */ ({ show() {} });
+  c.tabs = new CourseTabs(fakeTabs().io, () => ({ labDir: c.labPath(c.activeModule), gitconfig: null }));
   c.moduleCards = /** @type {any} */ ({ refresh() {} });
   c.saveWork = async () => true;
   c.closeFileTabs = async () => true;

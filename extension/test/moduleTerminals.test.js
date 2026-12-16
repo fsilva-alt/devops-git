@@ -8,6 +8,8 @@ const path = require('path');
 const { loadCourse } = require('../src/course');
 const { ModuleTerminals } = require('../src/moduleTerminals');
 const { fakeTerminals } = require('./fakeTerminals');
+const { fakeTabs } = require('./fakeTabs');
+const { CourseTabs } = require('../src/courseTabs');
 
 const course = loadCourse(path.resolve(__dirname, '../..'));
 const exercise = (n) => course.modules.find((m) => m.exercise === n);
@@ -239,6 +241,7 @@ test('o controller mostra o bash de cada módulo que abre: o do anterior continu
     c.lesson = /** @type {any} */ ({ show() {}, visible: false });
     c.graph = /** @type {any} */ ({ setDir() {}, show() {}, close() {} });
     c.fileTree = /** @type {any} */ ({ show() {} });
+    c.tabs = new CourseTabs(fakeTabs().io, () => ({ labDir: c.labPath(c.activeModule), gitconfig: null }));
     c.closeFileTabs = async () => true;
 
     await c.requestModule('03', { mode: 'exercise' });

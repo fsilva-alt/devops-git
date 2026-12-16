@@ -52,8 +52,10 @@ A restauração completa exige confirmação no aplicativo. A extensão encerra 
 | `src/panels/graphPanel.js` + `src/git/*` + `media/graph.*` | grafo vivo: `git log`, raias, status, operações em andamento |
 | `src/moduleTerminals.js` | o Git Bash de cada módulo: qual ele usa (um por pasta do desafio; 06 e 07 dividem o mesmo; os módulos sem pasta usam um na pasta dos desafios), onde começa (na pasta do desafio, ou na pasta dos desafios enquanto ela não existe) e quando é trocado (o bash que terminou com erro; o que começou na pasta dos desafios, quando a pasta do desafio passa a existir; **Novo terminal** e **Abrir terminal aqui** trocam só o daquela pasta). Aponta o **+** do painel para onde começa o bash do módulo mostrado e libera a pasta antes de **Recomeçar** (`release`: fecha o bash dela e espera ele sair). Quem chama passa só o módulo. As chamadas ao VS Code ficam atrás de uma porta: o adaptador de verdade é `src/terminal.js`; os testes usam um adaptador falso que só registra o que aconteceu |
 | `src/terminal.js` | o adaptador do VS Code de `moduleTerminals.js`: abre o Git Bash (login shell) com o ambiente do curso, mostra, fecha, avisa quando um terminal fecha e grava a pasta do **+** (`terminal.integrated.cwd`) |
+| `src/courseTabs.js` | as abas do curso: os slides, o grafo, os arquivos da pasta do desafio e o gitconfig do curso ficam fixados, sem × (Ctrl+W e o clique do meio não os fecham); as outras abas (a mensagem que o Git espera, o Diagnóstico, as páginas de ajuda, as configurações) têm × e fecham. Fixa um arquivo da pasta do desafio quando a aba dele abre, venha de onde vier (o curso, Arquivos, Novo arquivo, `code` no terminal), fixa os painéis que o layout mostra e fecha todas as abas quando o layout começa do zero (o "Fechar todos" do editor deixa as fixadas abertas). As chamadas ao VS Code ficam atrás de uma porta: o adaptador de verdade é `src/editorTabs.js`; os testes usam um falso que só registra |
+| `src/editorTabs.js` | o adaptador do VS Code de `courseTabs.js`: lê as abas, fixa um arquivo pela URI (sem mover o foco) e um painel focando o grupo dele (o editor não dá a URI de um painel), fecha abas |
 | `src/auth/session.js`, `src/auth/broker.js` | sessão do GitHub de 24 h e broker local para o Git e o gh |
-| `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé) |
+| `src/settings.js` + `settings/managed.json` | interface enxuta (barra de atividades e minimapa ocultos, botão Terminal no rodapé, × só nas abas que não ficam fixadas) |
 
 ### Ao escolher um módulo
 
@@ -64,7 +66,7 @@ Quem decide é o turno das operações (`src/operationTurn.js`), pelo tipo de ca
 - Verificar, Recomeçar, Simular o colega e Apagar dados e reiniciar não rodam enquanto outra coisa roda, nem durante um layout;
 - os pedidos de layout (Grafo, slides ↔ desafio, **Restaurar painéis**, posição do grafo) também não; a posição escolhida vale no próximo layout;
 - enquanto um módulo abre, **Recomeçar** recria a pasta ou **Apagar dados e reiniciar** fecha o curso, nada abre ou mostra um terminal (botão **Terminal**, **Novo terminal**, **Abrir terminal aqui**): um bash dentro da pasta a seguraria. No fim, **Recomeçar** abre um terminal novo na pasta recriada;
-- os slides e os arquivos que o aluno fecha voltam, exceto logo depois que o próprio curso fechou abas (2,5 s), durante um layout e nessas mesmas três operações;
+- os slides e os arquivos da pasta do desafio ficam fixados, sem × (`src/courseTabs.js`); se o aluno os fecha pelo menu da aba, eles voltam, exceto logo depois que o próprio curso fechou abas (2,5 s), durante um layout e nessas mesmas três operações;
 - com a janela fechando, nada mais roda.
 
 1. gera a pasta do desafio com `setup.sh NN` se ela ainda não existir ou estiver vazia (`src/labs.js`; os desafios 06 e 07 usam a mesma pasta, e gerá-la faz os dois recomeçarem);
@@ -129,11 +131,12 @@ powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCours
   - `operationTurn`: o que roda, espera ou é ignorado (a matriz tipo de ação × o que roda, sem VS Code), o módulo "a seguir", e o controller e a lista de módulos passando pelo turno, inclusive **Recomeçar** sem terminal na pasta que está sendo recriada;
   - `moduleTerminals`: o Git Bash de cada módulo pelo adaptador falso (`test/fakeTerminals.js`), sem VS Code: um por pasta do desafio, 06 e 07 juntos, o bash morto e o que começou na pasta dos desafios trocados, **Novo terminal** e **Abrir terminal aqui**, o **+**, liberar a pasta antes de **Recomeçar**; também o adaptador do VS Code e o controller trocando de módulo;
   - `labs`: as pastas do desafio com os scripts substituídos e pastas de verdade numa pasta temporária: gerar (falta, vazia, já existe, a do 16, `setup.sh` falhando), recriar (a cópia e as 5 mais novas, o bash da pasta fechado antes de `reset.sh`, 06 e 07 recomeçando juntos e os outros módulos intactos, `reset.sh` ou a cópia falhando), o mesmo passo de apontar as views ao abrir um módulo e ao recriar a pasta dele, o nome do repositório do 06, e Arquivos com o VS Code substituído;
+  - `courseTabs`: quais abas ficam fixadas (slides, grafo, arquivos da pasta do desafio e o gitconfig do curso; a mensagem do Git e os arquivos de `.git` não) e, pelo adaptador falso (`test/fakeTabs.js`), fixar um arquivo ao abrir por qualquer caminho, fixar os painéis do layout e fechar todas as abas, também as fixadas;
   - `factoryReset`: a confirmação de **Recomeçar** e apagar os dados da versão;
   - `commandButton`: Copiar ou Conectar GitHub ao lado de cada comando, com a decisão do GitHub do painel do desafio;
   - `vocabulario`: o vocabulário do `GLOSSARY.md` nos textos para o aluno e nestes documentos.
 - `tests\interface.js`: gera em `build\.stage-ui` páginas do webview com os scripts e estilos do curso e a view do próprio `desafioPanel.js`, para abrir num navegador.
-- `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
+- `build\smoke-test.ps1`: abre o app de verdade num perfil temporário, abre o desafio 03, verifica, mostra a resposta, confere as abas fixadas e o × da mensagem do Git, lê o grafo, confere o broker e o ajudante de credenciais, e fecha.
 - `.github/workflows/release-windows.yml`: o mesmo build num runner Windows a cada push na `main` e em pull requests; quando uma release é publicada no GitHub, usa a tag como versão (`v1.2.0` → `1.2.0`) e anexa o executável e o `.sha256` à release.
 
 ## Próximos passos
