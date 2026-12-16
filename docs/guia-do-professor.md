@@ -46,7 +46,7 @@ O 07 usa a pasta do 06. Os demais desafios podem ser feitos em qualquer ordem de
 | Fechou o aplicativo | Reabra o mesmo arquivo na mesma conta. O curso volta ao desafio aberto. Confira `git status` antes de repetir um comando. |
 | O comando terminou sem resposta | Se o `$` voltou, o terminal está livre. Confira o resultado com `git status`. No 00, consulte o nome e o e-mail no último passo. |
 | Apareceu `Author identity unknown` | Faça o 00, clique em **Verificar** e volte ao desafio anterior. |
-| O Git está esperando uma mensagem | Abra a aba `MERGE_MSG` ou `COMMIT_EDITMSG`, salve com **Ctrl+S** e feche com **Ctrl+W**. |
+| O Git está esperando uma mensagem | Clique em **Usar esta mensagem** no aviso ou feche a aba `MERGE_MSG` ou `COMMIT_EDITMSG` no **×**. |
 | Houve conflito ou rejeição | Os conflitos de 05 e 15 e o primeiro push rejeitado de 14 fazem parte da aula. Siga o próximo passo. |
 | O 07 ainda mostra a versão antiga | Confira se a proposta foi aceita. Volte à `main` e rode `git pull` antes de apagar a branch. |
 | A proposta ficou desatualizada | Publique o commit novo com `git push`. Confira o pull request no GitHub. |

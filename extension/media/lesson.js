@@ -58,7 +58,7 @@
         <p>Para limpar uma linha antes de executar, use <b>Ctrl+U</b>. Para sair de uma lista que mostra <b>(END)</b>, pressione <b>q</b>.</p>
       </details>
       <details><summary>Arquivos, erros e atalhos</summary>
-        <p><b>Ctrl+N</b> cria um arquivo na pasta do desafio. <b>Ctrl+S</b> salva. Se o Git abrir uma mensagem de commit, salve e feche a aba com <b>Ctrl+W</b>.</p>
+        <p><b>Ctrl+N</b> cria um arquivo na pasta do desafio. <b>Ctrl+S</b> salva. Se o Git abrir uma mensagem de commit, clique em <b>Usar esta mensagem</b> no aviso ou feche a aba no <b>×</b>.</p>
         <p><b>Ctrl+Alt+Enter</b> verifica o trabalho. Se aparecer um aviso, abra <b>Mostrar dica</b>. Ao pedir ajuda, diga o número do desafio e do passo.</p>
         <p><b>Ctrl+Alt+G</b> mostra ou oculta o grafo. Clique em um commit para ver os detalhes.</p>
       </details>

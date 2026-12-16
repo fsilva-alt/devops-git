@@ -239,7 +239,7 @@ class Controller {
 
   async saveWork() {
     if (this.fileTabs().some((t) => this.isGitEditor(/** @type {any} */ (t.input)?.uri))) {
-      vscode.window.showWarningMessage('O Git aguarda a mensagem do commit. Selecione a aba em .git, salve com Ctrl+S e feche com Ctrl+W.');
+      vscode.window.showWarningMessage('O Git está esperando uma mensagem. Clique em "Usar esta mensagem" no aviso ou feche no × a aba MERGE_MSG ou COMMIT_EDITMSG.');
       return false;
     }
     if (!await vscode.workspace.saveAll(false)) {
@@ -298,6 +298,7 @@ class Controller {
 
   /** A file of the lab (or the course gitconfig) was closed during the exercise: it comes back in the editor column. */
   onTabsClosed(tabs) {
+    this.tabs.closed(tabs);
     if (this.turn.decide('keepOpen') !== 'run' || this.mode !== 'exercise') return;
     const reopen = [];
     for (const tab of tabs) {
@@ -428,16 +429,18 @@ class Controller {
   }
 
   /**
-   * The lab's files are pinned however they opened. In exercise mode, files opened elsewhere
-   * (e.g. `code arquivo` from the terminal) move to the editor column.
+   * The lab's files are pinned however they opened, and a message Git waits for gets its
+   * notification (courseTabs.js). In exercise mode, files opened elsewhere (e.g. `code arquivo`
+   * from the terminal) move to the editor column; the Git message stays where Git opened it (a
+   * move is a close and an open, the notification would show twice).
    */
   onTabsOpened(tabs) {
-    this.tabs.opened(tabs).catch((err) => this.log(`pin: ${err && err.message}`));
+    this.tabs.opened(tabs).catch((err) => this.log(`tabs: ${err && err.message}`));
     if (this.turn.decide('editorEvent') !== 'run' || this.mode !== 'exercise') return;
     for (const tab of tabs) {
       const input = /** @type {any} */ (tab.input);
       const isText = input instanceof vscode.TabInputText || input instanceof vscode.TabInputTextDiff || input instanceof vscode.TabInputTextMerge;
-      if (!isText || tab.group.viewColumn === vscode.ViewColumn.One) continue;
+      if (!isText || tab.group.viewColumn === vscode.ViewColumn.One || this.tabs.kind(tab) === 'gitMessage') continue;
       if (tab.isActive && vscode.window.tabGroups.activeTabGroup === tab.group) {
         vscode.commands.executeCommand('workbench.action.moveEditorToFirstGroup');
       }

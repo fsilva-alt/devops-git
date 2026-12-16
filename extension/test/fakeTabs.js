@@ -14,7 +14,13 @@ function fakeTabs() {
       fake.open.push(tab);
       return tab;
     },
+    /** The student closes a tab (its ×): not logged, the course didn't do it. */
+    closeByStudent(tab) { fake.open.splice(fake.open.indexOf(tab), 1); },
     pinned: () => fake.open.filter((t) => t.pinned),
+    /** The notifications on screen, by text: how to answer each. */
+    notifications: /** @type {Map<string, (button: string|undefined) => void>} */ (new Map()),
+    /** Answers the newest notification (the button's label, or undefined when dismissed). */
+    answer: /** @type {(button: string|undefined) => void} */ (() => { throw new Error('nenhum aviso na tela'); }),
     io: {
       tabs: () => [...fake.open],
       info: (tab) => tab,
@@ -23,6 +29,19 @@ function fakeTabs() {
         fake.log.push(['pin', tab]);
       },
       async panelTab(viewType) { return fake.open.find((t) => t.viewType === viewType) || null; },
+      async reveal(tab) { fake.log.push(['reveal', tab]); },
+      async save(tab) { fake.log.push(['save', tab]); },
+      // Like VS Code, a notification with the same text replaces the one on screen, which then
+      // resolves as dismissed (undefined).
+      ask(text, button) {
+        fake.log.push(['ask', { text, button }]);
+        const shown = fake.notifications.get(text);
+        if (shown) shown(undefined);
+        return new Promise((resolve) => {
+          fake.notifications.set(text, resolve);
+          fake.answer = resolve;
+        });
+      },
       async close(tabs) {
         for (const tab of tabs) {
           fake.open.splice(fake.open.indexOf(tab), 1);

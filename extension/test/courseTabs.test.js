@@ -61,6 +61,67 @@ test('os painéis que o curso mostra (slides e grafo) ficam fixos; um painel já
   assert.deepStrictEqual(fake.log.map(([kind, tab]) => [kind, tab.viewType]), [['pin', 'gitcourse.lesson'], ['pin', 'gitcourse.graph']]);
 });
 
+const tick = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
+
+test('quando o Git abre a mensagem do merge, a aba vem para frente e o aviso oferece Usar esta mensagem, que salva e fecha a aba', async () => {
+  const fake = fakeTabs();
+  const tabs = new CourseTabs(fake.io, () => scope);
+  const message = fake.add({ path: path.join(lab, '.git', 'MERGE_MSG') });
+  await tabs.opened([message]);
+  await tick();
+  assert.deepStrictEqual(fake.log, [['reveal', message], ['ask', { text: 'O Git está esperando a mensagem do merge.', button: 'Usar esta mensagem' }]]);
+  assert.deepStrictEqual(fake.open, [message], 'a aba continua aberta enquanto o aluno não responde');
+
+  fake.answer('Usar esta mensagem');
+  await tick();
+  assert.deepStrictEqual(fake.log.slice(2), [['save', message], ['close', message]]);
+  assert.deepStrictEqual(fake.open, []);
+});
+
+test('a mensagem do commit avisa uma vez; fechada no × antes do clique, o botão não faz nada, e o commit seguinte avisa de novo', async () => {
+  const fake = fakeTabs();
+  const tabs = new CourseTabs(fake.io, () => scope);
+  const asked = () => fake.log.filter(([kind]) => kind === 'ask').map(([, a]) => a.text);
+  const first = fake.add({ path: path.join(lab, '.git', 'COMMIT_EDITMSG') });
+  await tabs.opened([first]);
+  await tick();
+  const late = fake.answer;
+  await tabs.opened([first]); // the editor reports the same tab again
+  await tick();
+  assert.deepStrictEqual(asked(), ['O Git está esperando a mensagem do commit.']);
+
+  fake.closeByStudent(first);
+  tabs.closed([first]);
+  late('Usar esta mensagem');
+  await tick();
+  assert.deepStrictEqual(fake.log.filter(([kind]) => kind === 'save' || kind === 'close'), [], 'nada a salvar nem a fechar');
+
+  const next = fake.add({ path: path.join(lab, '.git', 'COMMIT_EDITMSG') });
+  await tabs.opened([next]);
+  await tick();
+  assert.deepStrictEqual(asked(), ['O Git está esperando a mensagem do commit.', 'O Git está esperando a mensagem do commit.']);
+  fake.answer('Usar esta mensagem');
+  await tick();
+  assert.deepStrictEqual(fake.log.filter(([kind]) => kind === 'save' || kind === 'close'), [['save', next], ['close', next]]);
+});
+
+test('o aviso de uma mensagem já fechada, substituído pelo aviso igual do commit seguinte, não tira o botão do novo', async () => {
+  const fake = fakeTabs();
+  const tabs = new CourseTabs(fake.io, () => scope);
+  const first = fake.add({ path: path.join(lab, '.git', 'COMMIT_EDITMSG') });
+  await tabs.opened([first]);
+  await tick();
+  fake.closeByStudent(first); // the × while the notification stays on screen
+  tabs.closed([first]);
+
+  const next = fake.add({ path: path.join(lab, '.git', 'COMMIT_EDITMSG') });
+  await tabs.opened([next]); // the same text: the editor replaces the old notification
+  await tick();
+  fake.answer('Usar esta mensagem');
+  await tick();
+  assert.deepStrictEqual(fake.log.filter(([kind]) => kind === 'save' || kind === 'close'), [['save', next], ['close', next]]);
+});
+
 test('ao montar o layout do zero, o curso fecha todas as abas, também as fixas (o "Fechar todos" do editor deixa as fixas abertas)', async () => {
   const fake = fakeTabs();
   const tabs = new CourseTabs(fake.io, () => scope);

@@ -1,7 +1,8 @@
 // @ts-check
 'use strict';
 /**
- * The VS Code side of courseTabs.js: the editor's tabs as TabInfo, pinning and closing them.
+ * The VS Code side of courseTabs.js: the editor's tabs as TabInfo, pinning, revealing, saving and
+ * closing them, and the notification for the message Git waits for.
  *
  * A file is pinned through its URI: the pin command finds its tab without moving the focus. A
  * course panel (webview) has no URI an extension can pass, so its group is focused and the pin
@@ -54,6 +55,16 @@ function vscodeTabs({ wait = (/** @type {number} */ ms) => new Promise((r) => se
       return null;
     },
     close: (tabs) => vscode.window.tabGroups.close(tabs.map((t) => /** @type {any} */ (t).tab), true),
+    async reveal(t) {
+      const { tab } = /** @type {any} */ (t);
+      await vscode.window.showTextDocument(vscode.Uri.file(String(t.path)), { viewColumn: tab.group.viewColumn, preview: false });
+    },
+    async save(t) {
+      const file = String(t.path).toLowerCase();
+      const doc = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'file' && d.uri.fsPath.toLowerCase() === file);
+      if (doc && doc.isDirty) await doc.save();
+    },
+    ask: (text, button) => vscode.window.showInformationMessage(text, button),
   };
 }
 

@@ -353,6 +353,28 @@ async function smokeTest(c, outFile, log) {
     if (diagTabs().length) throw new Error('o Diagnóstico não fechou');
     return true;
   });
+  await step('git commit -e in the terminal waits for the message; "Usar esta mensagem" closes the tab and the commit finishes', async () => {
+    const { git } = require('./src/shell');
+    const dir = c.labPath(c.activeModule);
+    const terminal = c.terminals.of(c.activeModule)?.terminal;
+    if (!terminal) throw new Error('o desafio não tem terminal');
+    const file = vscode.Uri.file(path.join(dir, '.git', 'COMMIT_EDITMSG'));
+    // GIT_EDITOR as the student has it: a GIT_EDITOR from whoever started the test would win over core.editor.
+    terminal.sendText('GIT_EDITOR="code --wait" git -c user.name=Teste -c user.email=teste@curso.test commit --allow-empty -m "Mensagem do teste" -e');
+    for (let i = 0; i < 150 && !c.isOpen(file); i++) await wait(100);
+    if (!c.isOpen(file)) throw new Error('o Git não abriu COMMIT_EDITMSG');
+    await wait(800); // the notification shows up after the tab
+    await vscode.commands.executeCommand('notification.acceptPrimaryAction'); // the newest notification's button
+    for (let i = 0; i < 50 && c.isOpen(file); i++) await wait(100);
+    if (c.isOpen(file)) throw new Error('Usar esta mensagem não fechou a aba');
+    let subject = '';
+    for (let i = 0; i < 50 && subject !== 'Mensagem do teste'; i++) {
+      subject = (await git(c.paths, dir, ['log', '-1', '--format=%s'])).stdout.trim();
+      if (subject !== 'Mensagem do teste') await wait(100);
+    }
+    if (subject !== 'Mensagem do teste') throw new Error(`último commit: ${subject}`);
+    return subject;
+  });
   await step('recreating the shared lab clears 06 and 07 only', () => {
     const shared = c.course.modules.filter((m) => ['06', '07'].includes(m.exercise));
     for (const m of shared) c.progress.update(m.id, { exerciseStatus: 'completed', completedAt: 'test' });
