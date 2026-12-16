@@ -6,9 +6,13 @@ Hoje ele abre como documento sem título: fechar pergunta "Deseja salvar…?", e
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O Diagnóstico mostra o mesmo conteúdo e continua removendo tokens e senhas em URLs
-- [ ] O texto não pode ser editado, mas pode ser selecionado e copiado
-- [ ] Fechar a aba pelo menu do botão direito ou pelo clique do meio não pergunta nada; depois do ticket 01, o mesmo vale para o × e para Ctrl+W
-- [ ] Abrir o Diagnóstico de novo mostra um relatório gerado na hora, não o anterior
+- [x] O Diagnóstico mostra o mesmo conteúdo e continua removendo tokens e senhas em URLs
+- [x] O texto não pode ser editado, mas pode ser selecionado e copiado
+- [x] Fechar a aba pelo menu do botão direito ou pelo clique do meio não pergunta nada; depois do ticket 01, o mesmo vale para o × e para Ctrl+W
+- [x] Abrir o Diagnóstico de novo mostra um relatório gerado na hora, não o anterior
+
+## Comments
+
+Feito em c667053: documento `gitcourse:` somente leitura, sempre a mesma aba, regenerado a cada abertura. Conferido no editor real pelo teste de fumaça (modo dev).

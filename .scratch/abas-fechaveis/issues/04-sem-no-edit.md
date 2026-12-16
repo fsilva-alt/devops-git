@@ -6,11 +6,15 @@
 
 **Blocked by:** 03 (O Git espera a mensagem: Usar esta mensagem)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Nenhum slide, passo, solução ou dica recomenda `--no-edit` para merge, pull, commit depois de conflito ou revert (desafios 04, 05, 12, 14 e 15)
-- [ ] Onde o Git abre a aba da mensagem, o texto diz o que fazer: **Usar esta mensagem** ou o × da aba
-- [ ] A nota "Terminal travado depois do merge?" não aparece mais
-- [ ] `git commit --amend --no-edit` continua no desafio 12
-- [ ] As verificações aceitam o merge e o revert tanto com a mensagem sugerida quanto com uma mensagem editada
-- [ ] Os testes dos desafios e o teste de vocabulário passam
+- [x] Nenhum slide, passo, solução ou dica recomenda `--no-edit` para merge, pull, commit depois de conflito ou revert (desafios 04, 05, 12, 14 e 15)
+- [x] Onde o Git abre a aba da mensagem, o texto diz o que fazer: **Usar esta mensagem** ou o × da aba
+- [x] A nota "Terminal travado depois do merge?" não aparece mais
+- [x] `git commit --amend --no-edit` continua no desafio 12
+- [x] As verificações aceitam o merge e o revert tanto com a mensagem sugerida quanto com uma mensagem editada
+- [x] Os testes dos desafios e o teste de vocabulário passam
+
+## Comments
+
+Feito em ade2522, com ajustes da revisão em 903c979 (as dicas em texto dizem para clicar em Usar esta mensagem; as que são só um comando continuam copiáveis). A verificação do 12 reconhece o revert pelo conteúdo (o inverso exato do commit do erro, por patch-id), não pelo título: aceita uma mensagem reescrita e também uma correção à mão idêntica, porque as verificações olham o estado do repositório, não os comandos usados.
