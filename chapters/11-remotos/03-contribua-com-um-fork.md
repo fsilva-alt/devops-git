@@ -52,7 +52,7 @@ O destino da proposta é a `main` da turma. O envio deixa a receita disponível 
 
 ## O desafio
 
-:::steps
+::::steps
 1. Abra [o projeto da turma no GitHub](https://github.com/fsilva-alt/receitas-de-pizza). Clique em **Fork**, escolha sua conta e clique em **Create fork**. Mantenha o nome `receitas-de-pizza`. Se já tem esse fork, use o mesmo.
 
 2. Clone o fork. O ponto no fim indica a pasta atual. Se `mucarela.md` já aparece em **Arquivos**, pule para o próximo passo.
@@ -89,13 +89,22 @@ O destino da proposta é a `main` da turma. O envio deixa a receita disponível 
    $ git push -u origin minha-pizza
    ```
 
-7. Confira a receita com o primeiro comando. O segundo abre um pull request **público** no projeto da turma. Se o PR já estiver aberto, o push atualiza a proposta.
+7. Confira a receita.
 
    ```console
    $ git diff upstream/main...HEAD -- pizza.md
+   ```
+
+   Abra [o formulário do pull request](https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza?quick_pull=1&title=Minha+receita+de+pizza&body=Receita+da+aula+de+Git.). Ele propõe a `minha-pizza` do seu fork para a `main` da turma, com o título e a descrição preenchidos. Clique em **Create pull request** para abrir um pull request **público** no projeto da turma. O banner **Compare & pull request**, no seu fork, abre o mesmo formulário. Se o pull request já estiver aberto, um novo push atualiza a proposta.
+
+   :::details Prefere o terminal?
+   O `gh` do curso já usa a sua conexão com o GitHub. Este comando abre o mesmo pull request.
+
+   ```console
    $ gh pr create --repo fsilva-alt/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title "Minha receita de pizza" --body "Receita da aula de Git."
    ```
-:::
+   :::
+::::
 
 :::card Clique em Verificar
 A proposta contém o último commit do seu fork. Mostre a mudança ao professor. O desafio termina antes da aprovação.

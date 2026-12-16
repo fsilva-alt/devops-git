@@ -231,7 +231,9 @@ git commit -m "Adiciona minha receita de pizza"
 git push -u origin minha-pizza
 ```
 
-Confira a receita. Para abrir um PR público no projeto da turma, rode o comando abaixo.
+Confira a receita. Depois, abra [o formulário do pull request](https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza?quick_pull=1&title=Minha+receita+de+pizza&body=Receita+da+aula+de+Git.), da `minha-pizza` do seu fork para a `main` da turma, com o título e a descrição preenchidos. Clique em **Create pull request** para abrir um pull request público no projeto da turma. O banner **Compare & pull request** do seu fork abre o mesmo formulário.
+
+**No terminal (opcional):** em vez do formulário do GitHub, abra o pull request com o `gh` do curso. Ele já usa a conexão com o GitHub.
 
 ```bash
 gh pr create --repo fsilva-alt/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title "Minha receita de pizza" --body "Receita da aula de Git."
