@@ -29,6 +29,7 @@ const { CourseTabs } = require('./src/courseTabs');
 const { vscodeTabs } = require('./src/editorTabs');
 const { applySettings } = require('./src/settings');
 const { diagnostics } = require('./src/diagnostics');
+const { ReadOnlyDocs } = require('./src/readOnlyDoc');
 const { toggleTheme } = require('./src/theme');
 
 /** @type {Controller | null} */
@@ -159,7 +160,9 @@ async function activate(context) {
     const cfg = vscode.workspace.getConfiguration('gitcourse');
     return cfg.update('graph.position', cfg.get('graph.position') === 'below' ? 'side' : 'below', vscode.ConfigurationTarget.Global);
   });
-  cmd('gitcourse.diagnostics', () => diagnostics(c, logLines));
+  const docs = new ReadOnlyDocs();
+  context.subscriptions.push(docs);
+  cmd('gitcourse.diagnostics', () => diagnostics(c, logLines, docs));
   cmd('gitcourse.showLog', () => output.show());
 
   // Files view
@@ -330,6 +333,25 @@ async function smokeTest(c, outFile, log) {
     await wait(500);
     if (c.isOpen(file)) throw new Error('a aba COMMIT_EDITMSG deveria ficar fechada');
     return { pinned: tabs.filter((t) => t.isPinned).length };
+  });
+  await step('the Diagnóstico is read-only, generated anew when opened again, and closes without asking', async () => {
+    const diagTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).filter((t) => /** @type {any} */ (t.input)?.uri?.scheme === 'gitcourse');
+    await vscode.commands.executeCommand('gitcourse.diagnostics');
+    await wait(500);
+    const first = vscode.window.activeTextEditor?.document;
+    if (!first || first.uri.scheme !== 'gitcourse' || !first.getText().startsWith('# Diagnóstico do GitCourse')) throw new Error(`documento: ${first && first.uri.toString()}`);
+    const before = first.getText();
+    await wait(1100); // "Gerado em" shows the seconds
+    await vscode.commands.executeCommand('gitcourse.diagnostics');
+    await wait(500);
+    const doc = vscode.window.activeTextEditor?.document;
+    if (diagTabs().length !== 1) throw new Error(`${diagTabs().length} abas do Diagnóstico`);
+    if (!doc || doc.getText() === before) throw new Error('o Diagnóstico não foi gerado de novo');
+    if (doc.isDirty || diagTabs()[0].isPinned) throw new Error('o Diagnóstico deveria fechar no ×, sem perguntar');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await wait(500);
+    if (diagTabs().length) throw new Error('o Diagnóstico não fechou');
+    return true;
   });
   await step('recreating the shared lab clears 06 and 07 only', () => {
     const shared = c.course.modules.filter((m) => ['06', '07'].includes(m.exercise));

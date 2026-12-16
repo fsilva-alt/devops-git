@@ -2,7 +2,8 @@
 'use strict';
 /**
  * "Diagnóstico do curso": versions, paths, Git configuration and session state, without
- * secrets. Opens as an untitled Markdown document that the student can copy to a monitor.
+ * secrets. Opens as a read-only Markdown document (readOnlyDoc.js) that the student can copy
+ * from and close without being asked to save; opening it again generates it anew.
  */
 
 const vscode = require('vscode');
@@ -13,8 +14,11 @@ const { childEnv } = require('./env');
 
 const REDACT = /(gh[opsu]_[A-Za-z0-9]{10,}|github_pat_[A-Za-z0-9_]{10,}|token=[^\s]+|Bearer\s+\S+|:\/\/[^@\s/]+@)/g;
 
-/** @param {import('./controller').Controller} c @param {string[]} logLines */
-async function diagnostics(c, logLines) {
+/**
+ * @param {import('./controller').Controller} c @param {string[]} logLines
+ * @param {import('./readOnlyDoc').ReadOnlyDocs} docs
+ */
+async function diagnostics(c, logLines, docs) {
   const p = c.paths;
   const ver = async (exe, args) => {
     if (!exe || !fs.existsSync(exe)) return 'não encontrado';
@@ -73,8 +77,7 @@ async function diagnostics(c, logLines) {
     logLines.slice(-60).join('\n').replace(REDACT, '[removido]'),
     '```',
   ];
-  const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content: lines.join('\n') });
-  await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, preview: false });
+  await docs.show('Diagnóstico do GitCourse.md', lines.join('\n'));
 }
 
 module.exports = { diagnostics, REDACT };
