@@ -59,7 +59,7 @@ Se o problema continuar, abra **Módulos → ⋯ → Diagnóstico do curso**. Co
 
 Peça que os alunos mostrem a receita e o resultado de **Verificar** na própria tela. No 16, a turma pode revisar as receitas em duplas. Quem terminou pode explicar como faria para publicar outra versão.
 
-Cada versão guarda o progresso e o trabalho em pastas próprias. Na versão 1.1.1, por exemplo, a pasta dos desafios é `%USERPROFILE%\GitCourse\v1.1.1\labs`. As cinco cópias mais recentes de cada pasta ficam em `%LOCALAPPDATA%\GitCourse\v1.1.1\backups`. Para continuar uma aula, distribua a mesma versão.
+Cada versão guarda o progresso e o trabalho em pastas próprias. Na versão 1.2.0, por exemplo, a pasta dos desafios é `%USERPROFILE%\GitCourse\v1.2.0\labs`. As cinco cópias mais recentes de cada pasta ficam em `%LOCALAPPDATA%\GitCourse\v1.2.0\backups`. Para continuar uma aula, distribua a mesma versão.
 
 ## Preparar um computador para outra turma
 
