@@ -199,6 +199,10 @@ recomeca 04
 git merge -q --no-edit feature/bebidas
 git branch -d -q feature/bebidas
 aprova 04 certo
+recomeca 04
+git merge -q -m "Junta as bebidas ao cardápio" feature/bebidas   # mensagem reescrita na aba MERGE_MSG
+git branch -d -q feature/bebidas
+aprova 04 "certo (mensagem do merge reescrita)"
 
 # ---------------------------------------------------------------------------
 passo "Desafio 05 — Resolva o conflito"
@@ -371,6 +375,12 @@ git commit -q --amend -m "Adiciona receita de pudim"
 bug="$(git log --format=%H --grep='Ajusta ingredientes do brigadeiro')"
 git revert --no-edit "$bug" >/dev/null
 aprova 12 certo
+recomeca 12
+git commit -q --amend -m "Adiciona receita de pudim"
+bug="$(git log --format=%H --grep='Ajusta ingredientes do brigadeiro')"
+git revert --no-edit "$bug" >/dev/null
+git commit -q --amend -m "Devolve a manteiga ao brigadeiro"   # mensagem reescrita na aba do revert
+aprova 12 "certo (mensagem do revert reescrita)"
 
 # ---------------------------------------------------------------------------
 passo "Desafio 13 — Guardando para depois"

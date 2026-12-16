@@ -53,7 +53,7 @@ git merge feature/sobremesas                        # Fast-forward
 ## Desafio 4 — Caminhos que divergem
 
 ```bash
-git merge --no-edit feature/bebidas
+git merge feature/bebidas                           # no aviso: Usar esta mensagem
 git log --oneline --graph --all
 git branch -d feature/bebidas
 ```
@@ -64,7 +64,7 @@ git branch -d feature/bebidas
 git merge ajuste-preco                              # CONFLICT
 # edite bolo-de-cenoura.md: deixe uma linha "Preço sugerido: R$ 48,00" (ou o valor escolhido)
 git add bolo-de-cenoura.md
-git commit --no-edit
+git commit                                          # no aviso: Usar esta mensagem
 ```
 
 Missão extra: use **Recomeçar** no 05 e depois `git merge ajuste-preco`, `git merge --abort`.
@@ -159,7 +159,7 @@ git restore --staged notas-pessoais.md
 ```bash
 git commit --amend -m "Adiciona receita de pudim"
 git log --oneline                                   # ache "Ajusta ingredientes do brigadeiro"
-git revert --no-edit HASH
+git revert HASH                                     # no aviso: Usar esta mensagem
 ```
 
 Se o aluno fez o revert **antes** do amend, acabou alterando a mensagem do revert, e o erro "pudin" permaneceu. Nesse caso, use **Recomeçar** no desafio 12.
@@ -182,7 +182,7 @@ echo "- Quinta: mousse de maracujá" >> cardapio.md
 git commit -am "Adiciona a quinta ao cardápio"
 colega.sh 14
 git push                                            # rejected
-git pull --no-edit
+git pull                                            # no aviso: Usar esta mensagem
 git push
 ```
 
@@ -197,7 +197,7 @@ git log --oneline main..origin/main
 git pull                                            # CONFLICT
 # edite bolo-de-cenoura.md deixando uma linha de preço
 git add bolo-de-cenoura.md
-git commit --no-edit
+git commit                                          # no aviso: Usar esta mensagem
 git push
 ```
 

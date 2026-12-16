@@ -122,10 +122,10 @@ O envio normal precisa ser fast-forward no remoto. Como os históricos divergira
    $ git push
    ```
 
-4. Baixe e integre o commit do colega. Aceite a mensagem de merge sugerida com `--no-edit`.
+4. Baixe e integre o commit do colega. O Git abre a aba `MERGE_MSG` com a mensagem do merge pronta e espera: clique em **Usar esta mensagem** no aviso. Depois confira o grafo.
 
    ```console
-   $ git pull --no-edit
+   $ git pull
    $ git log --oneline --graph
    ```
 

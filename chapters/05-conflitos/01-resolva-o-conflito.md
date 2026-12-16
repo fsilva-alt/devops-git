@@ -116,11 +116,11 @@ Os botões acima do bloco permitem escolher *Accept Current* (HEAD), *Accept Inc
 
 3. Abra `bolo-de-cenoura.md` e **escolha o preço final**. No trecho em conflito, deixe uma única linha de preço e remova os marcadores.
 
-4. Marque o arquivo como resolvido e conclua o merge. Use `--no-edit` para aceitar a mensagem sugerida.
+4. Marque o arquivo como resolvido e conclua o merge. O Git abre uma aba com a mensagem do merge pronta e espera: clique em **Usar esta mensagem** no aviso.
 
    ```console
    $ git add bolo-de-cenoura.md
-   $ git commit --no-edit
+   $ git commit
    ```
 
 5. Localize o commit de merge no grafo e veja se ficou alguma mudança pendente.

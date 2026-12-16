@@ -33,7 +33,7 @@ O Git compara o que cada branch alterou desde a base comum. Mudanças em trechos
 :::
 
 :::note
-**O merge commit** é um commit normal com **dois pais**. A mensagem vem pronta ("Merge branch 'feature/bebidas'"). Use `--no-edit` para aceitar essa mensagem.
+**O merge commit** é um commit normal com **dois pais**. A mensagem vem pronta ("Merge branch 'feature/bebidas'"): o Git a abre numa aba e espera. Clique em **Usar esta mensagem** no aviso para aceitá-la.
 :::
 
 <p class="eyebrow">Conceito · limpeza e --no-ff</p>
@@ -91,10 +91,10 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
    $ git log --oneline --graph --all
    ```
 
-2. Faça o merge com `--no-edit` para aceitar a mensagem sugerida.
+2. Faça o merge. O Git abre a aba `MERGE_MSG` com a mensagem pronta e espera: clique em **Usar esta mensagem** no aviso.
 
    ```console
-   $ git merge --no-edit feature/bebidas
+   $ git merge feature/bebidas
    ```
 
 3. O merge commit tem dois pais:
@@ -113,10 +113,6 @@ O gráfico mostra onde cada funcionalidade começou e terminou, e um `revert` do
 
 :::card Clique em Verificar
 No grafo, o commit de merge tem dois pais. A branch `feature/bebidas` saiu da lista.
-:::
-
-:::note Terminal "travado" depois do merge?
-Se você omitiu `--no-edit`, selecione a aba `MERGE_MSG` ou `COMMIT_EDITMSG`. Salve com **Ctrl+S** e feche a aba com **Ctrl+W**.
 :::
 
 :::card Missão extra

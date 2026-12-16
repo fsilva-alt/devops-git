@@ -46,7 +46,10 @@ test('cada prática tem objetivo verificável, pergunta e comandos sem reset ou 
     if (!m.github) assert.doesNotMatch(task.html + m.answer, /https?:\/\/|SEU-USUARIO/, m.id);
     assert.doesNotMatch(task.html + m.answer, /data-run|▶/, m.id);
     assert.match(m.question, /\?$/, m.id);
-    assert.doesNotMatch(task.html, /data-copy="(?:reset\.sh|check\.sh|git commit"|[^"]*&lt;)/, m.id);
+    assert.doesNotMatch(task.html, /data-copy="(?:reset\.sh|check\.sh|[^"]*&lt;)/, m.id);
+    // A bare `git commit` opens the editor: only where the desafio says what to do in that tab
+    // (concluding a merge, whose message comes ready).
+    if (/data-copy="git commit"/.test(task.html)) assert.match(task.html, /Usar esta mensagem/, m.id);
     assert.doesNotMatch(m.answer, /reset\.sh|\$USUARIO|^git commit$|^git .*<[a-z]/m, m.id);
   }
 });

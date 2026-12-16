@@ -71,7 +71,7 @@ O commit que você quer desfazer **continua** no histórico. O revert acrescenta
 :::
 
 :::note
-Com `--no-edit`, o Git usa a mensagem sugerida para o revert.
+O Git abre a mensagem sugerida para o revert numa aba e espera. Clique em **Usar esta mensagem** no aviso para aceitá-la.
 :::
 
 <p class="eyebrow">Referência</p>
@@ -83,7 +83,6 @@ Com `--no-edit`, o Git usa a mensagem sugerida para o revert.
 | `git commit --amend -m "msg"` | troca a mensagem do último commit (e inclui o que estiver na staging) |
 | `git commit --amend --no-edit` | inclui a staging no último commit sem mexer na mensagem |
 | `git revert <hash>` | commit novo com o inverso do commit indicado |
-| `git revert --no-edit <hash>` | sem abrir o editor |
 | `git revert --abort` | desiste de um revert com conflito |
 | `git show HEAD` | o último commit em detalhe |
 
@@ -107,10 +106,10 @@ Com `--no-edit`, o Git usa a mensagem sugerida para o revert.
    $ git log --oneline
    ```
 
-2. Localize “Ajusta ingredientes do brigadeiro” na lista. Anote o hash no início da linha. Cole o comando no terminal, substitua `HASH` pelo valor que encontrou e pressione **Enter**.
+2. Localize “Ajusta ingredientes do brigadeiro” na lista. Anote o hash no início da linha. Cole o comando no terminal, substitua `HASH` pelo valor que encontrou e pressione **Enter**. O Git abre a mensagem do revert e espera: clique em **Usar esta mensagem** no aviso.
 
    ```console
-   $ git revert --no-edit HASH
+   $ git revert HASH
    ```
 
 3. Confira: o brigadeiro voltou a ter manteiga, o commit do sal continua lá, e há um commit novo desfazendo-o.
@@ -130,5 +129,5 @@ Se fizer o revert antes, o amend alterará a mensagem dele, e o erro "pudin" per
 :::
 
 :::card Missão extra
-Confira as alterações do revert com `git show HEAD`. Depois use `git revert --no-edit HEAD` para desfazer o próprio revert e repita `git revert --no-edit HEAD` para voltar ao resultado anterior.
+Confira as alterações do revert com `git show HEAD`. Depois use `git revert HEAD` para desfazer o próprio revert e repita `git revert HEAD` para voltar ao resultado anterior. A cada vez, clique em **Usar esta mensagem**.
 :::

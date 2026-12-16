@@ -38,7 +38,7 @@ exigir_branch() {
 exigir_sem_merge_pendente() {
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "Há um merge em andamento que não foi concluído." \
-      "Resolva os conflitos, adicione o arquivo com git add e conclua com git commit --no-edit."
+      "Resolva os conflitos, adicione o arquivo com git add e conclua com git commit."
   fi
 }
 
@@ -150,7 +150,7 @@ verificar_04() {
   exigir_branch main
   exigir_sem_merge_pendente
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit na main." \
-    "git merge --no-edit feature/bebidas"
+    "git merge feature/bebidas"
   existe_no_head bebidas.md || falhar "bebidas.md não está na main." "O merge trouxe a branch inteira?"
   if existe_branch feature/bebidas; then
     falhar "A branch feature/bebidas ainda existe." "Depois do merge, apague com git branch -d feature/bebidas"
@@ -176,7 +176,7 @@ verificar_05() {
   exigir_branch main
   if [[ -f .git/MERGE_HEAD ]]; then
     falhar "O merge ainda não foi concluído." \
-      "Edite bolo-de-cenoura.md, remova os marcadores e use git add bolo-de-cenoura.md e git commit --no-edit."
+      "Edite bolo-de-cenoura.md, remova os marcadores e use git add bolo-de-cenoura.md e git commit."
     return
   fi
   local m; m="$(tem_marcadores || true)"
@@ -185,7 +185,7 @@ verificar_05() {
   if ! g merge-base --is-ancestor "$tip" HEAD; then
     falhar "A branch ajuste-preco ainda não foi integrada à main." "git merge ajuste-preco"
   elif [[ -z "$(merges_desde "$base")" ]]; then
-    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, use git add e git commit --no-edit."
+    falhar "Não encontrei o merge commit." "Depois de resolver o conflito, use git add e git commit."
   fi
   exigir_preco_unico
   exigir_arvore_limpa
@@ -410,15 +410,21 @@ verificar_12() {
     :
   else
     falhar "O commit que introduziu o bug sumiu do histórico." \
-      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Clique em Recomeçar e tente git revert --no-edit com o hash do erro."
+      "O revert cria um commit novo que desfaz o antigo, sem apagá-lo. Clique em Recomeçar e tente git revert com o hash do erro."
   fi
   if g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'colher de sopa de sal'; then
-    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert --no-edit seguido do hash."
+    falhar "O brigadeiro ainda leva sal." "Encontre o commit culpado com git log --oneline e desfaça com git revert seguido do hash."
   fi
   g show HEAD:brigadeiro.md 2>/dev/null | grep -q 'manteiga' || falhar "brigadeiro.md não tem mais a manteiga." \
     "O revert deveria devolver a linha original."
-  g rev-list "$base..HEAD" --format=%s | grep -qi '^revert' || falhar "Não há um commit de revert no histórico." \
-    "git revert --no-edit HASH"
+  # A mensagem do revert pode ter sido reescrita na aba: vale um commit cuja mudança é o inverso
+  # exato da do commit do erro.
+  local alvo c revertido=""
+  alvo="$(g diff "$bug~1" "$bug" | g patch-id --stable | cut -d' ' -f1)"
+  for c in $(g rev-list "$base..HEAD"); do
+    if [[ "$(g diff "$c" "$c~1" 2>/dev/null | g patch-id --stable | cut -d' ' -f1)" == "$alvo" ]]; then revertido=1; break; fi
+  done
+  [[ -n "$revertido" ]] || falhar "Não há um commit de revert no histórico." "git revert HASH"
   exigir_arvore_limpa
 }
 
@@ -464,7 +470,7 @@ verificar_remoto_comum() {
     local ahead behind
     ahead="$(g rev-list --count origin/main..HEAD)"; behind="$(g rev-list --count HEAD..origin/main)"
     falhar "Sua main e a origin/main não estão iguais (você está $ahead à frente e $behind atrás)." \
-      "Se estiver atrás, use git pull --no-edit. Se estiver à frente, use git push."
+      "Se estiver atrás, use git pull. Se estiver à frente, use git push."
   fi
   if ! g -C "$bare" log --format=%an "$base..main" | grep -v "$COLEGA_NOME" | grep -q .; then
     falhar "O remoto ainda não tem nenhum commit seu." "Faça commit e git push."
@@ -479,9 +485,9 @@ verificar_15() {
   local base; base="$(lab_meta_get base)"
   local m; m="$(tem_marcadores || true)"
   [[ -z "$m" ]] || falhar "Ainda há marcadores de conflito em: $(echo "$m" | tr '\n' ' ')" \
-    "Edite o arquivo deixando só o conteúdo final. Use git add e git commit --no-edit."
+    "Edite o arquivo deixando só o conteúdo final. Use git add e git commit."
   [[ -n "$(merges_desde "$base")" ]] || falhar "Não há merge commit integrando a mudança do colega." \
-    "Use git pull para integrar o commit do colega. Resolva o conflito, faça git add, git commit --no-edit e git push."
+    "Use git pull para integrar o commit do colega. Resolva o conflito, faça git add, git commit e git push."
   exigir_preco_unico
 }
 

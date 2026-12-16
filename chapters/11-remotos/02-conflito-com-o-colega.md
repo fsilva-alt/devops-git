@@ -96,11 +96,11 @@ Neste desafio, porém, use `fetch` e `log main..origin/main` para ler as mudanç
    $ git pull
    ```
 
-   Edite `bolo-de-cenoura.md` antes de executar os próximos comandos.
+   Edite `bolo-de-cenoura.md` antes de executar os próximos comandos. O `git commit` abre uma aba com a mensagem do merge pronta e espera: clique em **Usar esta mensagem** no aviso.
 
    ```console
    $ git add bolo-de-cenoura.md
-   $ git commit --no-edit
+   $ git commit
    ```
 
 5. Publique a versão reconciliada:
