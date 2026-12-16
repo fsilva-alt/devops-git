@@ -71,15 +71,25 @@ Missão extra: use **Recomeçar** no 05 e depois `git merge ajuste-preco`, `git 
 
 ## Desafio 6 — Seu primeiro push
 
-Use **Ctrl+N** para criar `aprendizados.md`. Escreva três coisas que você aprendeu, salve o arquivo e publique a lista.
+Use **Ctrl+N** para criar `aprendizados.md`. Escreva três coisas que você aprendeu, salve o arquivo e registre a lista.
 
 ```bash
 git add aprendizados.md
 git commit -m "Registra três aprendizados"
-gh repo create SEU-USUARIO/REPO-DO-CURSO --private
+```
+
+Abra [a página de novo repositório do GitHub](https://github.com/new?owner=@me&name=REPO-DO-CURSO&visibility=private). Deixe o repositório privado e vazio, sem README, `.gitignore` nem licença, e clique em **Create repository**. Depois, cadastre o `origin` e publique a lista.
+
+```bash
 git remote add origin https://github.com/SEU-USUARIO/REPO-DO-CURSO.git
 git push -u origin main
 git status
+```
+
+**No terminal (opcional):** em vez da página do GitHub, crie o repositório com o `gh` do curso, antes do `git remote add`. Ele já usa a conexão com o GitHub.
+
+```bash
+gh repo create SEU-USUARIO/REPO-DO-CURSO --private
 ```
 
 ## Desafio 7 — Seu primeiro pull request

@@ -54,7 +54,7 @@ $ git push -u origin main
 
 ## O desafio
 
-:::steps
+::::steps
 1. Pressione **Ctrl+N** e crie `aprendizados.md`. Escreva três coisas que você aprendeu sobre Git, uma por linha. Salve com **Ctrl+S**.
 
 2. Registre a lista no histórico.
@@ -64,10 +64,19 @@ $ git push -u origin main
    $ git commit -m "Registra três aprendizados"
    ```
 
-3. Crie um repositório privado na sua conta do GitHub. Se já criou, pule o primeiro comando. Se `origin` já existe, confira o endereço com `git remote -v`.
+3. Abra [a página de novo repositório do GitHub](https://github.com/new?owner=@me&name=REPO-DO-CURSO&visibility=private). O nome e a opção **Private** já vêm preenchidos. Deixe o repositório vazio, sem README, `.gitignore` nem licença: com qualquer um deles, o GitHub cria um commit e o primeiro `git push` é recusado. Clique em **Create repository**. Se já criou, pule esta parte.
+
+   :::details Prefere o terminal?
+   O `gh` do curso já usa a sua conexão com o GitHub. Este comando cria o mesmo repositório, vazio e privado.
 
    ```console
    $ gh repo create SEU-USUARIO/REPO-DO-CURSO --private
+   ```
+   :::
+
+   Cadastre o `origin` e confira o endereço. Se `origin` já existe, rode só `git remote -v`.
+
+   ```console
    $ git remote add origin https://github.com/SEU-USUARIO/REPO-DO-CURSO.git
    $ git remote -v
    ```
@@ -78,7 +87,7 @@ $ git push -u origin main
    $ git push -u origin main
    $ git status
    ```
-:::
+::::
 
 :::card Clique em Verificar
 O arquivo chegou ao remoto e as duas versões da `main` estão em dia. O desafio 07 continua aqui.

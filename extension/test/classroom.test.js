@@ -67,7 +67,15 @@ test('o push e os dois PRs usam a conta do aluno no GitHub', () => {
     const m = exercise(num);
     return renderSlides(m, (s) => s)[m.exerciseSlide].html;
   };
-  assert.match(task('06'), /gh repo create SEU-USUARIO\/REPO-DO-CURSO --private/);
+  // The step links to the GitHub page; the `gh` commands sit only in the collapsed
+  // "Prefere o terminal?" block, inside the same step as the link.
+  const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
+  const terminal = (html) => (html.match(TERMINAL) || []).join('\n');
+  const sameStep = (href) => new RegExp(`<li>(?:(?!</li>)[\\s\\S])*href="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"(?:(?!</li>)[\\s\\S])*Prefere o terminal\\?`);
+  assert.match(task('06'), sameStep('https://github.com/new?owner=@me&amp;name=REPO-DO-CURSO&amp;visibility=private'));
+  assert.match(terminal(task('06')), /gh repo create SEU-USUARIO\/REPO-DO-CURSO --private/);
+  assert.match(terminal(task('06')), /conexão com o GitHub/);
+  assert.doesNotMatch(task('06').replace(TERMINAL, ''), /gh repo create/);
   assert.match(task('07'), /gh pr merge mais-um-aprendizado --merge/);
   assert.match(task('16'), /gh pr create --repo fsilva-alt\/receitas-de-pizza/);
   assert.match(task('16'), /git clone https:\/\/github.com\/SEU-USUARIO\/receitas-de-pizza.git \./);
