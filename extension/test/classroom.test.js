@@ -6,6 +6,23 @@ const { loadCourse, renderSlides } = require('../src/course');
 const { buildModel } = require('../src/views/moduleModel');
 const course = loadCourse(path.resolve(__dirname, '../..'));
 const exercise = (n) => course.modules.find((m) => m.exercise === n);
+/** The HTML of the desafio's slide, the one with the steps. */
+const taskHtml = (number) => {
+  const m = exercise(number);
+  return renderSlides(m, (x) => x)[m.exerciseSlide].html;
+};
+
+// In 06, 07 and 16 the step links to the GitHub page; the `gh` commands sit only in the
+// collapsed "Prefere o terminal?" block, inside the same step as the link.
+const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
+/** The text of the collapsed "Prefere o terminal?" blocks in `html`. */
+const terminal = (html) => (html.match(TERMINAL) || []).join('\n');
+/** The number (from 1) and the HTML of the first step whose HTML contains `text`. */
+const stepWith = (html, text) => {
+  const steps = [...html.matchAll(/<li>((?:(?!<\/li>)[\s\S])*)<\/li>/g)].map((li) => li[1]);
+  const index = steps.findIndex((li) => li.includes(text));
+  return { number: index + 1, html: steps[index] || '' };
+};
 
 test('primeiro acesso testa o terminal sem exigir repositório', () => {
   const [intro, ...lessons] = renderSlides(course.modules[0], (x) => x);
@@ -62,61 +79,56 @@ test('cada comando pode ser copiado separadamente, sem prompt nem saída', () =>
     assert.doesNotMatch(html, /data-copy="\$ |data-copy="[^"]*\n/);
   }
 });
-test('no 07, o pull request é aberto, revisado e aceito no site do GitHub', () => {
-  const m = exercise('07');
-  const html = renderSlides(m, (s) => s)[m.exerciseSlide].html;
-  const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
-  const terminal = (html.match(TERMINAL) || []).join('\n');
-  const step = html.split('</li>').find((li) => li.includes('Prefere o terminal?')) || '';
-  const form = 'https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado'
-    + '?quick_pull=1&amp;title=Mais+um+aprendizado&amp;body=Acrescenta+uma+linha+%C3%A0+lista.';
-  assert.ok(step.includes(`href="${form}"`), 'o link do formulário do PR, no mesmo passo do bloco recolhido');
-  for (const b of ['Compare &amp; pull request', 'Create pull request', 'Files changed', 'Merge pull request', 'Confirm merge']) {
-    assert.ok(step.includes(`<strong>${b}</strong>`), b);
-  }
-  assert.match(terminal, /gh pr create --base main --head mais-um-aprendizado --title &quot;Mais um aprendizado&quot;/);
-  assert.match(terminal, /gh pr diff mais-um-aprendizado/);
-  assert.match(terminal, /gh pr merge mais-um-aprendizado --merge/);
-  assert.match(terminal, /conexão com o GitHub/);
-  assert.doesNotMatch(html.replace(TERMINAL, ''), /gh pr /);
+
+test('no 06, o repositório é criado no site do GitHub', () => {
+  const html = taskHtml('06');
+  // GitHub's new repository page, with the name and Private filled in.
+  const step = stepWith(html, 'href="https://github.com/new?owner=@me&amp;name=REPO-DO-CURSO&amp;visibility=private"');
+  assert.strictEqual(step.number, 3, 'o link do novo repositório fica no passo 3');
+  assert.match(step.html, /<strong>Create repository<\/strong>/);
+  assert.match(terminal(step.html), /gh repo create SEU-USUARIO\/REPO-DO-CURSO --private/);
+  assert.match(terminal(step.html), /conexão com o GitHub/);
+  assert.doesNotMatch(html.replace(TERMINAL, ''), /gh repo create/);
 });
-test('o push e os dois PRs usam a conta do aluno no GitHub', () => {
-  const task = (num) => {
-    const m = exercise(num);
-    return renderSlides(m, (s) => s)[m.exerciseSlide].html;
-  };
-  // The step links to the GitHub page; the `gh` commands sit only in the collapsed
-  // "Prefere o terminal?" block, inside the same step as the link.
-  const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
-  const terminal = (html) => (html.match(TERMINAL) || []).join('\n');
-  const sameStep = (href) => new RegExp(`<li>(?:(?!</li>)[\\s\\S])*href="${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"(?:(?!</li>)[\\s\\S])*Prefere o terminal\\?`);
-  assert.match(task('06'), sameStep('https://github.com/new?owner=@me&amp;name=REPO-DO-CURSO&amp;visibility=private'));
-  assert.match(terminal(task('06')), /gh repo create SEU-USUARIO\/REPO-DO-CURSO --private/);
-  assert.match(terminal(task('06')), /conexão com o GitHub/);
-  assert.doesNotMatch(task('06').replace(TERMINAL, ''), /gh repo create/);
-  assert.match(task('07'), /gh pr merge mais-um-aprendizado --merge/);
-  assert.match(task('16'), /gh pr create --repo fsilva-alt\/receitas-de-pizza/);
-  assert.match(task('16'), /git clone https:\/\/github.com\/SEU-USUARIO\/receitas-de-pizza.git \./);
-  for (const n of ['14', '15']) assert.match(task(n), /data-act="colleague"/);
+
+test('no 07, o pull request é aberto, revisado e aceito no site do GitHub', () => {
+  const html = taskHtml('07');
+  // GitHub's compare page for a pull request, with the title and body filled in.
+  const step = stepWith(html, 'href="https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado'
+    + '?quick_pull=1&amp;title=Mais+um+aprendizado&amp;body=Acrescenta+uma+linha+%C3%A0+lista."');
+  assert.strictEqual(step.number, 3, 'o link do pull request fica no passo 3');
+  const browser = step.html.replace(TERMINAL, '');
+  for (const button of ['Create pull request', 'Files changed', 'Create a merge commit', 'Merge pull request', 'Confirm merge']) {
+    assert.ok(browser.includes(`<strong>${button}</strong>`), button);
+  }
+  assert.match(browser, /<strong>Compare &amp; pull request<\/strong>[\s\S]*<code>Mais um aprendizado<\/code>[\s\S]*<code>Acrescenta uma linha à lista\.<\/code>/,
+    'o banner abre o formulário vazio: o passo dá o título e a descrição');
+  assert.match(terminal(step.html), /gh pr create --base main --head mais-um-aprendizado --title &quot;Mais um aprendizado&quot;/);
+  assert.match(terminal(step.html), /gh pr diff mais-um-aprendizado/);
+  assert.match(terminal(step.html), /gh pr merge mais-um-aprendizado --merge/);
+  assert.match(terminal(step.html), /conexão com o GitHub/);
+  assert.doesNotMatch(html.replace(TERMINAL, ''), /gh pr /);
 });
 
 test('no desafio 16, o pull request do fork abre pelo navegador e o gh pr create fica em "Prefere o terminal?"', () => {
-  const m = exercise('16');
-  const html = renderSlides(m, (s) => s)[m.exerciseSlide].html;
-  const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
+  const html = taskHtml('16');
   // GitHub's compare page for a pull request from a fork, with the title and body filled in.
-  const href = 'https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza?quick_pull=1&amp;title=Minha+receita+de+pizza&amp;body=Receita+da+aula+de+Git.';
-  const steps = [...html.matchAll(/<li>((?:(?!<\/li>)[\s\S])*)<\/li>/g)].map((li) => li[1]);
-  const n = steps.findIndex((li) => li.includes(`href="${href}"`));
-  assert.strictEqual(n + 1, 7, 'o link do pull request fica no passo 7');
-  const browser = steps[n].replace(TERMINAL, '');
-  const terminal = (steps[n].match(TERMINAL) || []).join('\n');
+  const step = stepWith(html, 'href="https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza'
+    + '?quick_pull=1&amp;title=Minha+receita+de+pizza&amp;body=Receita+da+aula+de+Git."');
+  assert.strictEqual(step.number, 7, 'o link do pull request fica no passo 7');
+  const browser = step.html.replace(TERMINAL, '');
   assert.match(browser, /data-copy="git diff upstream\/main\.\.\.HEAD -- pizza\.md"[\s\S]*href="/, 'confere a receita antes de abrir o pull request');
   assert.match(browser, /<strong>Create pull request<\/strong>/);
   assert.match(browser, /<strong>público<\/strong>/);
-  assert.match(browser, /<strong>Compare &amp; pull request<\/strong>/);
+  assert.match(browser, /<strong>Compare &amp; pull request<\/strong>[\s\S]*<code>Minha receita de pizza<\/code>[\s\S]*<code>Receita da aula de Git\.<\/code>/,
+    'o banner abre o formulário vazio: o passo dá o título e a descrição');
   assert.match(browser, /push atualiza a proposta/);
-  assert.match(terminal, /conexão com o GitHub/);
-  assert.match(terminal, /data-copy="gh pr create --repo fsilva-alt\/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title &quot;Minha receita de pizza&quot; --body &quot;Receita da aula de Git.&quot;"/);
+  assert.match(terminal(step.html), /conexão com o GitHub/);
+  assert.match(terminal(step.html), /data-copy="gh pr create --repo fsilva-alt\/receitas-de-pizza --base main --head SEU-USUARIO:minha-pizza --title &quot;Minha receita de pizza&quot; --body &quot;Receita da aula de Git.&quot;"/);
   assert.doesNotMatch(html.replace(TERMINAL, ''), /gh pr create/);
+});
+
+test('o push e os dois PRs usam a conta do aluno no GitHub', () => {
+  assert.match(taskHtml('16'), /git clone https:\/\/github.com\/SEU-USUARIO\/receitas-de-pizza.git \./);
+  for (const n of ['14', '15']) assert.match(taskHtml(n), /data-act="colleague"/);
 });

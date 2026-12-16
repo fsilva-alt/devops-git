@@ -95,7 +95,7 @@ O destino da proposta é a `main` da turma. O envio deixa a receita disponível 
    $ git diff upstream/main...HEAD -- pizza.md
    ```
 
-   Abra [o formulário do pull request](https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza?quick_pull=1&title=Minha+receita+de+pizza&body=Receita+da+aula+de+Git.). Ele propõe a `minha-pizza` do seu fork para a `main` da turma, com o título e a descrição preenchidos. Clique em **Create pull request** para abrir um pull request **público** no projeto da turma. O banner **Compare & pull request**, no seu fork, abre o mesmo formulário. Se o pull request já estiver aberto, um novo push atualiza a proposta.
+   Abra [o formulário do pull request](https://github.com/fsilva-alt/receitas-de-pizza/compare/main...SEU-USUARIO:minha-pizza?quick_pull=1&title=Minha+receita+de+pizza&body=Receita+da+aula+de+Git.). Ele propõe a `minha-pizza` do seu fork para a `main` da turma, com o título e a descrição preenchidos. Outro caminho é o banner **Compare & pull request**, no seu fork. Ele abre o formulário sem esse título e essa descrição: escreva `Minha receita de pizza` no título e `Receita da aula de Git.` na descrição. Clique em **Create pull request** para abrir um pull request **público** no projeto da turma. Se o pull request já estiver aberto, um novo push atualiza a proposta.
 
    :::details Prefere o terminal?
    O `gh` do curso já usa a sua conexão com o GitHub. Este comando abre o mesmo pull request.
