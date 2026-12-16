@@ -25,6 +25,7 @@ const STUDENT_FILES = [
   'docs/guia-do-professor.md',
   'docs/ementa.md',    // Ajuda → Cronograma
   'docs/gabarito.md',  // Ver solução
+  'docs/instalacao.md', // linked from the teacher's guide
   'launcher/GitCourse.cs',
   // Developer docs: the same words for the same things.
   'docs/arquitetura.md',
@@ -57,6 +58,8 @@ const ALLOW = [
   { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'manter tarefas separadas' },  // tasks in general, not a desafio
   { file: 'chapters/01-abertura/01-antes-de-comecar.md', text: 'Tarefas, prazos e prioridades' },  // same
   { file: 'extension/src/auth/browser.js', text: 'A conexão não foi concluída' },  // the GitHub connection, not a desafio
+  { file: 'docs/instalacao.md', text: 'Gerenciador de Tarefas' },  // the Windows Task Manager
+  { file: 'docs/instalacao.md', text: 'barra de tarefas' },  // the Windows taskbar
 ];
 
 const isComment = (file, line) => /\.(js|cs)$/.test(file) && /^\s*(\/\/|\/\*|\*)/.test(line);

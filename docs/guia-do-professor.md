@@ -4,9 +4,9 @@ A aula dura três horas, com intervalo depois do 07. Para abrir o roteiro no apl
 
 ## Antes da aula
 
-Distribua o executável pelo canal da turma ou copie o arquivo para os computadores. Cada aluno usa a própria conta do Windows. O Git, os exemplos, os repositórios e as soluções já vêm no pacote. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub. Se a rede cair, avance para os desafios que funcionam sem internet e retome os três depois.
+Distribua o executável pelo canal da turma ou copie o arquivo para os computadores. Mande junto, com antecedência, o [guia de instalação](instalacao.md): o executável não é assinado, e o Windows e o antivírus pedem confirmação. Em computadores da escola ou da empresa, combine com a equipe de TI antes da aula. Cada aluno usa a própria conta do Windows. O Git, os exemplos, os repositórios e as soluções já vêm no pacote. Os desafios 06, 07 e 16 exigem internet e uma conta no GitHub. Se a rede cair, avance para os desafios que funcionam sem internet e retome os três depois.
 
-> Abra o GitCourse antes da aula em um computador com Windows 10 ou 11 de 64 bits e cerca de 1,5 GB livres. A primeira abertura pode levar dois minutos. Clique em **Copiar** ao lado de `git --version`, cole no terminal com **Ctrl+V** e pressione **Enter**. Em **Antes de começar**, clique em **Conectar GitHub**, autorize no navegador e confira o nome da conta no curso. Se o Windows bloquear o programa, avise o professor ou a equipe de TI.
+> Abra o GitCourse antes da aula em um computador com Windows 10 ou 11 de 64 bits, 2 GB livres no disco C: e pelo menos 4 GB de memória (8 GB recomendados). A primeira abertura pode levar alguns minutos. Clique em **Copiar** ao lado de `git --version`, cole no terminal com **Ctrl+V** e pressione **Enter**. Em **Antes de começar**, clique em **Conectar GitHub**, autorize no navegador e confira o nome da conta no curso. Se o Windows ou o antivírus bloquear o programa, siga o [guia de instalação](instalacao.md).
 
 Teste a projeção ou o compartilhamento da janela. Ajuste o zoom com **Ctrl++** e **Ctrl+−**. Em telas pequenas, **Ctrl+Alt+G** oculta o grafo. Use um nome de demonstração e um e-mail como `ana@curso.test`.
 

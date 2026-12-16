@@ -155,7 +155,7 @@ if ($Stage) {
   foreach ($d in 'chapters', 'scripts', 'styles') { Copy-Tree (Join-Path $root $d) (Join-Path $course $d) }
   Copy-Item (Join-Path $root 'course.yml') $course
   Copy-Item (Join-Path $root 'LICENSE') $course
-  foreach ($f in 'gabarito.md', 'autenticacao-github.md', 'guia-do-professor.md', 'ementa.md') { Copy-Item (Join-Path $root "docs\$f") (Join-Path $course 'docs') }
+  foreach ($f in 'gabarito.md', 'autenticacao-github.md', 'guia-do-professor.md', 'ementa.md', 'instalacao.md') { Copy-Item (Join-Path $root "docs\$f") (Join-Path $course 'docs') }
   Assert-LF (Join-Path $course 'scripts') @('*.sh')
   Info 'conteúdo do curso'
 

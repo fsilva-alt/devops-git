@@ -4,12 +4,12 @@ Em três horas, você vai criar um livro de receitas, registrar mudanças, traba
 
 **A aula já começou?** Na lista de módulos, clique no número anunciado e depois em **Desafio →**. Se for seu primeiro acesso, faça o **00** antes do primeiro commit.
 
-[Guia do professor](docs/guia-do-professor.md) · [Cronograma](docs/ementa.md) · [Desenvolvimento](#desenvolvimento)
+[Como instalar](docs/instalacao.md) · [Guia do professor](docs/guia-do-professor.md) · [Cronograma](docs/ementa.md) · [Desenvolvimento](#desenvolvimento)
 
 ## Antes da aula
 
-1. Em um computador com **Windows 10 ou 11 de 64 bits** e cerca de **1,5 GB livres**, baixe o `GitCourse-<versão>-win-x64.exe` pelo link do professor. Ele já inclui o Git. O botão **Code** deste repositório baixa o código-fonte.
-2. Abra o executável de preferência na véspera. A primeira abertura pode levar de 1 a 2 minutos. Se o Windows bloquear a execução, confira o arquivo com o professor ou a equipe de TI.
+1. Em um computador com **Windows 10 ou 11 de 64 bits**, **2 GB livres** no disco C: e pelo menos 4 GB de memória (8 GB recomendados), baixe o `GitCourse-<versão>-win-x64.exe` pelo link do professor ou em [Releases](https://github.com/fsilva-alt/devops-git/releases/latest). Ele já inclui o Git. O botão **Code** deste repositório baixa o código-fonte.
+2. Abra o executável de preferência na véspera. A primeira abertura pode levar alguns minutos. O Windows e o antivírus podem pedir confirmação: o [guia de instalação](docs/instalacao.md) mostra como conferir o arquivo e liberar só ele.
 3. Em **Antes de começar**, clique em **Copiar** ao lado de `git --version`. Cole no terminal com **Ctrl+V** e pressione **Enter**. Deve aparecer `git version` e um número.
 4. Clique em **Conectar GitHub**, entre na sua conta no navegador e autorize o Git Credential Manager. Volte ao curso e confira se aparece seu usuário. Durante a sessão, `git push` e `git pull` usam a conexão HTTPS sem pedir senha.
 
