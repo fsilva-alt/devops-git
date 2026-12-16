@@ -106,18 +106,20 @@ git commit -m "Acrescenta mais um aprendizado"
 git push -u origin mais-um-aprendizado
 ```
 
-Abra o PR e confira o que mudou. Só faça o merge se a alteração estiver certa.
-
-```bash
-gh pr create --base main --head mais-um-aprendizado --title "Mais um aprendizado" --body "Acrescenta uma linha à lista."
-gh pr diff mais-um-aprendizado
-gh pr merge mais-um-aprendizado --merge
-```
+Abra [o formulário do pull request](https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado?quick_pull=1&title=Mais+um+aprendizado&body=Acrescenta+uma+linha+%C3%A0+lista.) e clique em **Create pull request**. Na aba **Files changed**, confira o que mudou. Só faça o merge se a alteração estiver certa: **Merge pull request** e **Confirm merge**, com o commit de merge, não **Squash and merge** nem **Rebase and merge**. Depois, traga a mudança para a `main` local e apague a branch.
 
 ```bash
 git switch main
 git pull
 git branch -d mais-um-aprendizado
+```
+
+**No terminal (opcional):** em vez da página do GitHub, abra, confira e aceite o pull request com o `gh` do curso, antes do `git switch main`. Ele já usa a conexão com o GitHub.
+
+```bash
+gh pr create --base main --head mais-um-aprendizado --title "Mais um aprendizado" --body "Acrescenta uma linha à lista."
+gh pr diff mais-um-aprendizado
+gh pr merge mais-um-aprendizado --merge
 ```
 
 ## Desafio 8 — Commit cirúrgico

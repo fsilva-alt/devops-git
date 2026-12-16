@@ -62,6 +62,24 @@ test('cada comando pode ser copiado separadamente, sem prompt nem saída', () =>
     assert.doesNotMatch(html, /data-copy="\$ |data-copy="[^"]*\n/);
   }
 });
+test('no 07, o pull request é aberto, revisado e aceito no site do GitHub', () => {
+  const m = exercise('07');
+  const html = renderSlides(m, (s) => s)[m.exerciseSlide].html;
+  const TERMINAL = /<details class="details details-details"><summary><span>Prefere o terminal\?<\/span><\/summary>[\s\S]*?<\/details>/g;
+  const terminal = (html.match(TERMINAL) || []).join('\n');
+  const step = html.split('</li>').find((li) => li.includes('Prefere o terminal?')) || '';
+  const form = 'https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado'
+    + '?quick_pull=1&amp;title=Mais+um+aprendizado&amp;body=Acrescenta+uma+linha+%C3%A0+lista.';
+  assert.ok(step.includes(`href="${form}"`), 'o link do formulário do PR, no mesmo passo do bloco recolhido');
+  for (const b of ['Compare &amp; pull request', 'Create pull request', 'Files changed', 'Merge pull request', 'Confirm merge']) {
+    assert.ok(step.includes(`<strong>${b}</strong>`), b);
+  }
+  assert.match(terminal, /gh pr create --base main --head mais-um-aprendizado --title &quot;Mais um aprendizado&quot;/);
+  assert.match(terminal, /gh pr diff mais-um-aprendizado/);
+  assert.match(terminal, /gh pr merge mais-um-aprendizado --merge/);
+  assert.match(terminal, /conexão com o GitHub/);
+  assert.doesNotMatch(html.replace(TERMINAL, ''), /gh pr /);
+});
 test('o push e os dois PRs usam a conta do aluno no GitHub', () => {
   const task = (num) => {
     const m = exercise(num);
