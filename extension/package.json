@@ -3,7 +3,7 @@
   "displayName": "Curso de Git",
   "description": "Slides, desafios, verificação e grafo do Git dentro do editor.",
   "publisher": "gitcourse",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "license": "MIT",
   "engines": {
     "vscode": "^1.95.0"

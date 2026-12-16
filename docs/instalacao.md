@@ -59,8 +59,8 @@ $os = Get-CimInstance Win32_OperatingSystem; $c = Get-CimInstance Win32_Processo
 ## 1. Baixe o executável
 
 1. Abra a página da versão mais recente: <https://github.com/fsilva-alt/devops-git/releases/latest>. Se o professor mandou outro link, use o dele.
-2. Em **Assets**, clique em **GitCourse-1.2.0-win-x64.exe**. O número muda a cada versão. Não use os arquivos *Source code*: eles trazem o código-fonte, não o curso.
-3. Clique também em **GitCourse-1.2.0-win-x64.exe.sha256**. Esse arquivo pequeno serve para conferir o download no próximo passo.
+2. Em **Assets**, clique em **GitCourse-1.3.0-win-x64.exe**. O número muda a cada versão. Não use os arquivos *Source code*: eles trazem o código-fonte, não o curso.
+3. Clique também em **GitCourse-1.3.0-win-x64.exe.sha256**. Esse arquivo pequeno serve para conferir o download no próximo passo.
 
 Se o navegador disser que o arquivo **não é baixado com frequência** ou que pode ser perigoso, veja [Se o Windows ou o antivírus bloquear](#se-o-windows-ou-o-antivírus-bloquear).
 
@@ -69,7 +69,7 @@ Se o navegador disser que o arquivo **não é baixado com frequência** ou que p
 Como o GitCourse ainda não tem assinatura digital, o Windows vai pedir que você confie nele. Antes de confiar, confira se o arquivo é exatamente o que o professor publicou. Abra o **PowerShell** e cole estas duas linhas:
 
 ```powershell
-$exe = "$env:USERPROFILE\Downloads\GitCourse-1.2.0-win-x64.exe"
+$exe = "$env:USERPROFILE\Downloads\GitCourse-1.3.0-win-x64.exe"
 (Get-FileHash $exe).Hash.ToLower() -eq (Get-Content "$exe.sha256").Split(' ')[0]
 ```
 
@@ -79,7 +79,7 @@ $exe = "$env:USERPROFILE\Downloads\GitCourse-1.2.0-win-x64.exe"
 
 ## 3. Abra o curso pela primeira vez
 
-1. Na pasta **Downloads**, dê dois cliques em **GitCourse-1.2.0-win-x64.exe**.
+1. Na pasta **Downloads**, dê dois cliques em **GitCourse-1.3.0-win-x64.exe**.
 2. Se aparecer **O Windows protegeu o computador**, clique em **Mais informações** e depois em **Executar assim mesmo**. O fornecedor aparece como *Fornecedor desconhecido* porque o arquivo não é assinado.
 3. Aparece a janela **Curso de Git** com a mensagem *Preparando o curso (só na primeira vez)…*. Espere até ela fechar sozinha. Não feche essa janela nem desligue o computador.
 4. O editor abre em **Antes de começar**. Siga o [passo a passo do README](https://github.com/fsilva-alt/devops-git#antes-da-aula): teste o `git --version` e clique em **Conectar GitHub**.
@@ -148,12 +148,12 @@ Se a rede da escola ou da empresa bloqueia o GitHub, os desafios 06, 07 e 16 nã
 Para preparar o curso de novo, cole no PowerShell (troque a versão ou a pasta se o seu arquivo for outro):
 
 ```powershell
-& "$env:USERPROFILE\Downloads\GitCourse-1.2.0-win-x64.exe" --reset-runtime
+& "$env:USERPROFILE\Downloads\GitCourse-1.3.0-win-x64.exe" --reset-runtime
 ```
 
 Esse comando descompacta o curso outra vez e **mantém seus desafios e seu progresso**.
 
-Se o problema continuar, mostre ao professor a mensagem de erro e o arquivo `%LOCALAPPDATA%\GitCourse\v1.2.0\logs\launcher.log`.
+Se o problema continuar, mostre ao professor a mensagem de erro e o arquivo `%LOCALAPPDATA%\GitCourse\v1.3.0\logs\launcher.log`.
 
 ## Liberar espaço e remover o curso
 
@@ -170,7 +170,7 @@ Para remover o curso inteiro, apague os executáveis baixados e as pastas `%LOCA
 ## Para o professor e a equipe de TI
 
 - **Distribuição.** Mande o link <https://github.com/fsilva-alt/devops-git/releases/latest> e este guia com antecedência. Publique também o SHA-256 do executável no canal da turma: é o conteúdo do arquivo `.sha256` da release.
-- **Assinatura.** O executável da release v1.2.0 não é assinado, por isso aparece *Fornecedor desconhecido* e o Controle de Aplicativo Inteligente pode bloqueá-lo. O workflow de release assina o executável com um certificado em arquivo `.pfx` (segredos `SIGN_PFX_BASE64` e `SIGN_PASSWORD`). Certificados de assinatura emitidos hoje guardam a chave num token ou num serviço na nuvem, então o workflow precisa ser adaptado ao serviço escolhido. Com a assinatura, o Windows mostra o nome do autor, mas o aviso do SmartScreen pode continuar até o arquivo ganhar reputação. Isso não foi testado com o Controle de Aplicativo Inteligente: o editor (`VSCodium.exe`) e o `bash.exe` empacotados também não são assinados pelos autores.
+- **Assinatura.** Os executáveis das releases ainda não são assinados, por isso aparece *Fornecedor desconhecido* e o Controle de Aplicativo Inteligente pode bloqueá-lo. O workflow de release assina o executável com um certificado em arquivo `.pfx` (segredos `SIGN_PFX_BASE64` e `SIGN_PASSWORD`). Certificados de assinatura emitidos hoje guardam a chave num token ou num serviço na nuvem, então o workflow precisa ser adaptado ao serviço escolhido. Com a assinatura, o Windows mostra o nome do autor, mas o aviso do SmartScreen pode continuar até o arquivo ganhar reputação. Isso não foi testado com o Controle de Aplicativo Inteligente: o editor (`VSCodium.exe`) e o `bash.exe` empacotados também não são assinados pelos autores.
 - **Sem instalação.** O GitCourse roda com a conta do aluno, sem direitos de administrador, sem serviços e sem chaves de registro. Cada conta do Windows tem o próprio curso e o próprio progresso.
 - **Programas que precisam rodar.** O executável baixado e os 354 executáveis em `%LOCALAPPDATA%\GitCourse\packages\<versão>\`: o editor em `editor\VSCodium.exe`, o Git em `tools\git\` (principalmente `usr\bin`, `ucrt64\bin` e `cmd`) e o GitHub CLI em `tools\gh\`. O `git.exe` e o `gh.exe` vêm assinados pelos autores. O executável do curso, o `VSCodium.exe` e o `bash.exe` não são assinados. Regras de AppLocker ou de Controle de Aplicativos precisam liberar essa pasta por caminho, ou o executável por hash.
 - **Regra de redução da superfície de ataque.** A regra *Bloquear a execução de arquivos executáveis, a menos que atendam a um critério de prevalência, idade ou lista confiável* (*Block executable files from running unless they meet a prevalence, age, or trusted list criterion*) bloqueia o GitCourse. Crie uma exceção para o executável e para a pasta `packages`.

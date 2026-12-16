@@ -67,7 +67,7 @@ Nos desafios 06 e 07, você trabalha em um repositório privado na sua conta. No
 
 Ao fechar, o GitCourse guarda os slides ou o desafio que estava aberto, os arquivos e as verificações. Abra o mesmo executável na mesma conta do Windows para continuar. Em **Ajuda → Onde meu trabalho fica salvo?**, clique em **Abrir pasta dos desafios**.
 
-Cada versão começa com um perfil e uma pasta próprios. Por exemplo, os arquivos da versão 1.2.0 ficam em `%USERPROFILE%\GitCourse\v1.2.0\labs`. Para rever uma aula anterior, abra o executável daquela versão. O login no GitHub vale por até 24 horas e fica salvo nesta versão.
+Cada versão começa com um perfil e uma pasta próprios. Por exemplo, os arquivos da versão 1.3.0 ficam em `%USERPROFILE%\GitCourse\v1.3.0\labs`. Para rever uma aula anterior, abra o executável daquela versão. O login no GitHub vale por até 24 horas e fica salvo nesta versão.
 
 - Para refazer um desafio, clique na seta circular à direita do cartão em **Módulos** e confirme em **Recomeçar**. O curso guarda uma cópia local e preserva as publicações no GitHub.
 - Para apagar tudo desta versão, abra **Ajuda → Apagar dados e reiniciar o curso**. Confira o número da versão e confirme em **Apagar e reiniciar**. O aplicativo reabre no início. **Essa opção apaga também as cópias de segurança**, as configurações e a sessão local do GitHub. Se quiser guardar algo, copie os arquivos para outra pasta antes de confirmar.
@@ -80,7 +80,7 @@ O build só precisa do Windows 10/11 e do PowerShell que vem com ele: baixa os c
 powershell -ExecutionPolicy Bypass -File build\build.ps1                # gera dist\GitCourse-<versão>-win-x64.exe
 powershell -ExecutionPolicy Bypass -File build\build.ps1 -Stage -Test   # só monta o runtime e testa
 powershell -ExecutionPolicy Bypass -File build\dev.ps1                  # abre o app com o conteúdo do repositório
-powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.2.0-win-x64.exe -Restart
+powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.3.0-win-x64.exe -Restart
 ```
 
 | Pasta | Conteúdo |

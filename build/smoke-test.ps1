@@ -5,7 +5,7 @@
   broker e o ajudante de credenciais, e fecha sozinho.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.2.0-win-x64.exe -Restart -TestReset
+  powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Exe dist\GitCourse-1.3.0-win-x64.exe -Restart -TestReset
   powershell -ExecutionPolicy Bypass -File build\smoke-test.ps1 -Dev     # runtime montado + repositório
 #>
 param(

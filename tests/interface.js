@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 const media = (name) => fs.readFileSync(path.join(root, 'extension', 'media', name), 'utf8');
 const custom = fs.readFileSync(path.join(root, 'styles', 'custom.css'), 'utf8');
 const modules = course.modules.map((m) => ({
-  ...m, version:'1.2.0', canFactoryReset:true, file: undefined, dir: undefined, answer: undefined,
+  ...m, version:'1.3.0', canFactoryReset:true, file: undefined, dir: undefined, answer: undefined,
   slides: renderSlides(m, (src) => src),
 }));
 const progress = { get: (id) => ({ exerciseStatus: modules.findIndex((m) => m.id === id) < 4 ? 'completed' : 'in-progress' }) };
