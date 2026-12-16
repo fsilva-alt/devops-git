@@ -54,7 +54,7 @@ O **pull** traz e integra os commits. Depois disso, você pode apagar a branch l
 
 ## O desafio
 
-:::steps
+::::steps
 1. Continue na pasta do **06**. Crie uma branch para a mudança.
 
    ```console
@@ -69,13 +69,19 @@ O **pull** traz e integra os commits. Depois disso, você pode apagar a branch l
    $ git push -u origin mais-um-aprendizado
    ```
 
-3. Abra o pull request no GitHub. Se já abriu, vá direto ao segundo comando. Confira a diferença com `gh pr diff`. Se estiver tudo certo, faça o merge com o último comando.
+3. Abra [o formulário do pull request](https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado?quick_pull=1&title=Mais+um+aprendizado&body=Acrescenta+uma+linha+%C3%A0+lista.) da `mais-um-aprendizado` para a `main`. O título e a descrição já vêm preenchidos. Logo depois do push, a página do seu repositório também mostra o botão **Compare & pull request**, que abre o mesmo formulário. Clique em **Create pull request**. Se já abriu, pule esta parte.
+
+   Na aba **Files changed**, confira a linha que entra em `aprendizados.md`. Se estiver tudo certo, clique em **Merge pull request** e depois em **Confirm merge**. Esse botão cria um commit de merge. Se ele mostrar **Squash and merge** ou **Rebase and merge**, troque na seta ao lado para **Create a merge commit**: com as outras opções, a branch local não conta como integrada, o `git branch -d` do passo 5 recusa e o grafo não mostra os dois caminhos se encontrando.
+
+   :::details Prefere o terminal?
+   O `gh` do curso já usa a sua conexão com o GitHub. Estes comandos abrem o mesmo pull request, mostram a diferença e fazem o merge.
 
    ```console
    $ gh pr create --base main --head mais-um-aprendizado --title "Mais um aprendizado" --body "Acrescenta uma linha à lista."
    $ gh pr diff mais-um-aprendizado
    $ gh pr merge mais-um-aprendizado --merge
    ```
+   :::
 
 4. Volte à `main` e traga a mudança. Veja onde os dois caminhos se encontram no histórico.
 
@@ -90,7 +96,7 @@ O **pull** traz e integra os commits. Depois disso, você pode apagar a branch l
    ```console
    $ git branch -d mais-um-aprendizado
    ```
-:::
+::::
 
 :::card Clique em Verificar
 A `main` local já contém a mudança aceita no remoto. A branch de trabalho saiu da lista de branches locais.

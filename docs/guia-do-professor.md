@@ -29,7 +29,7 @@ Os desafios 06 e 07 usam um repositório privado na conta do aluno. No 16, a tur
 | Desafio | Demonstração e pergunta |
 |---|---|
 | 06 | Abra `aprendizados.md` e confira `git remote -v`. Onde fica o repositório que recebeu os commits? |
-| 07 | No passo 3, mostre o diff antes de aceitar a proposta. Compare o grafo antes e depois de `git pull`. Qual das duas branches mudou primeiro? |
+| 07 | No passo 3, mostre a aba **Files changed** do pull request antes de aceitar a proposta. Compare o grafo antes e depois de `git pull`. Qual das duas branches mudou primeiro? |
 | 14 e 15 | Clique em **Simular o colega** no passo 2. Por que o primeiro push do 14 falha? Qual linha causou o conflito no 15? |
 | 16 | Mostre a diferença entre o projeto da turma e o fork. Peça que cada aluno explique o destino do push e o da proposta. A atividade termina com a proposta em revisão. |
 
