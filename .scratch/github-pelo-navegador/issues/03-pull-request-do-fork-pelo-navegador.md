@@ -8,11 +8,15 @@ Decisões: o link usa a página de comparação do projeto da turma, `main...SEU
 
 **Blocked by:** 01 (Desafio 06: criar o repositório pelo navegador)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O passo 7 do 16 tem um link que abre o formulário do pull request do fork (`minha-pizza`) para a `main` do projeto da turma, com o título e a descrição preenchidos
-- [ ] O passo leva o aluno até **Create pull request** e mantém o aviso de que o pull request é público
-- [ ] O passo cita o banner **Compare & pull request** como alternativa ao link
-- [ ] `gh pr create` aparece só no bloco recolhido "Prefere o terminal?"
-- [ ] **Ver solução** do 16 mostra o caminho no navegador e, depois, o comando em "No terminal (opcional)"
-- [ ] **Verificar** continua aprovando o 16 com o pull request aberto pelo navegador
+- [x] O passo 7 do 16 tem um link que abre o formulário do pull request do fork (`minha-pizza`) para a `main` do projeto da turma, com o título e a descrição preenchidos
+- [x] O passo leva o aluno até **Create pull request** e mantém o aviso de que o pull request é público
+- [x] O passo cita o banner **Compare & pull request** como alternativa ao link
+- [x] `gh pr create` aparece só no bloco recolhido "Prefere o terminal?"
+- [x] **Ver solução** do 16 mostra o caminho no navegador e, depois, o comando em "No terminal (opcional)"
+- [x] **Verificar** continua aprovando o 16 com o pull request aberto pelo navegador
+
+## Comments
+
+Feito em a420f85, com ajustes da revisão em 5d2cd7b. O link usa `compare/main...SEU-USUARIO:minha-pizza` do projeto da turma, com `quick_pull=1`, título e descrição. Pelo banner **Compare & pull request**, o formulário vem sem título e descrição, e o passo diz o que escrever. Testes: 139/139 na extensão e 121/121 nos desafios.

@@ -8,12 +8,16 @@ Decisões: o link usa a página de comparação do repositório do aluno, `main.
 
 **Blocked by:** 01 (Desafio 06: criar o repositório pelo navegador)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O passo 3 do 07 tem um link que abre o formulário do pull request de `mais-um-aprendizado` para a `main`, com o título e a descrição preenchidos
-- [ ] O passo leva o aluno por **Create pull request**, **Files changed** e **Merge pull request** → **Confirm merge**, e explica por que usar o merge commit
-- [ ] O passo cita o banner **Compare & pull request** como alternativa ao link
-- [ ] `gh pr create`, `gh pr diff` e `gh pr merge` aparecem só no bloco recolhido "Prefere o terminal?"
-- [ ] **Ver solução** do 07 mostra o caminho no navegador e, depois, os comandos em "No terminal (opcional)"
-- [ ] A linha do 07 no guia do professor fala da aba **Files changed**
-- [ ] **Verificar** continua aprovando o 07 com o pull request aceito pelo navegador
+- [x] O passo 3 do 07 tem um link que abre o formulário do pull request de `mais-um-aprendizado` para a `main`, com o título e a descrição preenchidos
+- [x] O passo leva o aluno por **Create pull request**, **Files changed** e **Merge pull request** → **Confirm merge**, e explica por que usar o merge commit
+- [x] O passo cita o banner **Compare & pull request** como alternativa ao link
+- [x] `gh pr create`, `gh pr diff` e `gh pr merge` aparecem só no bloco recolhido "Prefere o terminal?"
+- [x] **Ver solução** do 07 mostra o caminho no navegador e, depois, os comandos em "No terminal (opcional)"
+- [x] A linha do 07 no guia do professor fala da aba **Files changed**
+- [x] **Verificar** continua aprovando o 07 com o pull request aceito pelo navegador
+
+## Comments
+
+Feito em d87e239 (mesclado em 94cee80), com ajustes da revisão em 5d2cd7b e no commit que fecha os tickets. O banner **Compare & pull request** abre o formulário sem o título e a descrição, então o passo diz o que escrever neles. O passo leva da aba **Files changed** de volta à **Conversation**, onde fica o botão de merge, e pede **Create a merge commit** na seta se o botão mostrar outra opção. Testes: 139/139 na extensão e 121/121 nos desafios.

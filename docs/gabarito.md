@@ -108,7 +108,7 @@ git commit -m "Acrescenta mais um aprendizado"
 git push -u origin mais-um-aprendizado
 ```
 
-Abra [o formulário do pull request](https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado?quick_pull=1&title=Mais+um+aprendizado&body=Acrescenta+uma+linha+%C3%A0+lista.) e clique em **Create pull request**. Na aba **Files changed**, confira o que mudou. Só faça o merge se a alteração estiver certa, com a opção **Create a merge commit**, não **Squash and merge** nem **Rebase and merge**: **Merge pull request** e **Confirm merge**.
+Abra [o formulário do pull request](https://github.com/SEU-USUARIO/REPO-DO-CURSO/compare/main...mais-um-aprendizado?quick_pull=1&title=Mais+um+aprendizado&body=Acrescenta+uma+linha+%C3%A0+lista.) e clique em **Create pull request**. Na aba **Files changed**, confira o que mudou. Só faça o merge se a alteração estiver certa: volte à aba **Conversation** e use a opção **Create a merge commit**, não **Squash and merge** nem **Rebase and merge**: **Merge pull request** e **Confirm merge**.
 
 **No terminal (opcional):** em vez da página do GitHub, abra, confira e aceite o pull request com o `gh` do curso. Ele já usa a conexão com o GitHub.
 

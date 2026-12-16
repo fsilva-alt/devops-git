@@ -10,11 +10,15 @@ Decisões: o link usa os parâmetros que o GitHub documenta para a página de no
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] O passo 3 do 06 tem um link que abre o novo repositório do GitHub com o nome do repositório do curso e **Private** já preenchidos
-- [ ] O passo diz para deixar o repositório vazio (sem README, .gitignore nem licença) e clicar em **Create repository**
-- [ ] `gh repo create` aparece só no bloco recolhido "Prefere o terminal?", que diz que o `gh` do curso usa a conexão com o GitHub
-- [ ] **Ver solução** do 06 mostra o caminho no navegador e, depois, o comando em "No terminal (opcional)"
-- [ ] O teste da extensão que esperava `gh repo create` no passo do 06 passa a conferir o link
-- [ ] **Verificar** continua aprovando o 06 com o repositório criado pelo navegador
+- [x] O passo 3 do 06 tem um link que abre o novo repositório do GitHub com o nome do repositório do curso e **Private** já preenchidos
+- [x] O passo diz para deixar o repositório vazio (sem README, .gitignore nem licença) e clicar em **Create repository**
+- [x] `gh repo create` aparece só no bloco recolhido "Prefere o terminal?", que diz que o `gh` do curso usa a conexão com o GitHub
+- [x] **Ver solução** do 06 mostra o caminho no navegador e, depois, o comando em "No terminal (opcional)"
+- [x] O teste da extensão que esperava `gh repo create` no passo do 06 passa a conferir o link
+- [x] **Verificar** continua aprovando o 06 com o repositório criado pelo navegador
+
+## Comments
+
+Feito em 72f1e26, com ajustes da revisão em 5d2cd7b (o Ver solução segue a ordem do passo: navegador, o `gh` opcional, depois `git remote add`). O passo 3 usa `github.com/new` com `owner=@me`, o nome do repositório do curso e `visibility=private`; o bloco recolhido "Prefere o terminal?" fica dentro do passo, com `::::steps` por fora. Testes: 139/139 na extensão e 121/121 nos desafios.
